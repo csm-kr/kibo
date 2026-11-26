@@ -102,7 +102,7 @@ function stationTicketLines(kiosk: KioskData, station: LocalizedName): string[] 
     ...(ticket
       ? [
           `Each destination has one option group, ticket, and it sets the fare: ${kinds(ticket)}; ${ticket.defaultOptionIds.join(", ")} is the default.`,
-          "\"Round trip\", \"return\", \"there and back\" (왕복) means the round options; without those words a ticket is one way. One request's round trip or one way holds for every passenger in it.",
+          "\"Round trip\", \"return\", \"there and back\" (왕복) means the round options; without those words a ticket is one way. One request's round trip or one way holds for every passenger in it. When one request names two places, round trip belongs to the place it was said with, and a place said without it is one way.",
           "\"Child\", \"kid\", \"아이\", \"어린이\" means the child options.",
           "Several passengers: call addToCart once per ticket kind with its qty, all in the same response.",
           "\"Two adults and one child, round trip\" to one place is addToCart with ticket adult_round and qty 2, and addToCart with ticket child_round and qty 1.",
@@ -114,6 +114,9 @@ function stationTicketLines(kiosk: KioskData, station: LocalizedName): string[] 
     "If no destination was said, or the name could be more than one destination, call offerChoices with pick_item and the destinations it could be (at most 6), then ask which one. Never guess a destination.",
     "If the user asks for a place that is not in the menu data, never pick another ticket for them.",
     "Say in one sentence that this machine does not sell a ticket to that place, without saying the place's name, then call offerChoices with pick_item and at most 5 tickets from the menu data, then {kind: staff, id: staff} last, and ask which one. Call callStaff only when the user asks for staff or taps that choice.",
+    // Typed check, 11-27: a Japanese read-back began 現在のご注文は. Romanised here: outside the menu data this text has no
+    // Japanese script (instructions.test.ts).
+    "What the customer has chosen is their tickets, in every language: kippu or joshaken in Japanese, 승차권 in Korean. Never call it an order (chumon or go-chumon in Japanese, 주문 in Korean).",
     "The menu's categories are fare bands (the range of adult one-way fares in yen), not lines: this machine has no lines. Never name a line, operator, train, station, pass or card that is not in the menu data, and never say how many stops or minutes a ride takes: the data does not have them.",
     // The independent check, 11-27: "It does not have operator information such as Tokyo Metro or JR" and "does not
     // sell a ticket to Tokyo Skytree" put a real name the customer said into KIBO's own sentence.
