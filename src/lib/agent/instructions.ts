@@ -102,7 +102,7 @@ function stationTicketLines(kiosk: KioskData, station: LocalizedName): string[] 
     ...(ticket
       ? [
           `Each destination has one option group, ticket, and it sets the fare: ${kinds(ticket)}; ${ticket.defaultOptionIds.join(", ")} is the default.`,
-          "\"Round trip\", \"return\", \"there and back\" (왕복) means the round options; without those words a ticket is one way. One request's round trip or one way holds for every passenger in it. When one request names two places, round trip belongs to the place it was said with, and a place said without it is one way.",
+          "\"Round trip\", \"return\", \"there and back\" (왕복) means the round options; without those words a ticket is one way. One request's round trip or one way holds for every passenger in it.",
           "\"Child\", \"kid\", \"아이\", \"어린이\" means the child options.",
           "Several passengers: call addToCart once per ticket kind with its qty, all in the same response.",
           "\"Two adults and one child, round trip\" to one place is addToCart with ticket adult_round and qty 2, and addToCart with ticket child_round and qty 1.",

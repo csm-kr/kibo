@@ -283,14 +283,6 @@ describe("buildInstructions", () => {
       expect(rail).not.toMatch(/never repeat that name/);
     });
 
-    // Typed check of 11-27: "One adult to Yokohama, round trip, and two children to Hachioji." came back with no answer
-    // at all, 6 times in 6 (the server then offered its opening choices): "one request's round trip holds for every
-    // passenger in it" did not say what holds across two places.
-    it("two places in one request: round trip belongs to the place it was said with", () => {
-      expect(t).toContain("One request's round trip or one way holds for every passenger in it. When one request names two places, round trip belongs to the place it was said with, and a place said without it is one way.");
-      expect(rail).not.toMatch(/names two places/);
-    });
-
     // Typed check of 11-27: a Japanese read-back said 現在のご注文は.
     it("calls what the customer chose tickets in every language, never an order (ご注文, written in Latin letters)", () => {
       expect(t).toContain("What the customer has chosen is their tickets, in every language: kippu or joshaken in Japanese, 승차권 in Korean. Never call it an order (chumon or go-chumon in Japanese, 주문 in Korean).");
