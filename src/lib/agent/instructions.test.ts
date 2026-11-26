@@ -6,6 +6,7 @@ import type { KioskData } from "@/types/menu";
 import type { CartLine } from "@/types/session";
 import { dineNote } from "@/lib/voice/dineNote";
 import { GREETING_NOTE } from "@/lib/voice/greeting";
+import { CONFIRM_AGAIN } from "@/lib/commands/machine";
 import { buildInstructions, chatInstructions } from "./instructions";
 import { menuForModel } from "./menu";
 
@@ -69,11 +70,10 @@ describe("buildInstructions", () => {
       expect(text).not.toContain("flow of meaning");
     });
 
-    it("at the review asks for the tap and never offers the spoken yes, which the server refuses", () => {
-      expect(open).toContain('ask the user to check it and, if it is right, to tap "Yes, pay now" on the phone. A spoken yes cannot pay; never ask them to say yes.');
-      expect(open).toContain("Never call confirmCheckout: only the tap confirms.");
-      expect(open).not.toContain("always say they can say yes");
-      expect(open).not.toMatch(/confirmCheckout only when the user clearly says yes/);
+    it("at the review still offers the spoken yes, and a yes the server could not take as the customer's is asked once more", () => {
+      expect(open).toContain("always say they can say yes");
+      expect(open).toContain(`If confirmCheckout is refused with "${CONFIRM_AGAIN}", ask once, in one short sentence in the user's language, whether to pay now: they can say yes or tap "Yes, pay now". Do not call confirmCheckout again until they answer.`);
+      expect(text).not.toContain(CONFIRM_AGAIN);
     });
 
     it("the text agent's instructions do not change", () => {

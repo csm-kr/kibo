@@ -110,6 +110,24 @@ describe("loudGate", () => {
     expect(g.level()).toBeCloseTo(-20, 0);
   });
 
+  it("anchored: false until the first turn closes, then true", () => {
+    const g = loudGate();
+    for (const e of [...q(500), ...t(-20, 3000)]) g.push(e);
+    expect(g.anchored).toBe(false);
+    for (const e of q(1500)) g.push(e);
+    expect(g.anchored).toBe(true);
+  });
+
+  it("fromCap: a turn that opens straight out of a capped one says so; one after a pause does not", () => {
+    const g = loudGate();
+    for (const e of q(1000)) g.push(e);
+    for (const e of t(-20, 12000)) g.push(e);
+    expect(g.segments().length).toBe(2);
+    expect(g.fromCap).toBe(true);
+    for (const e of [...q(2000), ...t(-20, 1000)]) g.push(e);
+    expect(g.fromCap).toBe(false);
+  });
+
   it("under: speech under the bar with the gate closed; not silence, not speech it lets through", () => {
     const g = go([...q(500), ...t(-20, 3000), ...q(1500)]);
     expect(g.under).toBe(false);

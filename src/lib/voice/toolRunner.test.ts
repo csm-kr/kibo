@@ -54,6 +54,23 @@ describe("runToolCalls", () => {
     ]);
   });
 
+  it("open microphone: sends what was heard with confirmCheckout only; without it, nothing extra", async () => {
+    const heard = { own: true, text: "Yes, please pay." };
+    const c = ctx({ heard: () => heard });
+    await runToolCalls(
+      [
+        { id: "a", name: "requestCheckout", args: {} },
+        { id: "b", name: "confirmCheckout", args: {} },
+      ],
+      c,
+    );
+    expect(c.sent[0]).not.toHaveProperty("heard");
+    expect(c.sent[1]).toMatchObject({ type: "confirmCheckout", heard });
+    const plain = ctx();
+    await runToolCalls([{ id: "b", name: "confirmCheckout", args: {} }], plain);
+    expect(plain.sent[0]).not.toHaveProperty("heard");
+  });
+
   it("sends the cartVersion shown on the phone with confirmCheckout only", async () => {
     const c = ctx();
     await runToolCalls(

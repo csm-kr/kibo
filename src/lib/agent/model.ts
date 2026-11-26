@@ -209,6 +209,12 @@ async function generateOn(
   }
 }
 
+/** One call with the agent's fallback; `params` may differ per backend (a model one backend does not have). */
+export async function textGenerateOn(params: (backend: TextBackend) => Parameters<Models["generateContent"]>[0]): Promise<GenerateResponse> {
+  const deps = defaultTextDeps();
+  return (await generateOn(deps, (b) => deps.models(b).generateContent(params(b)))).res;
+}
+
 /** The text backend for one-off calls (the deep health check), with the same fallback as the agent. */
 export function textModels(): Models {
   const deps = defaultTextDeps();

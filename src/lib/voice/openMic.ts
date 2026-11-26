@@ -18,7 +18,9 @@ export const LOOK_BACK_FRAMES = 30;
 export const QUIET_HINT_MS = 3000;
 const FRAME_MS = 40;
 
-export type MicStep = { kind: "none" } | { kind: "open"; back: number } | { kind: "close" } | { kind: "hint" };
+/** `own` on an opening: the gate took it as the customer's speech, at their anchored level and not a turn running on
+ *  out of the 10 s cap (heard.ts; the server's confirm guard). */
+export type MicStep = { kind: "none" } | { kind: "open"; back: number; own: boolean } | { kind: "close" } | { kind: "hint" };
 const NONE: MicStep = { kind: "none" };
 
 export function openMic() {
@@ -50,7 +52,8 @@ export function openMic() {
         hinted = false;
         const segs = g.segments();
         const start = segs[segs.length - 1][0];
-        return { kind: "open", back: Math.min(LOOK_BACK_FRAMES, Math.round((heard * FRAME_MS - start) / FRAME_MS)) };
+        const back = Math.min(LOOK_BACK_FRAMES, Math.round((heard * FRAME_MS - start) / FRAME_MS));
+        return { kind: "open", back, own: g.anchored && !g.fromCap };
       }
       if (was && !open) return { kind: "close" };
       if (g.under) underMs += FRAME_MS;

@@ -21,6 +21,7 @@ export interface VoiceCommand {
   source: "voice";
   utteranceSeq: number;
   cartVersion?: number;
+  heard?: { own: boolean; text: string };
 }
 
 export interface ToolContext {
@@ -40,6 +41,8 @@ export interface ToolContext {
   session?: () => BridgeView | null;
   /** The Live session's offers, so a repeat in a later tool call message of the same utterance is not sent (offers.ts). */
   offers?: OfferTracker;
+  /** VOICE_INPUT=open: what was heard for this utterance, sent with confirmCheckout (heard.ts). */
+  heard?: () => { own: boolean; text: string };
 }
 
 export interface ToolResponse {
@@ -64,6 +67,7 @@ async function runOne(call: FunctionCall, args: unknown, commandId: string, ctx:
       source: "voice",
       utteranceSeq: ctx.utteranceSeq,
       ...(cmd.type === "confirmCheckout" ? { cartVersion: ctx.cartVersion() } : {}),
+      ...(cmd.type === "confirmCheckout" && ctx.heard ? { heard: ctx.heard() } : {}),
     });
     return { ok: true, response: { ok: true, ...reply } };
   } catch (e) {

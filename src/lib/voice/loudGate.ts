@@ -79,10 +79,14 @@ export function loudGate() {
   let anchored: number | null = null;
   let firstTurnMax: number | null = null;
   let under = false;
+  /** The last turn was ended by the cap, and the open turn began straight out of such a one. */
+  let capped = false;
+  let fromCap = false;
 
-  function closeTurn(seg: [number, number]) {
+  function closeTurn(seg: [number, number], byCap = false) {
     closed.push(seg);
     open = false;
+    capped = byCap;
     if (anchored === null && firstTurnMax !== null) anchored = firstTurnMax;
   }
 
@@ -127,13 +131,14 @@ export function loudGate() {
       // When a run's own level just lowered the bar, its earlier frames belong to the same talker: reach back.
       const from = run.length >= COMMIT ? Math.min(firstNear, runStart) : firstNear;
       start = Math.max(prevEnd, from - PRE_ROLL_MS, 0);
+      fromCap = capped && start - prevEnd < HANG_MS;
       hang = HANG;
     } else if (open) {
       if (isNear) hang = HANG;
       else hang--;
       if (hang <= 0) closeTurn([start, lastNearEnd + HANG_MS]);
       // The cap: this frame closes the turn; the next near frame opens a new one from here.
-      else if (t + FRAME_MS - start >= MAX_TURN_MS) closeTurn([start, t + FRAME_MS]);
+      else if (t + FRAME_MS - start >= MAX_TURN_MS) closeTurn([start, t + FRAME_MS], true);
     }
     under = speech && !isNear && !open;
     k++;
@@ -147,6 +152,14 @@ export function loudGate() {
     pushFrame: (x: Float32Array) => push(frameDb(x)),
     get isOpen() {
       return open;
+    },
+    /** The level is the customer's (their first turn, or a hold), not only the loudest recent talker. */
+    get anchored() {
+      return anchored !== null;
+    },
+    /** The open turn began straight out of one the cap ended: the same stretch of talk, whoever's it is. */
+    get fromCap() {
+      return fromCap;
     },
     /** The last frame was speech the gate kept out: someone talked under the bar. */
     get under() {

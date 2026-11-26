@@ -117,13 +117,13 @@ describe("issueLiveToken", () => {
     }
   });
 
-  it("VOICE_INPUT=open pins the flow-of-meaning lines and the tap-only review; unset pins neither", async () => {
+  it("VOICE_INPUT=open pins the flow-of-meaning lines and the ask-again line; unset pins neither", async () => {
     try {
       vi.stubEnv("VOICE_INPUT", "open");
       const s = await demo();
       await issue(s, s.deviceToken);
       expect(issued[0].system).toContain("Follow THIS customer's flow of meaning");
-      expect(issued[0].system).toContain("Never call confirmCheckout: only the tap confirms.");
+      expect(issued[0].system).toContain("did not sound like a yes from the customer");
       vi.stubEnv("VOICE_INPUT", "");
       await issue(s, s.deviceToken);
       expect(issued[1].system).not.toContain("flow of meaning");

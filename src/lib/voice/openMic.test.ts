@@ -27,6 +27,14 @@ describe("openMic", () => {
     expect(open.back).toBeLessThanOrEqual(LOOK_BACK_FRAMES);
   });
 
+  it("own: a turn is the customer's once the level is anchored, and not when it continues a capped turn", () => {
+    const m = openMic();
+    const first = feed(m, [...q(500), ...t(-20, 3000), ...q(1500)]);
+    expect(first[0].step).toMatchObject({ kind: "open", own: false });
+    const later = feed(m, [...t(-20, 12000), ...q(1500)]).filter((s) => s.step.kind === "open");
+    expect(later.map((s) => (s.step as { own: boolean }).own)).toEqual([true, false]);
+  });
+
   it("the look-back never asks for more frames than the phone keeps", () => {
     const m = openMic();
     const steps = feed(m, [...q(500), ...t(-20, 3000), ...q(1500), ...t(-32, 800), ...t(-20, 3000), ...q(1500)]);

@@ -6,7 +6,7 @@ import {
   BEFORE_PAYING,
   type CommandResult,
 } from "@/lib/commands/machine";
-import { parseCommand } from "@/lib/commands/schemas";
+import { parseCommand, type Command } from "@/lib/commands/schemas";
 import { newSession, SESSION_TTL_MS } from "@/lib/commands/session";
 import type {
   SessionSecrets,
@@ -16,6 +16,7 @@ import type {
 import { hashToken, newSessionId, newToken, tokenMatches } from "@/lib/tokens";
 import type { Actor, CartLine, DineOption, Session, SessionStatus } from "@/types/session";
 import { voiceInput } from "@/lib/voice/input";
+import { isConfirmation } from "@/lib/agent/confirmCheck";
 
 // Store + state machine. Randomness and the clock are read outside the transaction functions,
 // because Firestore may run them several times and a retry must not change ids or tokens.
@@ -238,6 +239,20 @@ export async function pairSession(
   return { sessionId: entry.sessionId, deviceToken, session };
 }
 
+/**
+ * VOICE_INPUT=open: whether a spoken confirm came from the customer's own words (the phone's `heard.own`) and those
+ * words are a confirmation and nothing else (confirmCheck.ts), for machine.ts `voiceGuard`. Undefined when nothing is
+ * checked: another command, a tap, hold mode, CONFIRM_TAP_ONLY (which refuses it anyway), or a session not at the
+ * review, which the old rule refuses without a model call. `heard` comes from the browser: it stops a bystander, not a
+ * forged client, which could tap the card anyway (docs/SECURITY.md).
+ */
+async function openMicGuard(store: SessionStore, cmd: Command): Promise<boolean | undefined> {
+  if (voiceInput() !== "open" || cmd.type !== "confirmCheckout" || cmd.source !== "voice" || process.env.CONFIRM_TAP_ONLY === "1") return undefined;
+  if ((await store.get(cmd.sessionId))?.status !== "confirming") return undefined;
+  if (!cmd.heard?.own) return false;
+  return (await isConfirmation(cmd.heard.text)).ok;
+}
+
 export async function runCommand(
   store: SessionStore,
   input: { body: unknown; bearer: string | null },
@@ -253,6 +268,8 @@ export async function runCommand(
     ? await reservePairCode(store, cmd.sessionId, now)
     : undefined;
   const rotation: { replaced?: string | null } = {};
+  // A model call, so before the transaction, which may run more than once.
+  const voiceGuard = await openMicGuard(store, cmd);
 
   let out: Outcome<CommandResponse>;
   try {
@@ -271,8 +288,8 @@ export async function runCommand(
             kiosk: getKiosk(s.kioskId),
             newLineId: () => lineId,
             newOrderNumber: () => orderNumber,
-            // An open microphone (VOICE_INPUT=open) can hear a bystander's "yes": then only the tap confirms.
-            confirmTapOnly: process.env.CONFIRM_TAP_ONLY === "1" || voiceInput() === "open",
+            confirmTapOnly: process.env.CONFIRM_TAP_ONLY === "1",
+            voiceGuard,
           });
         } catch (e) {
           if (e instanceof CommandError && e.code === "GONE") return expire(s);

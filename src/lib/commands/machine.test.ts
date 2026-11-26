@@ -4,7 +4,7 @@ import type { KioskData } from "@/types/menu";
 import type { Actor, Session, Source } from "@/types/session";
 import { ACTOR_COMMANDS } from "./actors";
 import { CommandError } from "./errors";
-import { applyCommand, type CommandContext } from "./machine";
+import { applyCommand, CONFIRM_AGAIN, type CommandContext } from "./machine";
 import { learnedUndoLine } from "./undo";
 import { type Command, parseCommand } from "./schemas";
 import { newSession, SESSION_TTL_MS } from "./session";
@@ -329,6 +329,24 @@ describe("payment safety", () => {
     const kiosk = applyCommand(ordering(), cmd("requestCheckout"), ctx("kiosk")).session;
     const touch = cmd("confirmCheckout", {}, { cartVersion: kiosk.cartVersion });
     expect(applyCommand(kiosk, touch, tapOnly("kiosk", T0 + 1000)).session.status).toBe("paying");
+  });
+
+  it("voiceGuard false (open microphone: not the customer's words, or not a confirmation): refused with its own message; the card stays", () => {
+    const s = phoneConfirming();
+    const ai = cmd("confirmCheckout", {}, { source: "voice", utteranceSeq: 4, cartVersion: s.cartVersion });
+    const refused = catchError(() => applyCommand(s, ai, { ...ctx("phone", T0 + 3600), voiceGuard: false }));
+    expect(refused.code).toBe("CONFLICT");
+    expect(refused.message).toBe(CONFIRM_AGAIN);
+    expect(applyCommand(s, ai, { ...ctx("phone", T0 + 3600), voiceGuard: true }).session.status).toBe("paying");
+    // The tap is the person's own act: no guard applies to it.
+    const tap = cmd("confirmCheckout", {}, { source: "button", cartVersion: s.cartVersion });
+    expect(applyCommand(s, tap, { ...ctx("phone", T0 + 2000), voiceGuard: false }).session.status).toBe("paying");
+  });
+
+  it("voiceGuard never loosens the old rule: an AI confirm with no new utterance is still refused", () => {
+    const s = phoneConfirming();
+    const ai = cmd("confirmCheckout", {}, { source: "voice", utteranceSeq: 3, cartVersion: s.cartVersion });
+    expect(catchError(() => applyCommand(s, ai, { ...ctx("phone", T0 + 3600), voiceGuard: true })).message).toBe("Please confirm on the card.");
   });
 
   it("confirmTapOnly off (the default) keeps the AI confirm after a new utterance", () => {

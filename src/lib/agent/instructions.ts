@@ -7,6 +7,7 @@ import type { CartLine, DineOption, Session, SessionStatus } from "@/types/sessi
 import { choiceLabel, choiceQuestion } from "./choices";
 import { cartForModel } from "./mapping";
 import { menuForModel } from "./menu";
+import { CONFIRM_AGAIN } from "@/lib/commands/machine";
 import type { VoiceInput } from "@/lib/voice/input";
 
 // System instructions shared by Gemini Live and /api/chat. They hold no session id or token:
@@ -269,17 +270,8 @@ function parts(kiosk: KioskData, opts: OrderOptions): { rules: string[]; order: 
           "Status confirming means the order is ready on the kiosk; do not change the cart then unless the user asks.",
         ]
       : [
-          ...(opts.voiceInput === "open"
-            ? [
-                // The server takes only the tap in this mode (src/lib/session/service.ts): an offered spoken yes would
-                // be refused every time.
-                `When the user is done or wants to pay, call requestCheckout. It shows the order on the phone and the ${ticket ? "machine" : "kiosk"}; ask the user to check it and, if it is right, to tap "${payNow}" on the phone. A spoken yes cannot pay; never ask them to say yes.`,
-                "Never call confirmCheckout: only the tap confirms.",
-              ]
-            : [
-                `When the user is done or wants to pay, call requestCheckout. It shows the order on the phone and the ${ticket ? "machine" : "kiosk"}; ask the user to check it. If it is right, they can just say yes (or tap "${payNow}"); always say they can say yes.`,
-                "Call confirmCheckout only when the user clearly says yes in a new turn after their order appeared.",
-              ]),
+          `When the user is done or wants to pay, call requestCheckout. It shows the order on the phone and the ${ticket ? "machine" : "kiosk"}; ask the user to check it. If it is right, they can just say yes (or tap "${payNow}"); always say they can say yes.`,
+          "Call confirmCheckout only when the user clearly says yes in a new turn after their order appeared.",
           // Owner 10-18: after the yes the kiosk opens on its card step (src/lib/kiosk/payment.ts); Live said "proceed on the screen".
           ...(takesCardOnly(kiosk)
             ? [
@@ -288,6 +280,10 @@ function parts(kiosk: KioskData, opts: OrderOptions): { rules: string[]; order: 
             : []),
           "Never call requestCheckout and confirmCheckout in the same turn.",
           `If confirmCheckout is refused with "Please confirm on the card.", ask the user to tap "${payNow}" on the phone. Do not retry.`,
+          // VOICE_INPUT=open: the server did not take the words as the customer's own confirmation (service.ts).
+          ...(opts.voiceInput === "open"
+            ? [`If confirmCheckout is refused with "${CONFIRM_AGAIN}", ask once, in one short sentence in the user's language, whether to pay now: they can say yes or tap "${payNow}". Do not call confirmCheckout again until they answer.`]
+            : []),
           ...paymentLines(kiosk),
           "You never pay and cannot complete a payment.",
           "Status confirming means the user is checking their order; paying means the user is paying at the kiosk; do not change the cart then.",

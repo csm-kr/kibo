@@ -1,10 +1,15 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CommandError, HTTP_STATUS } from "@/lib/commands/errors";
+import { CONFIRM_AGAIN } from "@/lib/commands/machine";
 import { SESSION_TTL_MS } from "@/lib/commands/session";
 import { MemoryStore } from "@/lib/store/memory";
 import { hashToken } from "@/lib/tokens";
 import type { Session } from "@/types/session";
 import { bumpSessionCounter, claimSession, createSession, PAIR_CODE_TTL_MS, pairSession, ping, reservePairCode, runCommand } from "./service";
+
+// The open-microphone confirm check is a Gemini call; here its answer is set per test.
+const check = vi.hoisted(() => vi.fn<(text: string) => Promise<{ ok: boolean; reason: string }>>(async () => ({ ok: false, reason: "no" })));
+vi.mock("@/lib/agent/confirmCheck", () => ({ isConfirmation: (text: string) => check(text) }));
 
 /** 2026-10-12 14:00 KST */
 const T0 = Date.UTC(2026, 9, 12, 5, 0);
@@ -303,30 +308,69 @@ describe("runCommand", () => {
     }
   });
 
-  it("VOICE_INPUT=open refuses an AI confirm even with CONFIRM_TAP_ONLY unset; the tap still confirms", async () => {
-    // With no press, the "new utterance" the confirm rule asks for can be a bystander's (spikes/speaker-gate, 11-27).
+  describe("VOICE_INPUT=open: a spoken confirm needs the customer's own words, and a confirmation", () => {
+    // With no press, the "new utterance" the confirm rule asks for can be a bystander's (I-455, spikes/speaker-gate).
     const order = async () => {
       const { store, sessionId, claimToken } = await setup();
       const { deviceToken } = await claimSession(store, { sessionId, claimToken }, T0);
       const run = (type: string, args: object, extra: Record<string, unknown>, at: number) =>
-        runCommand(store, { body: body(sessionId, type, args, { source: "text", ...extra }), bearer: deviceToken }, at);
+        runCommand(store, { body: body(sessionId, type, args, { source: "voice", ...extra }), bearer: deviceToken }, at);
       await run("setDineOption", { option: "eat_in" }, { utteranceSeq: 1 }, T0 + 1);
       const added = await run("addToCart", SET_ORDER, { utteranceSeq: 1 }, T0 + 1);
       await run("requestCheckout", {}, { utteranceSeq: 1 }, T0 + 2);
-      const confirm = (extra: Record<string, unknown>) =>
-        runCommand(store, { body: body(sessionId, "confirmCheckout", {}, { cartVersion: added.cartVersion, ...extra }), bearer: deviceToken }, T0 + 5000);
-      return { confirm };
+      return (extra: Record<string, unknown>) =>
+        runCommand(store, { body: body(sessionId, "confirmCheckout", {}, { source: "voice", utteranceSeq: 2, cartVersion: added.cartVersion, ...extra }), bearer: deviceToken }, T0 + 5000);
     };
-    try {
-      vi.stubEnv("CONFIRM_TAP_ONLY", "");
-      vi.stubEnv("VOICE_INPUT", "open");
-      expect(await code((await order()).confirm({ source: "text", utteranceSeq: 2 }))).toBe("CONFLICT");
-      expect((await (await order()).confirm({ source: "button" })).status).toBe("paying");
+    const said = (text: string, own = true) => ({ heard: { own, text } });
+    const caught = async (p: Promise<unknown>): Promise<CommandError> => {
+      try {
+        await p;
+      } catch (e) {
+        if (e instanceof CommandError) return e;
+      }
+      throw new Error("expected a CommandError");
+    };
+    beforeEach(() => vi.stubEnv("VOICE_INPUT", "open"));
+    afterEach(() => vi.unstubAllEnvs());
+
+    it("the customer's own yes reaches paying; the check saw their words", async () => {
+      check.mockResolvedValueOnce({ ok: true, reason: "yes" });
+      expect((await (await order())(said("yes, please pay"))).status).toBe("paying");
+      expect(check).toHaveBeenLastCalledWith("yes, please pay");
+    });
+
+    it("refused, with the card kept: words the gate did not take as the customer's (no check is spent), words that are not a confirmation, and nothing heard", async () => {
+      check.mockClear();
+      expect((await caught((await order())(said("yes", false)))).message).toBe(CONFIRM_AGAIN);
+      expect(check).not.toHaveBeenCalled();
+      check.mockResolvedValueOnce({ ok: false, reason: "no" });
+      expect((await caught((await order())(said("네. 나는 새우버거랑 레모네이드 할래")))).message).toBe(CONFIRM_AGAIN);
+      expect((await caught((await order())({}))).message).toBe(CONFIRM_AGAIN);
+    });
+
+    it("the tap needs no check; CONFIRM_TAP_ONLY stays the stricter switch", async () => {
+      check.mockClear();
+      expect((await (await order())({ source: "button", utteranceSeq: undefined })).status).toBe("paying");
+      expect(check).not.toHaveBeenCalled();
+      vi.stubEnv("CONFIRM_TAP_ONLY", "1");
+      expect((await caught((await order())(said("yes")))).message).toBe("Please confirm on the card.");
+    });
+
+    it("hold mode keeps the old rule: no check, nothing heard needed", async () => {
       vi.stubEnv("VOICE_INPUT", "hold");
-      expect((await (await order()).confirm({ source: "text", utteranceSeq: 2 })).status).toBe("paying");
-    } finally {
-      vi.unstubAllEnvs();
-    }
+      check.mockClear();
+      expect((await (await order())({})).status).toBe("paying");
+      expect(check).not.toHaveBeenCalled();
+    });
+
+    it("no check is spent on a confirm the old rule refuses anyway (not at the review)", async () => {
+      const { store, sessionId, claimToken } = await setup();
+      const { deviceToken } = await claimSession(store, { sessionId, claimToken }, T0);
+      check.mockClear();
+      const early = body(sessionId, "confirmCheckout", {}, { source: "voice", utteranceSeq: 1, cartVersion: 0, ...said("yes") });
+      expect(await code(runCommand(store, { body: early, bearer: deviceToken }, T0 + 1))).toBe("CONFLICT");
+      expect(check).not.toHaveBeenCalled();
+    });
   });
 
   it("binds source to the actor: the kiosk sends only touch, the phone never touch", async () => {

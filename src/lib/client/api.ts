@@ -97,6 +97,8 @@ export function sendCommand(input: {
   source: Source;
   cartVersion?: number;
   utteranceSeq?: number;
+  /** VOICE_INPUT=open, a spoken confirmCheckout: what the phone heard (src/lib/voice/heard.ts). */
+  heard?: { own: boolean; text: string };
   /** Voice passes `<liveSessionId>:<functionCallId>`; everything else gets a fresh uuid. */
   commandId?: string;
 }): Promise<CommandReply> {

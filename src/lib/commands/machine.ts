@@ -34,7 +34,16 @@ export interface CommandContext {
   newOrderNumber: () => number;
   /** Strict sites (CONFIRM_TAP_ONLY): only a tap on the confirm card, never the AI, confirms. Default off. */
   confirmTapOnly?: boolean;
+  /**
+   * VOICE_INPUT=open, a spoken confirm only: whether the words behind it were the customer's own and a confirmation
+   * and nothing else (src/lib/session/service.ts decides; src/lib/agent/confirmCheck.ts). False refuses it with
+   * CONFIRM_AGAIN; it never lets through what the rule below refuses. Unset: not checked (hold, or typed).
+   */
+  voiceGuard?: boolean;
 }
+
+/** A spoken confirm the open-microphone guards refused: KIBO asks once more, and the card's button stays. */
+export const CONFIRM_AGAIN = "That did not sound like a yes from the customer. Ask once whether to pay now.";
 
 export interface CommandResult {
   upsell?: { offerItemIds: string[] };
@@ -249,6 +258,7 @@ function transition(s: Session, cmd: Command, ctx: CommandContext): { next: Sess
         throw new CommandError("CONFLICT", "Your order changed. Please check it again.");
       }
       if (!isConfirmed(s, cmd, ctx)) throw new CommandError("CONFLICT", "Please confirm on the card.");
+      if (cmd.source === "voice" && ctx.voiceGuard === false) throw new CommandError("CONFLICT", CONFIRM_AGAIN);
       return { next: { ...s, status: "paying", confirmedBy: ctx.actor }, result: {} };
 
     case "editOrder": {
