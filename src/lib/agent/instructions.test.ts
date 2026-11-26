@@ -233,6 +233,30 @@ describe("buildInstructions", () => {
       expect(t).toMatch(/never add a second line for the same ticket/);
     });
 
+    // Owner 11-27 (round 3): the typed reply is a server sentence that ends with the total (quickReply), but a spoken
+    // reply is the model's own, and it was only told to read back what changed, so voice never said the total.
+    it("says the new total once after a change, in the user's language, on voice and in the text agent", () => {
+      const line = 'After a change, read back briefly what changed, using the names in the tool result, then say the new total once, in the user\'s language: the total of the last tool result, in yen ("Total 1,700 yen.", "모두 1,700엔이에요."). One request that made several calls gets one read-back and one total, after all of them returned.';
+      expect(t).toContain(line);
+      expect(chatInstructions(metro, { locale: "ko" }).system).toContain(line);
+      expect(t).not.toContain("After a change, read back briefly what changed, using the names in the tool result.");
+      // The food kiosks and the airport machine keep the shared line (R-011); they have the same gap.
+      for (const id of ["malo", "airport_rail", "doughhouse", "bunsik"]) {
+        const other = buildInstructions(getKiosk(id), { locale: "en" });
+        expect(other, id).toContain("After a change, read back briefly what changed, using the names in the tool result.");
+        expect(other, id).not.toContain("say the new total once");
+      }
+    });
+
+    it("has no lines: its categories are fare bands, and it never names a line", () => {
+      expect(t).toContain("The menu's categories are fare bands (the range of adult one-way fares in yen), not lines: this machine has no lines.");
+      expect(t).toMatch(/"which places cost 200 yen or less\?"/);
+      expect(t).not.toMatch(/on this line|own groups of destinations/);
+      expect(t).not.toMatch(/Hana|Hoshi|Mori|Yuhi|Nami|하나선|호시선|모리선|유히선|나미선|はな線|ほし線|もり線|ゆうひ線|なみ線/);
+      const menu = menuBlock(t) as { categories: { id: string; name: Record<string, string> }[] };
+      expect(menu.categories.map((c) => c.name.en)).toEqual(["¥180–200", "¥220–260", "¥280–300", "¥340–400", "¥480–600", "Day pass"]);
+    });
+
     it("matches a spoken place to the data by its names and aliases, asks when two could be meant, and never guesses", () => {
       expect(t).toMatch(/place name[^.]*name\.ko, name\.en or aliases/);
       expect(t).toMatch(/offerChoices with pick_item and the destinations it could be/);

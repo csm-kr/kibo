@@ -200,8 +200,23 @@ export function introOffer(kiosk: KioskData, locale: Locale): { line: string; ch
     ...kiosk.categories.flatMap((c) => orderable.find((i) => i.category === c.categoryId) ?? []),
   ];
   const choices = [...new Set(picks.map((i) => i.itemId))].slice(0, 3).map((id) => ({ kind: "item" as const, id }));
-  const names = kiosk.categories.map((c) => c.name[locale]);
   const ticket = kiosk.domain === "ticket";
+  // A machine that sells by destination (the metro): its tabs are fare bands, so the line says what it sells, from the
+  // data: where it stands, how many places, the adult one-way fares, and what else it has.
+  const places = kiosk.items.filter((i) => i.optionGroups.some((g) => g.groupId === "ticket"));
+  if (kiosk.station && places.length > 0) {
+    const fares = places.map((i) => i.variants[0].price);
+    const yen = (n: number) => formatPrice(n, locale, kiosk.currency);
+    const others = kiosk.items.filter((i) => !places.includes(i)).map((i) => i.name[locale]);
+    if (locale === "ko") {
+      const tickets = `${kiosk.station.ko}에서 ${places.length}곳으로 가는 승차권(${yen(Math.min(...fares))}~${yen(Math.max(...fares))})`;
+      const list = [tickets, ...others].join(", ").replace(/, (?=[^,]*$)/, "과 ");
+      return { line: `이 기계에서는 ${list}${hasFinal(list) ? "을" : "를"} 살 수 있어요.`, choices };
+    }
+    const tickets = `tickets from ${kiosk.station.en} to ${places.length} places, ${yen(Math.min(...fares))} to ${yen(Math.max(...fares))}`;
+    return { line: `This machine sells ${[tickets, ...others.map((n) => `the ${n}`)].join(", and ")}.`, choices };
+  }
+  const names = kiosk.categories.map((c) => c.name[locale]);
   if (locale === "ko") {
     const list = names.join(", ");
     const eul = hasFinal(list) ? "을" : "를";

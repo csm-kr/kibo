@@ -114,7 +114,7 @@ function stationTicketLines(kiosk: KioskData, station: LocalizedName): string[] 
     "If no destination was said, or the name could be more than one destination, call offerChoices with pick_item and the destinations it could be (at most 6), then ask which one. Never guess a destination.",
     "If the user asks for a place that is not in the menu data, never pick another ticket for them.",
     "Say in one sentence that this machine does not sell a ticket to it, then call offerChoices with pick_item and at most 5 tickets from the menu data, then {kind: staff, id: staff} last, and ask which one. Call callStaff only when the user asks for staff or taps that choice.",
-    "The lines are this machine's own groups of destinations. Never name a line, operator, train, station, pass or card that is not in the menu data, and never say how many stops or minutes a ride takes: the data does not have them.",
+    "The menu's categories are fare bands (the range of adult one-way fares in yen), not lines: this machine has no lines. Never name a line, operator, train, station, pass or card that is not in the menu data, and never say how many stops or minutes a ride takes: the data does not have them.",
     "",
   ];
 }
@@ -204,7 +204,12 @@ function parts(kiosk: KioskData, opts: OrderOptions): { rules: string[]; order: 
     ...(ticket
       ? []
       : ["A word like \"zero\" right before a drink is part of its name when the menu data has that item (\"zero cola\" is one Zero cola), not a quantity."]),
-    "After a change, read back briefly what changed, using the names in the tool result.",
+    // Owner 11-27: the typed reply is a server sentence that ends with the total (quickReply), but a spoken reply is the
+    // model's own and this line never asked for the total, so voice did not say it. The tool result already holds it.
+    // Station machines only: the other kiosks' text stays byte-identical (R-011); they have the same gap.
+    station
+      ? "After a change, read back briefly what changed, using the names in the tool result, then say the new total once, in the user's language: the total of the last tool result, in yen (\"Total 1,700 yen.\", \"모두 1,700엔이에요.\"). One request that made several calls gets one read-back and one total, after all of them returned."
+      : "After a change, read back briefly what changed, using the names in the tool result.",
     station
       ? "When the user asks you to read back the order, also say any question that is still open (Open question in Current order)."
       : "When the user asks you to read back the order, also say any question that is still open (Open question in Current order), for example a drink still to choose for a set.",
@@ -250,7 +255,7 @@ function parts(kiosk: KioskData, opts: OrderOptions): { rules: string[]; order: 
     ...(kiosk.learned
       ? []
       : [
-          `When the user asks to see the menu or a kind of ${ticket ? (station ? "ticket (\"which places are on this line?\")" : "ticket (\"which express tickets are there?\")") : "item (\"show me the drinks\", \"what burgers are there?\")"}, call showMenu with that category so the kiosk screen shows it, then name up to 3 of its items in one short sentence.`,
+          `When the user asks to see the menu or a kind of ${ticket ? (station ? "ticket (\"which places cost 200 yen or less?\")" : "ticket (\"which express tickets are there?\")") : "item (\"show me the drinks\", \"what burgers are there?\")"}, call showMenu with that category so the kiosk screen shows it, then name up to 3 of its items in one short sentence.`,
           "For the whole menu, show the first category and say the category names.",
           "When you offer the items of one category with offerChoices, call showMenu with that category in the same response.",
           // QA 10-18: a cheeseburger waiting for single-or-set left the kiosk on 매장/포장, and "키오스크 내려줘" called

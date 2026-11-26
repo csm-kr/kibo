@@ -84,7 +84,10 @@ describe("quickReply", () => {
     for (const locale of ["ko", "en"] as const) {
       for (const calls of [add, review]) expect(quickReply(metro, locale, calls)).not.toMatch(/원|₩|won/i);
     }
-    expect(introOffer(metro, "en").line).toBe("This machine sells Hana Line, Hoshi Line, Mori Line, Yuhi Line, Nami Line and Day pass.");
+    // Its tabs are fare bands, so the line says what it sells, not the tab names ("This machine sells ¥180–200, …").
+    expect(introOffer(metro, "en").line).toBe("This machine sells tickets from Ueno to 45 places, ¥180 to ¥600, and the 1-day pass.");
+    expect(introOffer(metro, "ko").line).toBe("이 기계에서는 우에노에서 45곳으로 가는 승차권(180엔~600엔)과 1일 승차권을 살 수 있어요.");
+    expect(introOffer(metro, "en").choices).toEqual([{ kind: "item", id: "day_pass" }, { kind: "item", id: "akihabara" }, { kind: "item", id: "kameido" }]);
   });
 
   it("reads the metro's compound order back: three lines from one sentence, and the total in yen", () => {
