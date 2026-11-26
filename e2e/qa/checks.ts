@@ -237,8 +237,35 @@ export async function textSpacing(page: Page, p: Profile): Promise<Findings> {
         );
       }
     }
+    // A word wider than its box inside a size-contained box (`container-type: inline-size`, the kiosk tiles) widens
+    // no ancestor's scrollWidth, so the test above never saw it (I-452: an 11-letter name cut at the tile's edge).
+    // Compare the drawn text itself with the nearest box that hides overflow; a box that scrolls is not a cut.
+    const range = document.createRange();
+    for (const el of root ? root.querySelectorAll<HTMLElement>("*") : []) {
+      if (!el.checkVisibility() || el.closest("[aria-hidden='true']")) continue;
+      for (const node of el.childNodes) {
+        const text = (node.textContent ?? "").trim();
+        if (node.nodeType !== Node.TEXT_NODE || !text) continue;
+        let box: HTMLElement | null = el;
+        let hides = false;
+        for (; box && box !== root?.parentElement; box = box.parentElement) {
+          const x = getComputedStyle(box).overflowX;
+          if (x === "visible") continue;
+          hides = x === "hidden" || x === "clip";
+          break;
+        }
+        if (!box || !hides) continue;
+        // Screen-reader-only text is hidden on purpose (the same test as above, with its computed size for a zoomed panel).
+        const edge = box.getBoundingClientRect();
+        const size = getComputedStyle(box);
+        if (edge.width <= 1 || edge.height <= 1 || parseFloat(size.width) <= 1 || parseFloat(size.height) <= 1) continue;
+        range.selectNodeContents(node);
+        const cut = [...range.getClientRects()].find((r) => r.width > 0 && (r.right > edge.right + 1 || r.left < edge.left - 1));
+        if (cut) out.push(`text cut at its box's edge (${Math.round(Math.max(cut.right - edge.right, edge.left - cut.left))}px outside): ${el.tagName.toLowerCase()} "${text.slice(0, 40)}"`);
+      }
+    }
     style.remove();
-    return out;
+    return [...new Set(out)];
   }, p.root);
   return { h: capped(clipped), t: [] };
 }

@@ -19,7 +19,7 @@ const HERO = [
 
 /** One adult express ticket, the airport rail's simplest order. */
 const RAIL_ORDER = [{ itemId: "express_city_center", variant: "single", qty: 1, selections: { passenger: ["adult"] } }];
-const METRO_ORDER = [{ itemId: "hotarusawa", variant: "single", qty: 2, selections: { passenger: ["adult"] } }];
+const METRO_ORDER = [{ itemId: "asakusa", variant: "single", qty: 2, selections: { ticket: ["adult_round"] } }];
 
 /** A claimed /kiosk with the hero order added by the AI, so K3 shows it with the KIBO subtitle. */
 async function kioskWithHero(page: Page, request: Parameters<typeof claim>[0]) {

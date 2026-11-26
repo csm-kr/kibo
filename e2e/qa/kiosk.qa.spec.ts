@@ -377,9 +377,19 @@ test.describe("other kiosk data", () => {
     // Its own address: three more sessions (R-005).
     test.use({ extraHTTPHeaders: { "X-Forwarded-For": "192.0.2.214" } });
 
-    const METRO_ORDER = { itemId: "hotarusawa", variant: "single", qty: 2, selections: { passenger: ["adult"] } };
+    // The compound order (docs/UX.md): two adults and a child to Asakusa, round trip, and a day pass. The child is
+    // chosen by touch below; the AI adds the rest.
+    const ADULTS = { itemId: "asakusa", variant: "single", qty: 2, selections: { ticket: ["adult_round"] } };
+    const DAY_PASS = { itemId: "day_pass", variant: "single", qty: 1, selections: { passenger: ["adult"] } };
+    const LINES_JA = [
+      { id: "hana", tab: "はな線", sign: "浅草" },
+      { id: "hoshi", tab: "ほし線", sign: "池袋" },
+      { id: "mori", tab: "もり線", sign: "新宿" },
+      { id: "yuhi", tab: "ゆうひ線", sign: "渋谷" },
+      { id: "nami", tab: "なみ線", sign: "東京" },
+    ];
 
-    test("K1 to K8 in Japanese, its default: both lines, the pass, larger text, the AI highlight and staff", async ({ page, request }, info) => {
+    test("K1 to K8 in Japanese, its default: five lines of destinations, the pass, larger text, the AI highlight and staff", async ({ page, request }, info) => {
       await page.clock.install();
       await page.goto("/kiosk?k=jp_metro");
       const root = kioskRoot(page);
@@ -395,37 +405,48 @@ test.describe("other kiosk data", () => {
 
       await page.getByRole("button", { name: /画面をタッチして購入/ }).click();
       await expect(root).toHaveAttribute("data-screen", "menu");
-      await expect(buttonWithText(page, "錨町")).toBeVisible();
-      await check(page, info, "K3-metro-umikaze");
-      await page.getByRole("button", { name: "こもれび線", exact: true }).click();
-      await expect(buttonWithText(page, "蛍沢")).toBeVisible();
-      await check(page, info, "K3-metro-komorebi");
+      // Each line is a fare table: kanji signs in fare order. The longest lines scroll; their last row is checked too.
+      for (const line of LINES_JA) {
+        await page.getByRole("button", { name: line.tab, exact: true }).click();
+        await expect(buttonWithText(page, line.sign)).toBeVisible();
+        await check(page, info, `K3-metro-${line.id}`);
+        const last = page.locator("[data-item-id]").last();
+        await last.scrollIntoViewIfNeeded();
+        await check(page, info, `K3-metro-${line.id}-end`);
+      }
       await page.getByRole("button", { name: "1日券", exact: true }).click();
       await expect(buttonWithText(page, "1日乗車券")).toBeVisible();
       await check(page, info, "K3-metro-pass");
 
-      await page.getByRole("button", { name: "こもれび線", exact: true }).click();
-      await buttonWithText(page, "蛍沢").click();
-      const sheet = page.getByRole("dialog", { name: "蛍沢" });
-      await buttonWithText(sheet, "こども (6〜11歳)").click();
-      await check(page, info, "K4-metro-passenger");
+      await page.getByRole("button", { name: "はな線", exact: true }).click();
+      await buttonWithText(page, "浅草").click();
+      const sheet = page.getByRole("dialog", { name: "浅草" });
+      for (const kind of ["大人片道", "大人往復", "こども片道", "こども往復"]) await expect(buttonWithText(sheet, kind)).toBeVisible();
+      await buttonWithText(sheet, "こども往復").click();
+      await check(page, info, "K4-metro-ticket");
       await sheet.getByRole("button", { name: "選択", exact: true }).click();
       await expect(page.getByText("1枚選択")).toBeVisible();
 
-      // The phone joins and the AI adds two adults to the same station: the Japanese banner, KIBO's English line.
+      // The phone joins and the AI adds the adults and the pass: the Japanese banner, KIBO's English line, three chips.
       const { deviceToken } = await (await claim(request, sessionId, claimToken)).json();
-      await command(request, deviceToken, { sessionId, type: "addToCart", args: METRO_ORDER, source: "voice", utteranceSeq: 1 });
-      await expect(page.locator("[data-kiosk-subtitle]")).toContainText("AI chose: Hotarusawa · Adult");
-      await expect(root.getByText("AIが選びました: 蛍沢")).toBeVisible();
+      await command(request, deviceToken, { sessionId, type: "addToCart", args: ADULTS, source: "voice", utteranceSeq: 1 });
+      await expect(page.locator("[data-kiosk-subtitle]")).toContainText("AI chose: Asakusa · Adult round trip");
+      await expect(root.getByText("AIが選びました: 浅草")).toBeVisible();
       await check(page, info, "K3-metro-ai-highlight");
+      await command(request, deviceToken, { sessionId, type: "addToCart", args: DAY_PASS, source: "voice", utteranceSeq: 1 });
+      await expect(page.getByText("4枚選択")).toBeVisible();
+      // The chip that just changed is scrolled into view whole: the row's end is reached, more chips lie before it.
+      await expect(page.locator("[data-cart-before]")).toBeVisible();
+      await expect(page.locator("[data-cart-more]")).toHaveCount(0);
+      await check(page, info, "K3-metro-three-chips");
       await command(request, deviceToken, { sessionId, type: "callStaff", args: { reasonCode: "user_request" }, source: "button" });
       await expect(page.getByText("係員を呼びました。少々お待ちください。")).toBeVisible();
       await check(page, info, "KX-metro-staff");
 
       await page.getByRole("button", { name: "購入する", exact: true }).click();
       await expect(root).toHaveAttribute("data-screen", "review");
-      // A child 130 + two adults 520 (data/kiosks/jp_metro.json).
-      await expect(root.getByText("650円", { exact: true }).last()).toBeVisible();
+      // A child round trip 180 + two adult round trips 720 + a day pass 800 (data/kiosks/jp_metro.json).
+      await expect(root.getByText("1,700円", { exact: true }).last()).toBeVisible();
       await check(page, info, "K6-metro-review");
 
       await page.getByRole("button", { name: "お支払い", exact: true }).click();
@@ -445,10 +466,26 @@ test.describe("other kiosk data", () => {
       );
     });
 
-    // Every language its screen offers (R-033): the same order in English (¥) and in Korean (엔).
+    test("K3 and K4 with larger text on a low screen: the signs and the four ticket kinds stay whole", async ({ page }, info) => {
+      await page.goto("/kiosk?k=jp_metro");
+      const root = kioskRoot(page);
+      await readClaim(page);
+      await page.getByRole("button", { name: "大きな文字・低い画面" }).click();
+      await page.getByRole("button", { name: /画面をタッチして購入/ }).click();
+      await expect(root).toHaveAttribute("data-screen", "menu");
+      await page.getByRole("button", { name: "ゆうひ線", exact: true }).click();
+      await expect(buttonWithText(page, "三軒茶屋")).toBeVisible();
+      await check(page, info, "K3-metro-yuhi-large");
+      await buttonWithText(page, "三軒茶屋").click();
+      await expect(buttonWithText(page.getByRole("dialog", { name: "三軒茶屋" }), "こども往復")).toBeVisible();
+      await check(page, info, "K4-metro-ticket-large");
+    });
+
+    // Every language its screen offers (R-033): the same machine in English (¥) and in Korean (엔). The sign keeps
+    // its kanji; the reading under it follows the language.
     for (const lang of [
-      { id: "en", pick: "English", touch: /Buy by touch/, line: "Komorebi Line", station: "Hotarusawa", child: "Child (6–11)", add: "Select", buy: "Buy", offer: "¥800", total: "¥390" },
-      { id: "ko", pick: "한국어", touch: /화면을 눌러서 구매/, line: "코모레비선", station: "호타루사와", child: "어린이 (6–11세)", add: "선택", buy: "구매하기", offer: "800엔", total: "390엔" },
+      { id: "en", pick: "English", touch: /Buy by touch/, lines: ["Hana Line", "Hoshi Line", "Mori Line", "Yuhi Line", "Nami Line"], place: "Asakusa", child: "Child round trip", add: "Select", buy: "Buy", offer: "¥800", total: "¥360" },
+      { id: "ko", pick: "한국어", touch: /화면을 눌러서 구매/, lines: ["하나선", "호시선", "모리선", "유히선", "나미선"], place: "아사쿠사", child: "어린이 왕복", add: "선택", buy: "구매하기", offer: "800엔", total: "360엔" },
     ]) {
       test(`K1, K3, K4 and K6 in ${lang.pick}`, async ({ page }, info) => {
         await page.goto("/kiosk?k=jp_metro");
@@ -462,23 +499,27 @@ test.describe("other kiosk data", () => {
 
         await page.getByRole("button", { name: lang.touch }).click();
         await expect(root).toHaveAttribute("data-screen", "menu");
-        await check(page, info, `K3-metro-umikaze-${lang.id}`);
-        await page.getByRole("button", { name: lang.line, exact: true }).click();
-        await expect(buttonWithText(page, lang.station)).toBeVisible();
-        await check(page, info, `K3-metro-komorebi-${lang.id}`);
+        for (const [i, line] of lang.lines.entries()) {
+          await page.getByRole("button", { name: line, exact: true }).click();
+          await check(page, info, `K3-metro-${LINES_JA[i].id}-${lang.id}`);
+        }
+        await page.getByRole("button", { name: lang.lines[0], exact: true }).click();
+        // The sign: the kanji with its reading in this language.
+        const tile = buttonWithText(page, lang.place);
+        await expect(tile).toContainText("浅草");
 
-        await buttonWithText(page, lang.station).click();
-        const sheet = page.getByRole("dialog", { name: lang.station });
+        await tile.click();
+        const sheet = page.getByRole("dialog", { name: lang.place });
         await expect(buttonWithText(sheet, lang.child)).toBeVisible();
-        await check(page, info, `K4-metro-passenger-${lang.id}`);
+        await check(page, info, `K4-metro-ticket-${lang.id}`);
         await sheet.getByRole("button", { name: lang.add, exact: true }).click();
-        await buttonWithText(page, lang.station).click();
+        await tile.click();
         await buttonWithText(sheet, lang.child).click();
         await sheet.getByRole("button", { name: lang.add, exact: true }).click();
         await expect(sheet).toBeHidden();
         await page.getByRole("button", { name: lang.buy, exact: true }).click();
         await expect(root).toHaveAttribute("data-screen", "review");
-        // An adult 260 + a child 130.
+        // An adult one way 180 + a child round trip 180.
         await expect(root.getByText(lang.total, { exact: true }).last()).toBeVisible();
         await check(page, info, `K6-metro-review-${lang.id}`);
       });

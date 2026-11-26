@@ -420,18 +420,19 @@ test.describe(() => {
     await check(page, info, "D2-metro-empty", firstExampleInView(page));
 
     // A new line per viewport, so each screenshot falls inside its own 2 s highlight.
+    // The compound order: 2 x 360 + 180 + 800 = 1,700 yen.
     const lines = [
-      { itemId: "hotarusawa", passenger: "adult", qty: 2 },
-      { itemId: "hotarusawa", passenger: "child", qty: 1 },
-      { itemId: "day_pass", passenger: "adult", qty: 1 },
+      { itemId: "asakusa", selections: { ticket: ["adult_round"] }, qty: 2 },
+      { itemId: "asakusa", selections: { ticket: ["child_round"] }, qty: 1 },
+      { itemId: "day_pass", selections: { passenger: ["adult"] }, qty: 1 },
     ];
     let seq = 0;
     await check(page, info, "D2-metro-added", async () => {
-      const { itemId, passenger, qty } = lines[seq];
+      const { itemId, selections, qty } = lines[seq];
       await command(request, s.deviceToken, {
         sessionId: s.sessionId,
         type: "addToCart",
-        args: { itemId, variant: "single", qty, selections: { passenger: [passenger] } },
+        args: { itemId, variant: "single", qty, selections },
         source: "voice",
         utteranceSeq: ++seq,
       });
@@ -441,6 +442,7 @@ test.describe(() => {
     await command(request, s.deviceToken, { sessionId: s.sessionId, type: "requestCheckout", args: {}, source: "voice", utteranceSeq: ++seq });
     await expect(page.getByRole("heading", { name: "Please check your tickets" })).toBeVisible();
     await expect(kioskRoot(page)).toHaveAttribute("data-screen", "review");
+    await expect(kioskRoot(page).getByText("1,700円", { exact: true }).last()).toBeVisible();
     await check(page, info, "D2-metro-confirm", payInView(page));
 
     await page.getByRole("button", { name: "Yes, pay now" }).click();
