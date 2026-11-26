@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { lt, SPEECH_LANGUAGES } from "@/lib/i18n/languages";
 import { greetingClipUrl } from "@/lib/voice/greetingClip";
+import { OPEN_CLIP_DIR } from "./cut-open-greeting-clips";
 import { CLIP_DIR, CLIP_KEYS, clipText, letters } from "./make-greeting-clips";
 
 const DIR = join(process.cwd(), CLIP_DIR);
@@ -38,3 +39,22 @@ describe("greeting clips", () => {
     expect(letters("Hi! Eat here?")).not.toBe(letters("Hi! Eat there?"));
   });
 });
+
+describe("open-microphone greeting clips (VOICE_INPUT=open, scripts/cut-open-greeting-clips.ts)", () => {
+  const OPEN = join(process.cwd(), OPEN_CLIP_DIR);
+  const open = JSON.parse(readFileSync(join(OPEN, "clips.json"), "utf8")) as { clips: Record<string, { text: string; seconds: number }> };
+
+  it("are one per language and greeting, and no other", () => {
+    expect(Object.keys(open.clips).sort()).toEqual(all.map((c) => `${c.key}-${c.language}`).sort());
+  });
+
+  it.each(all)("$key-$language says the greeting without the line about holding the mic, cut from the full clip", ({ key, language }) => {
+    const clip = open.clips[`${key}-${language}`];
+    expect(letters(clip.text)).toBe(letters(lt(key, language)));
+    expect(clip.seconds).toBeLessThan(index.clips[`${key}-${language}`].seconds);
+    const bytes = statSync(join(process.cwd(), "public", greetingClipUrl(key, language, true))).size;
+    expect(bytes / (clip.seconds * 6000)).toBeGreaterThan(0.8);
+    expect(bytes / (clip.seconds * 6000)).toBeLessThan(1.25);
+  });
+});
+

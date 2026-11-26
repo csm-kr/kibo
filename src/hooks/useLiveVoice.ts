@@ -9,6 +9,10 @@ import type { SpeechLanguage } from "@/lib/i18n/languages";
 import { errorCopy } from "@/lib/i18n/errors";
 import { pt } from "@/lib/i18n/phone";
 import { holdToTalk } from "@/lib/voice/hold";
+import type { VoiceInput } from "@/lib/voice/input";
+import { heardLog } from "@/lib/voice/heard";
+import { frameDb } from "@/lib/voice/loudGate";
+import { LOOK_BACK_FRAMES, openMic } from "@/lib/voice/openMic";
 import { CATCH_UP_GAP_MS, END, heldBack } from "@/lib/voice/heldBack";
 import { e2eFrame, e2eMarks, e2eOutput, frameRms } from "@/lib/voice/e2eMarks";
 import { base64ToFloat32, downsampleTo16k, int16ToBase64 } from "@/lib/voice/pcm";
@@ -24,8 +28,9 @@ import { scheduleOffers } from "@/lib/voice/offerScheduling";
 
 // The phone's Gemini Live connection (ADR-003, docs/ARCHITECTURE.md "Voice"): audio goes straight to Gemini with a
 // one-use token, or through the Vertex relay when /api/live-token says so (ADR-012; the same Live messages, so one
-// handler serves both); tool calls go to /api/command. Hold to talk (src/lib/voice/hold.ts), half-duplex, reconnect,
-// then text. Audio, transcripts and tokens are never logged.
+// handler serves both); tool calls go to /api/command. Hold to talk (src/lib/voice/hold.ts), or with VOICE_INPUT=open
+// the loudness gate pressing and releasing for the finger (src/lib/voice/openMic.ts); half-duplex, reconnect, then
+// text. Audio, transcripts and tokens are never logged.
 
 /** `ready`: connected and waiting for the user to hold the mic; `listening`: the mic is held and goes to Live. */
 // "starting": the tap was taken and the microphone is being opened; a hold cannot count yet. "connecting": the
@@ -68,6 +73,10 @@ export interface LiveVoiceOptions {
   greeting?: string | null;
   /** That line as a prepared clip (src/lib/voice/greetingClip.ts): the phone says it at once and Live does not. */
   greetingClip?: string | null;
+  /** "open": no press, the gate decides when the microphone goes to Live; a hold still works and wins. Default "hold". */
+  input?: VoiceInput;
+  /** Open microphone: someone kept talking under the gate's bar for about 3 s; suggest holding the button. */
+  onQuiet?(): void;
 }
 
 const OUTPUT_RATE = 24000;
@@ -171,6 +180,12 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
   const hold = holdToTalk();
   // What is said while there is no connection waits here (heldBack.ts).
   const back = heldBack();
+  // VOICE_INPUT=open: the gate, the last frames it heard (its look-back reaches into them), and the finger, which wins.
+  const mic = openMic();
+  const heard: string[] = [];
+  let finger = false;
+  // Whose words each utterance was, and what Live heard, for a spoken confirm (heard.ts; the server decides).
+  const said = heardLog();
 
   /** No connection: the first one is being made, or a lost one is being made again. */
   const linkState = (r: Run): VoiceState => (r.retries > 0 ? "reconnecting" : "connecting");
@@ -296,14 +311,44 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
     if (!hold.held) return;
     // Half-duplex: nothing goes up while the AI voice plays or just after. Without a connection nothing plays.
     const canSend = !r.live || !aiSpeaking(r);
-    // The voice E2E's fake mic loops its sentence; it sends one whole utterance per page (e2eMarks.ts).
-    const whole = !marks || !canSend || e2eFrame(marks, frameRms(frame), performance.now());
+    // The voice E2E's fake mic loops its sentence; it sends one whole utterance per page (e2eMarks.ts). With an open
+    // microphone the gate decides what an utterance is.
+    const whole = !marks || !canSend || o.input === "open" || e2eFrame(marks, frameRms(frame), performance.now());
     if (!hold.frame(canSend && whole)) return;
     const data = int16ToBase64(downsampleTo16k(frame, r.ctx.sampleRate));
     // Straight up with a connection and nothing waiting; else behind what waits (heldBack.ts).
     if (r.live && !back.waiting) return sendAudio(r, data);
     // More waits than a connection should ever take: this hold has failed.
     if (!back.add(data)) miss(r);
+  }
+
+  /**
+   * VOICE_INPUT=open: one microphone frame through the gate, before sendFrame. It hears nothing while the phone's voice
+   * plays or a reply it will play is under way (half-duplex, for the whole reply), so neither the greeting clip nor
+   * KIBO's answers can open a turn or become the customer's level. An opening is a press whose words reach back to
+   * where the person began: those frames wait in heldBack and go up at four times real time, the frame now and the
+   * ones after behind them (sendFrame). A closing is a release.
+   */
+  function listen(r: Run, frame: Float32Array): boolean {
+    const deaf = aiSpeaking(r) || (turns.responding && !r.dropReply);
+    const step = mic.frame(frameDb(frame), deaf);
+    if (!deaf && !finger) {
+      heard.push(int16ToBase64(downsampleTo16k(frame, r.ctx.sampleRate)));
+      if (heard.length > LOOK_BACK_FRAMES) heard.shift();
+    }
+    if (step.kind === "close") release(true);
+    else if (step.kind === "hint") o.onQuiet?.();
+    else if (step.kind === "open" && !hold.held) {
+      hold.press(performance.now());
+      said.spoke(step.own);
+      // Everything but the frame now: sendFrame takes that one.
+      for (const earlier of heard.slice(-step.back, -1)) if (!back.add(earlier)) break;
+      if (r.answerTimer) clearTimeout(r.answerTimer);
+      r.answerTimer = null;
+      setState("listening");
+      return true;
+    }
+    return false;
   }
 
   /** The hold now down cannot reach Live whole: it ends here, and the screen asks to say it again. */
@@ -373,8 +418,8 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
     if (r.sources.size === 0) setState("listening");
   }
 
-  /** The mic button came up (or the hold was cancelled: the pointer left, the tab went away). */
-  function release() {
+  /** The mic button came up (or the hold was cancelled: the pointer left, the tab went away), or the gate closed. */
+  function release(byGate = false) {
     const r = run;
     // A second release (pointer up, then the capture ending) must not undo "thinking".
     if (!hold.held) return;
@@ -386,7 +431,7 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
       // Nothing went up yet: a tap leaves nothing behind, a sentence waits with its end signal.
       if (short) {
         back.dropOpen();
-        o.onShortHold?.();
+        if (!byGate) o.onShortHold?.();
       } else back.end();
       return setState(linkState(r));
     }
@@ -394,7 +439,7 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
     // frames that still wait, the end signal waits too.
     if (back.waiting) back.end();
     else if (end) endAudio(r);
-    if (short) o.onShortHold?.();
+    if (short && !byGate) o.onShortHold?.();
     // The AI's voice is playing: "speaking" stays.
     if (r.sources.size > 0) return;
     // A reply is under way with nothing playing (cut off by this press, or between two chunks): its end moves on.
@@ -462,6 +507,7 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
         session: () => o.getSession?.() ?? null,
         onAction: (action) => o.onAction?.(action),
         offers: r.offers,
+        ...(o.input === "open" ? { heard: () => said.of(utteranceSeq) } : {}),
       });
       // After a reconnect the new instructions already hold the cart, so a lost answer loses nothing.
       if (r.liveSessionId !== id || !r.live) return;
@@ -494,6 +540,8 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
         // The AI began to answer. A hold still down is over: more audio would cut the answer off (hold.ts).
         if (hold.held) setState("thinking");
         if (hold.answered()) endAudio(r);
+        mic.answered();
+        said.answered(turns.seq);
       }
       if (r.answerTimer) clearTimeout(r.answerTimer);
       r.answerTimer = null;
@@ -527,7 +575,10 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
       r.respCalls = [];
     }
     if (sc?.inputTranscription?.text) r.userText += sc.inputTranscription.text;
-    if (events.some((e) => e.type === "modelOutput")) flushUser(r);
+    if (events.some((e) => e.type === "modelOutput")) {
+      said.transcript(turns.seq, r.userText);
+      flushUser(r);
+    }
     if (sc?.outputTranscription?.text && !r.dropReply) {
       r.aiText += sc.outputTranscription.text;
       if (r.said.seq !== turns.seq) r.said = { seq: turns.seq, text: "" };
@@ -758,7 +809,12 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
       await recorder;
       if (r.stopped) return free(r);
       const node = new AudioWorkletNode(ctx, "pcm-recorder");
-      node.port.onmessage = (e: MessageEvent<Float32Array>) => sendFrame(r, e.data);
+      node.port.onmessage = (e: MessageEvent<Float32Array>) => {
+        const opened = o.input === "open" && listen(r, e.data);
+        sendFrame(r, e.data);
+        // The look-back waits in heldBack: on an open connection it goes up now.
+        if (opened && r.live) catchUp(r);
+      };
       ctx.createMediaStreamSource(r.stream).connect(node);
       // The node outputs silence; connecting it keeps the browser pulling audio through it.
       node.connect(ctx.destination);
@@ -847,6 +903,7 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
     }
     flushUser(r);
     countTurns([{ type: "userSpeech" }]);
+    said.spoke(true, text);
     r.respHeard = true;
     return true;
   }
@@ -854,8 +911,18 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
   return {
     start,
     sendText,
-    press,
-    release,
+    /** The finger: it always wins over the gate, and what it holds becomes the gate's level (openMic.ts). */
+    press() {
+      finger = true;
+      mic.press();
+      said.spoke(true);
+      press();
+    },
+    release() {
+      release();
+      finger = false;
+      mic.release();
+    },
     stop() {
       if (run) end(run, "off");
     },

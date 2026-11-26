@@ -1,0 +1,96 @@
+{
+ "made": "2026-11-26T16:39:59.139Z",
+ "from": "public/audio/greeting",
+ "clips": {
+  "greeting-ko": {
+   "text": "안녕하세요! 무엇을 드릴까요? 말씀만 하세요.",
+   "seconds": 3.74,
+   "cutAt": 3.743
+  },
+  "greetingDine-ko": {
+   "text": "안녕하세요! 드시고 가세요, 포장하세요?",
+   "seconds": 2.85,
+   "cutAt": 2.845
+  },
+  "greeting-en": {
+   "text": "Hi! What would you like? Just say it.",
+   "seconds": 2.64,
+   "cutAt": 2.638
+  },
+  "greetingDine-en": {
+   "text": "Hi! Eat here or take out?",
+   "seconds": 1.87,
+   "cutAt": 1.869
+  },
+  "greeting-ja": {
+   "text": "こんにちは！何にしますか？話すだけで大丈夫です。",
+   "seconds": 3.9,
+   "cutAt": 3.895
+  },
+  "greetingDine-ja": {
+   "text": "こんにちは！店内でお召し上がりですか、お持ち帰りですか？",
+   "seconds": 3.96,
+   "cutAt": 3.958
+  },
+  "greeting-zh": {
+   "text": "您好！您想要什么？直接说就可以。",
+   "seconds": 3.49,
+   "cutAt": 3.489
+  },
+  "greetingDine-zh": {
+   "text": "您好！在这里吃还是带走？",
+   "seconds": 2.79,
+   "cutAt": 2.789
+  },
+  "greeting-es": {
+   "text": "¡Hola! ¿Qué desea? Solo dígalo.",
+   "seconds": 2.69,
+   "cutAt": 2.688
+  },
+  "greetingDine-es": {
+   "text": "¡Hola! ¿Para comer aquí o para llevar?",
+   "seconds": 2.77,
+   "cutAt": 2.769
+  },
+  "greeting-vi": {
+   "text": "Xin chào! Bạn muốn gì? Cứ nói là được.",
+   "seconds": 3.21,
+   "cutAt": 3.214
+  },
+  "greetingDine-vi": {
+   "text": "Xin chào! Bạn ăn tại đây hay mang đi?",
+   "seconds": 2.83,
+   "cutAt": 2.833
+  },
+  "greeting-fr": {
+   "text": "Bonjour ! Que désirez-vous ? Dites-le simplement.",
+   "seconds": 3.49,
+   "cutAt": 3.494
+  },
+  "greetingDine-fr": {
+   "text": "Bonjour ! Sur place ou à emporter ?",
+   "seconds": 2.48,
+   "cutAt": 2.475
+  },
+  "greeting-th": {
+   "text": "สวัสดี ต้องการอะไร พูดบอกได้เลย",
+   "seconds": 3.07,
+   "cutAt": 3.068
+  },
+  "greetingDine-th": {
+   "text": "สวัสดี ทานที่นี่หรือรับกลับบ้าน",
+   "seconds": 2.78,
+   "cutAt": 2.783
+  },
+  "greeting-id": {
+   "text": "Halo! Mau pesan apa? Cukup ucapkan saja.",
+   "seconds": 3.6,
+   "cutAt": 3.603
+  },
+  "greetingDine-id": {
+   "text": "Halo! Makan di sini atau dibawa pulang?",
+   "seconds": 2.85,
+   "cutAt": 2.852
+  }
+ }
+}

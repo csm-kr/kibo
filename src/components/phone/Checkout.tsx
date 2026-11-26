@@ -7,7 +7,7 @@ import { payMethodHint, pt } from "@/lib/i18n/phone";
 import { formatWon } from "@/lib/kiosk/menu";
 import type { KioskData, Locale } from "@/types/menu";
 import type { CartLine } from "@/types/session";
-import { HOLD, micAction, MicState, useMicEvents, voiceActive } from "./Dock";
+import { HOLD, micAction, MicState, useMicEvents, voiceActive, type OpenMicView } from "./Dock";
 import { useAiText } from "./language";
 import { OrderLines, OrderTotal } from "./OrderCard";
 import { CARD, COMPACT, FOCUS, ICON, PRESS, PRIMARY, SECONDARY } from "./ui";
@@ -79,6 +79,8 @@ export function ConfirmBar(props: {
   note?: string | null;
   /** /demo after its message limit: shown instead of the text field, and [Type] goes away. */
   limit?: ReactNode;
+  /** VOICE_INPUT=open: the phone listens without a press (Dock.tsx micStatus). */
+  openMic?: OpenMicView;
 }) {
   const { locale } = props;
   const ai = useAiText();
@@ -123,8 +125,8 @@ export function ConfirmBar(props: {
           </span>
           <span className="flex min-w-0 flex-col">
             <span className="text-xl font-semibold">
-              <MicState state={props.voice} locale={locale} />
-              <span lang={ai.lang}>{ai.t(micAction(props.voice), locale)}</span>
+              <MicState state={props.voice} locale={locale} open={props.openMic} />
+              <span lang={ai.lang}>{ai.t(micAction(props.voice, props.openMic), locale)}</span>
             </span>
             <span lang={ai.lang} className="text-base">
               {ai.t("sayYes", locale)}

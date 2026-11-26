@@ -27,6 +27,7 @@
     "pwa:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/pwa-check.ts",
     "fixtures:voice": "tsx --env-file=.env scripts/make-voice-fixtures.ts",
     "fixtures:greeting": "tsx --env-file=.env scripts/make-greeting-clips.ts",
+    "fixtures:greeting-open": "tsx --env-file=.env scripts/cut-open-greeting-clips.ts",
     "shots:landing": "tsx scripts/landing-shots.ts",
     "shots:deck": "tsx --env-file=.env scripts/deck-shots.ts",
     "capture:footage": "tsx --env-file=.env scripts/capture-footage.ts",

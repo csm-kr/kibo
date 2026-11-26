@@ -8,7 +8,9 @@ import type { SpeechLanguage } from "@/lib/i18n/languages";
 
 export type GreetingClipKey = "greeting" | "greetingDine";
 
-export const greetingClipUrl = (key: GreetingClipKey, language: SpeechLanguage) => `/audio/greeting/${key}-${language}.mp3`;
+/** `open` (VOICE_INPUT=open): the same clip cut before the line about holding the mic (scripts/cut-open-greeting-clips.ts). */
+export const greetingClipUrl = (key: GreetingClipKey, language: SpeechLanguage, open = false) =>
+  `/audio/greeting/${open ? "open/" : ""}${key}-${language}.mp3`;
 
 const clips = new Map<string, Promise<AudioBuffer | null>>();
 

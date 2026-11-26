@@ -24,6 +24,20 @@ const STATUS: Partial<Record<VoiceState, PhoneTextKey>> = {
   reconnecting: "reconnecting",
 };
 
+/**
+ * VOICE_INPUT=open (no press needed): `finger` is whether the mic is held now. While voice is ready the phone is
+ * already listening, and a turn the loudness gate opened shows that it heard; the button keeps offering the hold,
+ * which always wins (src/lib/voice/openMic.ts). Undefined: hold to talk, where listening means the finger is down.
+ */
+export type OpenMicView = { finger: boolean } | undefined;
+
+/** The pill above the dock for this state. */
+export function micStatus(state: VoiceState, open?: OpenMicView): PhoneTextKey | undefined {
+  if (open && state === "ready") return "micListening";
+  if (open && state === "listening" && !open.finger) return "micHeard";
+  return STATUS[state];
+}
+
 /** Voice is running (or getting there). */
 export function voiceActive(state: VoiceState): boolean {
   return state !== "off" && state !== "error";
@@ -35,11 +49,11 @@ export function voiceConnected(state: VoiceState): boolean {
 }
 
 /** The words under a mic: what the button does now. */
-export function micAction(state: VoiceState): PhoneTextKey {
+export function micAction(state: VoiceState, open?: OpenMicView): PhoneTextKey {
   if (!voiceActive(state)) return "micTap";
   // The microphone is not open yet: a hold could not be kept.
   if (state === "starting") return "micWait";
-  return state === "listening" ? "micRelease" : "micHold";
+  return state === "listening" && (!open || open.finger) ? "micRelease" : "micHold";
 }
 
 /** No scrolling, text selection or long-press menu starts on a held mic. */
@@ -101,8 +115,8 @@ export function useMicEvents(state: VoiceState, on: { tap(): void; press(): void
   };
 }
 
-export function MicState({ state, locale }: { state: VoiceState; locale: Locale }) {
-  const key = STATUS[state];
+export function MicState({ state, locale, open }: { state: VoiceState; locale: Locale; open?: OpenMicView }) {
+  const key = micStatus(state, open);
   return key ? <span className="sr-only">{pt(key, locale)} </span> : null;
 }
 
@@ -142,6 +156,8 @@ export function Dock(props: {
    * its label, so a small screen keeps room for the conversation. /demo runs on a laptop, where no keyboard covers it.
    */
   compactWhileTyping?: boolean;
+  /** VOICE_INPUT=open: the phone listens without a press (micStatus). */
+  openMic?: OpenMicView;
 }) {
   const { state, locale } = props;
   const ai = useAiText();
@@ -149,7 +165,7 @@ export function Dock(props: {
   const active = voiceActive(state);
   const [inputFocused, setInputFocused] = useState(false);
   const compact = Boolean(props.compactWhileTyping) && typing && inputFocused && !active;
-  const statusKey = STATUS[state];
+  const statusKey = micStatus(state, props.openMic);
   const noteId = useId();
   const mic = useMicEvents(state, { tap: props.onMic, press: props.onMicPress, release: props.onMicRelease });
   // One filled primary per screen (I-142): while the text field is open, [Send] is the primary and the mic steps back.
@@ -217,7 +233,7 @@ export function Dock(props: {
             </span>
             <span className={compact ? "sr-only" : "text-base leading-normal font-semibold text-ink"}>
               <MicState state={state} locale={locale} />
-              <span lang={ai.lang}>{ai.t(micAction(state), locale)}</span>
+              <span lang={ai.lang}>{ai.t(micAction(state, props.openMic), locale)}</span>
             </span>
           </button>
           {props.voiceSwitch === false ? (

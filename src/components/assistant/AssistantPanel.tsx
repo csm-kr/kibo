@@ -34,6 +34,7 @@ import { followLine } from "@/lib/phone/follow";
 import { bridgeNotice, phoneScreen, type BridgeNotice, type PhoneLocal, type PhoneScreenId } from "@/lib/phone/screen";
 import { greetingKey } from "@/lib/voice/greeting";
 import { greetingClipUrl } from "@/lib/voice/greetingClip";
+import type { VoiceInput } from "@/lib/voice/input";
 import { LARGE_TEXT_SCALE } from "@/lib/phone/settings";
 import type { KioskData, Locale, LocalizedName } from "@/types/menu";
 import type { DineOption, Session } from "@/types/session";
@@ -62,6 +63,8 @@ interface Props {
   language?: SpeechLanguage;
   onLanguageChange?: (language: SpeechLanguage) => void;
   mode: "phone" | "demo";
+  /** /assistant: VOICE_INPUT from the server. "open": the phone listens without a press (ADR-014). /demo holds. */
+  voiceInput?: VoiceInput;
   examples?: string[];
   claimError?: PhoneLocal["claimError"];
   streamState?: StreamState;
@@ -185,6 +188,10 @@ export function AssistantPanel(props: Props) {
   const voiceInBar = mode === "phone" && Boolean(props.largeText) && narrow;
   /** One plain sentence in the dock: why voice stopped, or the noise suggestion. */
   const [voiceNote, setVoiceNote] = useState<string | null>(null);
+  const open = mode === "phone" && props.voiceInput === "open";
+  /** Open mode: the mic is held now, so its words say [release] rather than offering the hold. */
+  const [finger, setFinger] = useState(false);
+  const openMic = open ? { finger } : undefined;
   const voice = useLiveVoice({
     sessionId: session?.sessionId ?? null,
     deviceToken,
@@ -205,15 +212,17 @@ export function AssistantPanel(props: Props) {
     },
     onNoise: () => setVoiceNote(pt("voiceNoise", locale)),
     onShortHold: () => setVoiceNote(pt("micHoldHint", locale)),
+    input: open ? "open" : "hold",
+    onQuiet: () => setVoiceNote(pt("micOpenQuiet", locale)),
     onMissed: () => setVoiceNote(pt("micAgain", locale)),
     voiceOutput,
     utterances,
     getCart: () => session?.cart ?? [],
     getSession: () => session,
     onAction: props.onActions ? (action) => props.onActions?.([action]) : undefined,
-    // By voice the greeting also says how to answer: the mic is held to talk (I-431).
-    greeting: greeting && `${greeting} ${lt("greetingHold", language)}`,
-    greetingClip: greetingIs && greetingClipUrl(greetingIs, language),
+    // By voice the greeting also says how to answer: the mic is held to talk (I-431). Open mode needs no press.
+    greeting: greeting && (open ? greeting : `${greeting} ${lt("greetingHold", language)}`),
+    greetingClip: greetingIs && greetingClipUrl(greetingIs, language, open),
   });
   const voiceOpen = voiceConnected(voice.state);
 
@@ -226,7 +235,13 @@ export function AssistantPanel(props: Props) {
   /** The connected mic went down: the microphone goes to the AI until it comes up (hold to talk). */
   function pressMic() {
     setVoiceNote(null);
+    setFinger(true);
     voice.press();
+  }
+
+  function releaseMic() {
+    setFinger(false);
+    voice.release();
   }
 
   async function command(type: CommandType, args: object, cartVersion?: number): Promise<boolean> {
@@ -464,7 +479,7 @@ export function AssistantPanel(props: Props) {
       sendDisabled={busy}
       onMic={startVoice}
       onMicPress={pressMic}
-      onMicRelease={voice.release}
+      onMicRelease={releaseMic}
       voiceOutput={voiceOutput}
       onVoiceOutput={setVoiceOutput}
       voiceSwitch={!voiceInBar}
@@ -476,6 +491,7 @@ export function AssistantPanel(props: Props) {
       limit={limitNotice || undefined}
       inputElement={inputElement}
       compactWhileTyping={mode === "phone"}
+      openMic={openMic}
       status={
         <>
           {retrying && <StatusChip text={pt("streamRetrying", locale)} tone="warn" />}
@@ -673,7 +689,8 @@ export function AssistantPanel(props: Props) {
             micDisabled={!deviceToken}
             onMic={startVoice}
             onMicPress={pressMic}
-            onMicRelease={voice.release}
+            onMicRelease={releaseMic}
+            openMic={openMic}
             typing={typing}
             onTyping={(open) => (open ? focusText() : setTyping(false))}
             note={voiceNote}

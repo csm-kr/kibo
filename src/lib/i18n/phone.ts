@@ -187,6 +187,8 @@ const PHONE_TEXT = {
   micWait: { ko: "잠시만요", en: "One moment" },
   micConnecting: { ko: "연결하고 있어요…", en: "Connecting…" },
   micListening: { ko: "듣고 있어요…", en: "Listening…" },
+  // VOICE_INPUT=open: the loudness gate took what it heard as the customer's turn.
+  micHeard: { ko: "말씀 듣고 있어요…", en: "I hear you…" },
   micThinking: { ko: "생각하고 있어요…", en: "Thinking…" },
   micSpeaking: { ko: "말하고 있어요…", en: "Speaking…" },
   // Under the mic: what the button does in that state. A tap starts voice; from then on the microphone is used only
@@ -195,6 +197,8 @@ const PHONE_TEXT = {
   micRelease: { ko: "손 떼면 보내요", en: "Release to send" },
   // In the dock after a tap on the connected mic.
   micHoldHint: { ko: "버튼을 누르고 있는 동안 말해 주세요.", en: "Keep holding the button while you talk." },
+  // VOICE_INPUT=open: about 3 s of speech under the gate's bar (a quiet voice, or a neighbour): offer the hold.
+  micOpenQuiet: { ko: "잘 안 들려요. 버튼을 누른 채로 말씀해 주세요.", en: "Can't hear you well. Hold the button while you talk." },
   micAgain: { ko: "방금 말을 못 들었어요. 다시 누르고 말해 주세요.", en: "I missed that. Hold the button and say it again." },
   aiVoice: { ko: "AI 목소리", en: "AI voice" },
   voiceOn: { ko: "음성 켜짐", en: "Voice on" },
