@@ -57,6 +57,9 @@ const menuItem = z.strictObject({
   category: z.string(),
   image: imagePath,
   subtitle: localizedName.optional(),
+  // A place sold as a destination (the metro ticket machine): its hiragana reading, and what else people call it.
+  kana: z.string().regex(/^\p{Script=Hiragana}+$/u).optional(),
+  aliases: z.array(z.string().min(1)).optional(),
   kcal: z.number().int().min(0).nullable(),
   badge: z.enum(["best", "new"]).nullable(),
   allergens: z.array(z.string()),
@@ -71,6 +74,8 @@ const dineOption = z.strictObject({ name: localizedName, image: imagePath });
 export const kioskSchema: z.ZodType<KioskData> = z.strictObject({
   kioskId: z.string(),
   kind: z.literal("direct"),
+  // A note for people about where this data comes from; no screen shows it and the AI never gets it.
+  about: z.string().min(1).optional(),
   domain: z.enum(["food", "ticket"]),
   brand: z.strictObject({ name: localizedName, tagline: localizedName }),
   hero: imagePath.optional(),

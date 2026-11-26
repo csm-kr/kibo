@@ -2,7 +2,7 @@ export type Locale = "ko" | "en";
 /**
  * A language the kiosk's own screen can show. Japanese is a kiosk screen language only (the airport rail ticket
  * machine's K1 offers 日本語, and the metro ticket machine starts in it): the phone, the server and the AI keep
- * `Locale`, and the model never sees `ja` names.
+ * `Locale`, and the model replies with `ko` and `en` names only (a destination's kanji reaches it as an alias, to match speech).
  */
 export type KioskLocale = Locale | "ja";
 /** `ja` only in kiosk data whose screen offers Japanese; a screen without it falls back to `en`. */
@@ -39,6 +39,13 @@ export interface MenuItem {
   name: LocalizedName;
   /** One short line under the name, e.g. "Non-stop · 39 min". */
   subtitle?: LocalizedName;
+  /**
+   * A place sold as a destination: the hiragana reading of `name.ja`. With it the kiosk draws the item as a sign
+   * (the name as written there, large, with how to read it under it) instead of a picture.
+   */
+  kana?: string;
+  /** What else people call the item, in any script ("Shinbashi", "츠키지"); the AI matches speech against them. */
+  aliases?: string[];
   category: string;
   image: string;
   /** null hides it (tickets). */
@@ -146,6 +153,8 @@ export interface KioskVocabulary {
 export interface KioskData {
   kioskId: string;
   kind: "direct" | "learned";
+  /** A note for people about where the data comes from ("illustrative fares"); never shown, never sent to the AI. */
+  about?: string;
   domain: KioskDomain;
   brand: { name: LocalizedName; tagline: LocalizedName };
   /** K1 attract picture: a photo, or an SVG drawn on the theme tint; absent shows the tint alone. */

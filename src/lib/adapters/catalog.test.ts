@@ -197,10 +197,27 @@ describe("kioskSchema (domain model)", () => {
   });
 
   it("takes the station a ticket machine stands at, as a name in Korean and English", () => {
-    const at = { ko: "코하쿠 중앙", en: "Kohaku Central", ja: "こはく中央" };
+    const at = { ko: "우에노", en: "Ueno", ja: "上野" };
     expect(kioskSchema.parse({ ...ticketRaw(), station: at }).station).toEqual(at);
     expect(kioskSchema.parse(ticketRaw()).station).toBeUndefined();
-    expect(kioskSchema.safeParse({ ...ticketRaw(), station: "Kohaku Central" }).success).toBe(false);
+    expect(kioskSchema.safeParse({ ...ticketRaw(), station: "Ueno" }).success).toBe(false);
+  });
+
+  it("takes a place's hiragana reading and other sayings on an item, and a note about the data on the kiosk", () => {
+    const t = ticketRaw();
+    Object.assign(t.items[0], { kana: "あさくさ", aliases: ["Asakusa-eki", "아사쿠사역"] });
+    const parsed = kioskSchema.parse({ ...t, about: "Illustrative fares." });
+    expect(parsed.items[0].kana).toBe("あさくさ");
+    expect(parsed.items[0].aliases).toEqual(["Asakusa-eki", "아사쿠사역"]);
+    expect(parsed.about).toBe("Illustrative fares.");
+    expect(kioskSchema.parse(ticketRaw()).items[0].kana).toBeUndefined();
+    expect(kioskSchema.parse(ticketRaw()).items[0].aliases).toBeUndefined();
+    // A reading is hiragana only; a saying is never empty.
+    for (const bad of [{ kana: "アサクサ" }, { kana: "asakusa" }, { kana: "" }, { aliases: [""] }, { aliases: "Asakusa" }]) {
+      const b = ticketRaw();
+      Object.assign(b.items[0], bad);
+      expect(kioskSchema.safeParse(b).success, JSON.stringify(bad)).toBe(false);
+    }
   });
 
   it("accepts an optional Japanese name and still rejects unknown keys", () => {
@@ -523,18 +540,25 @@ describe("airport_rail.json", () => {
 
 describe("jp_metro.json", () => {
   const metro = getKiosk("jp_metro");
-  const stations = metro.items.filter((i) => i.category !== "pass");
+  const LINES = ["hana", "hoshi", "mori", "yuhi", "nami"];
+  const places = metro.items.filter((i) => i.category !== "pass");
   const price = (id: string) => findItem(metro, id)!.variants[0].price;
-  const childFare = (id: string) => price(id) + findOption(findItem(metro, id)!.optionGroups[0], "child")!.priceDelta;
+  const fare = (id: string, optionId: string) => price(id) + findOption(findItem(metro, id)!.optionGroups[0], optionId)!.priceDelta;
+  /** A saying as speech or typing gives it: case, spaces and hyphens do not count. */
+  const said = (s: string) => s.toLowerCase().replace(/[\s-]/g, "");
+  const sayings = (i: (typeof places)[number]) => [i.name.ja!, i.kana!, i.name.en, i.name.ko, ...(i.aliases ?? [])];
 
-  it("is a direct ticket machine that starts in Japanese, offers English and Korean, and charges yen", () => {
+  it("is a direct ticket machine in Ueno that starts in Japanese, offers English and Korean, and charges yen", () => {
     expect(metro.kind).toBe("direct");
     expect(metro.domain).toBe("ticket");
     expect(metro.locale).toBe("ja");
     expect(metro.locales).toEqual(["ja", "en", "ko"]);
     expect(metro.currency).toBe("JPY");
     expect(metro.dineOptions).toBeUndefined();
-    expect(metro.station).toEqual({ ko: "코하쿠 중앙", en: "Kohaku Central", ja: "こはく中央" });
+    expect(metro.station).toEqual({ ko: "우에노", en: "Ueno", ja: "上野" });
+    // Nobody buys a ticket to where the machine stands.
+    expect(places.flatMap(sayings).map(said)).not.toEqual(expect.arrayContaining(["上野"]));
+    expect(findItem(metro, "ueno")).toBeUndefined();
     expect(vocabularyOf(metro).item).toEqual({ ko: "승차권", en: "ticket", ja: "乗車券" });
     for (const item of metro.items) {
       expect(item.availableHours, item.itemId).toBeNull();
@@ -544,46 +568,106 @@ describe("jp_metro.json", () => {
     }
   });
 
-  it("sells 16 stations on two lines, 8 each, and a one-day pass", () => {
-    expect(metro.categories.map((c) => c.categoryId)).toEqual(["umikaze", "komorebi", "pass"]);
-    expect(stations).toHaveLength(16);
-    for (const line of ["umikaze", "komorebi"]) expect(stations.filter((i) => i.category === line), line).toHaveLength(8);
+  it("sells 40 to 60 destinations on five lines with invented names, and a one-day pass", () => {
+    expect(metro.categories.map((c) => c.categoryId)).toEqual([...LINES, "pass"]);
+    expect(places.length).toBeGreaterThanOrEqual(40);
+    expect(places.length).toBeLessThanOrEqual(60);
+    for (const line of LINES) {
+      const n = places.filter((i) => i.category === line).length;
+      expect(n, line).toBeGreaterThanOrEqual(8);
+      expect(n, line).toBeLessThanOrEqual(10);
+    }
     expect(metro.items.filter((i) => i.category === "pass").map((i) => i.itemId)).toEqual(["day_pass"]);
-  });
-
-  it("prices each station by its distance, in steps from 180 to 340 yen that never fall along a line", () => {
-    for (const line of ["umikaze", "komorebi"]) {
-      const fares = stations.filter((i) => i.category === line).map((i) => i.variants[0].price);
-      expect(fares, line).toEqual([180, 180, 220, 220, 260, 260, 300, 340]);
-    }
-    // The stops in each subtitle count up along the line, as the fares do.
-    for (const line of ["umikaze", "komorebi"]) {
-      const stops = stations.filter((i) => i.category === line).map((i) => Number(/^(\d+) stop/.exec(i.subtitle!.en)?.[1]));
-      expect(stops, line).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
-    }
     expect(price("day_pass")).toBe(800);
     expect(findItem(metro, "day_pass")?.badge).toBe("best");
   });
 
-  it("gives every ticket one required passenger group: adult by default, child at half fare rounded up to 10 yen", () => {
-    for (const item of metro.items) {
-      expect(item.variants, item.itemId).toHaveLength(1);
-      expect(item.optionGroups.map((g) => g.groupId), item.itemId).toEqual(["passenger"]);
-      const passenger = item.optionGroups[0];
-      expect(passenger, item.itemId).toMatchObject({ required: true, min: 1, max: 1, defaultOptionIds: ["adult"] });
-      expect(passenger.options.map((o) => o.optionId), item.itemId).toEqual(["adult", "child"]);
-      expect(findOption(passenger, "adult")?.priceDelta, item.itemId).toBe(0);
-      expect(childFare(item.itemId), item.itemId).toBe(Math.ceil(price(item.itemId) / 20) * 10);
+  it("reads like a fare table: each line lists its destinations by fare, in steps from 180 to 600 yen", () => {
+    const steps = [180, 200, 220, 260, 280, 300, 340, 400, 480, 540, 600];
+    for (const line of LINES) {
+      const fares = places.filter((i) => i.category === line).map((i) => i.variants[0].price);
+      expect(fares, line).toEqual([...fares].sort((a, b) => a - b));
+      for (const f of fares) expect(steps, `${line} ${f}`).toContain(f);
     }
-    expect(childFare("hotarusawa")).toBe(130);
-    expect(childFare("day_pass")).toBe(400);
+    const all = new Set(places.map((i) => i.variants[0].price));
+    expect(Math.min(...all)).toBe(180);
+    expect(Math.max(...all)).toBe(600);
+    expect(all.size).toBeGreaterThanOrEqual(9);
+  });
+
+  it("says its fares are illustrative, and states no stops or minutes about a real place", () => {
+    expect(metro.about).toMatch(/illustrative fares/i);
+    expect(metro.about).toMatch(/not any operator's fares/i);
+    expect(metro.about).toMatch(/fictional operator and line names/i);
+    for (const i of places) expect(i.subtitle, i.itemId).toBeUndefined();
+  });
+
+  it("prices every destination four ways: adult, child at half fare rounded up to 10 yen, and round trips at twice the one-way fare", () => {
+    for (const item of places) {
+      const id = item.itemId;
+      expect(item.variants, id).toHaveLength(1);
+      expect(item.optionGroups.map((g) => g.groupId), id).toEqual(["ticket"]);
+      const ticket = item.optionGroups[0];
+      expect(ticket, id).toMatchObject({ required: true, min: 1, max: 1, defaultOptionIds: ["adult_oneway"] });
+      // Two by two on the kiosk: adult over child, one way beside round trip.
+      expect(ticket.options.map((o) => o.optionId), id).toEqual(["adult_oneway", "adult_round", "child_oneway", "child_round"]);
+      const child = Math.ceil(price(id) / 20) * 10;
+      expect(fare(id, "adult_oneway"), id).toBe(price(id));
+      expect(fare(id, "child_oneway"), id).toBe(child);
+      expect(fare(id, "adult_round"), id).toBe(2 * price(id));
+      expect(fare(id, "child_round"), id).toBe(2 * child);
+    }
+    expect([fare("asakusa", "adult_oneway"), fare("asakusa", "child_oneway"), fare("asakusa", "adult_round"), fare("asakusa", "child_round")]).toEqual([180, 90, 360, 180]);
+    expect([fare("hachioji", "adult_round"), fare("hachioji", "child_round")]).toEqual([1200, 600]);
+  });
+
+  it("sells the day pass to an adult by default and to a child at half", () => {
+    const pass = findItem(metro, "day_pass")!;
+    expect(pass.optionGroups.map((g) => g.groupId)).toEqual(["passenger"]);
+    expect(pass.optionGroups[0]).toMatchObject({ required: true, min: 1, max: 1, defaultOptionIds: ["adult"] });
+    expect(pass.optionGroups[0].options.map((o) => [o.optionId, 800 + o.priceDelta])).toEqual([["adult", 800], ["child", 400]]);
+  });
+
+  it("gives every destination its sign: the name as written there, its hiragana reading, and one word in English and in Korean", () => {
+    for (const i of places) {
+      expect([...i.name.ja!].length, i.itemId).toBeLessThanOrEqual(4);
+      expect(i.name.ja, i.itemId).toMatch(/^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]+$/u);
+      expect(i.kana, i.itemId).toMatch(/^\p{Script=Hiragana}{2,8}$/u);
+      expect(i.name.en, i.itemId).toMatch(/^[A-Z][a-z]{3,10}$/);
+      expect(i.name.ko, i.itemId).toMatch(/^[가-힣]{2,5}$/);
+      expect(i.itemId, i.itemId).toBe(i.name.en.toLowerCase());
+    }
+    // The pass is a product, not a place: no sign.
+    expect(findItem(metro, "day_pass")?.kana).toBeUndefined();
+  });
+
+  it("resolves every saying of a place to that one destination: kanji, kana, romanised and Korean, with their common variants", () => {
+    const owner = new Map<string, string>();
+    for (const i of places) {
+      // Each of the four scripts at least once.
+      expect(sayings(i).length, i.itemId).toBeGreaterThanOrEqual(4);
+      for (const s of sayings(i)) {
+        expect(s.trim(), i.itemId).toBe(s);
+        expect(s.length, i.itemId).toBeGreaterThan(0);
+        const key = said(s);
+        expect(owner.get(key) ?? i.itemId, `"${s}" is said for two places`).toBe(i.itemId);
+        owner.set(key, i.itemId);
+      }
+    }
+    // The spellings a visitor types or a recognizer writes for the same sound.
+    for (const [saying, id] of [
+      ["Shinbashi", "shimbashi"], ["키치조지", "kichijoji"], ["츠키지", "tsukiji"], ["롯본기", "roppongi"], ["あさくさ", "asakusa"],
+      ["浅草", "asakusa"], ["아사쿠사", "asakusa"], ["asakusa", "asakusa"], ["토쿄", "tokyo"], ["お茶の水", "ochanomizu"],
+    ]) expect(owner.get(said(saying)), saying).toBe(id);
+    // The machine's own place is never a saying of a destination.
+    for (const s of Object.values(metro.station!)) expect(owner.has(said(s)), s).toBe(false);
   });
 
   it("has a Japanese name for the brand, the station, every category, item, subtitle, group and option", () => {
     // Its screen starts in 日本語, so nothing on it may fall back to English.
     const JAPANESE = /[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/u;
     const names = [...allNames(metro), metro.station!];
-    expect(names.length).toBeGreaterThan(90);
+    expect(names.length).toBeGreaterThan(200);
     for (const n of names) {
       expect(n.ja, JSON.stringify(n)).toBeDefined();
       expect(n.ja, JSON.stringify(n)).toMatch(JAPANESE);
@@ -591,43 +675,55 @@ describe("jp_metro.json", () => {
     }
   });
 
-  it("keeps each part of a Japanese item name to 7 characters, so a tile shows it whole at 40px or more", () => {
-    for (const item of metro.items) {
-      for (const part of item.name.ja!.split(" ")) expect([...part].length, `${item.itemId}: ${part}`).toBeLessThanOrEqual(7);
-    }
-  });
-
-  it("names its stations so speech can tell them apart: one word each, no two alike at the start or the end", () => {
-    for (const locale of ["ko", "en"] as const) {
-      const names = stations.map((i) => i.name[locale].toLowerCase());
-      expect(new Set(names).size, locale).toBe(16);
-      for (const n of names) expect(n, n).toMatch(locale === "ko" ? /^[가-힣]{3,6}$/ : /^[a-z]{6,12}$/);
-      // No pair shares its first two syllables (Korean) or first four letters (English), or its whole second half.
-      const head = locale === "ko" ? 2 : 4;
-      expect(new Set(names.map((n) => n.slice(0, head))).size, `${locale} starts`).toBe(16);
-      expect(new Set(names.map((n) => n.slice(-head - 1))).size, `${locale} ends`).toBe(16);
-    }
-  });
-
-  it("names no real city, station, line, operator or transit card", () => {
-    const text = JSON.stringify(metro).toLowerCase();
+  it("names no real operator, line, train service, pass or IC card: the place names are real, every mark is invented", () => {
+    // `about` is a note for people, in plain English ("fictional operator and line names").
+    const text = JSON.stringify({ ...metro, about: undefined }).toLowerCase();
+    // A place name followed by a line word is a real line ("Ginza Line", "新宿線", "아사쿠사선"): only the five invented lines
+    // may carry one, beside the plain words for "all lines" on the pass.
+    const invented = new Set([...metro.categories.flatMap((c) => [c.name.ja!, c.name.en.toLowerCase(), c.name.ko]), "全線", "노선"]);
+    for (const m of text.matchAll(/[\p{L}]+線|\b[a-z]+ line\b|[가-힣]+선(?![가-힣])/gu)) expect(invented, m[0]).toContain(m[0]);
     const real = [
-      "tokyo", "osaka", "kyoto", "yokohama", "nagoya", "sapporo", "fukuoka", "kobe", "shinjuku", "shibuya",
-      "ikebukuro", "umeda", "namba", "suica", "pasmo", "icoca",
-      "東京", "大阪", "京都", "横浜", "名古屋", "札幌", "福岡", "神戸", "新宿", "渋谷", "池袋", "上野", "梅田", "難波",
-      "도쿄", "오사카", "교토", "요코하마", "나고야", "삿포로", "후쿠오카", "신주쿠", "시부야", "스이카", "파스모", "이코카",
+      "jr", "toei", "tobu", "keio", "sotetsu", "yurikamome", "rinkai", "tsukuba express", "skyliner", "narita express", "romancecar",
+      "chuo", "sobu", "saikyo", "joban", "tokaido", "keihin", "shonan", "toyoko", "den-en-toshi", "inokashira", "mita",
+      "suica", "pasmo", "icoca", "tokunai", "subway ticket", "free kippu",
+      "ゆりかもめ", "りんかい", "つくばエクスプレス", "スカイライナー", "成田エクスプレス", "ロマンスカー", "湘南", "東横", "田園都市", "井の頭",
+      "スイカ", "パスモ", "都区内", "フリーきっぷ", "地下鉄",
+      "유리카모메", "린카이", "스카이라이너", "나리타 익스프레스", "로망스카", "스이카", "파스모", "이코카", "도에이", "지하철",
     ];
-    for (const w of real) expect(text, w).not.toContain(w);
+    for (const w of real) expect(text, w).not.toMatch(new RegExp(/^[a-z -]+$/.test(w) ? `\\b${w}\\b` : w));
+    for (const b of BRANDS) expect(text, b).not.toContain(b);
   });
 
-  it("keeps its pictograms under /kiosks/jp_metro/ as SVG without text, so no drawing carries a letter or a line mark", () => {
+  it("never puts Tokyo beside Metro, in any language", () => {
+    const text = JSON.stringify(metro);
+    expect(text).not.toMatch(/tokyo[\s"',.:·-]*metro|metro[\s"',.:·-]*tokyo/i);
+    expect(text).not.toMatch(/東京[\s"、・]*メトロ|メトロ[\s"、・]*東京/);
+    expect(text).not.toMatch(/도쿄[\s"]*메트로|메트로[\s"]*도쿄/);
+    // The machine does not stand in the place whose name with "Metro" is a real operator's.
+    expect(metro.station?.en).not.toBe("Tokyo");
+  });
+
+  it("names places only: no station, landmark, attraction, facility or branded building", () => {
+    const text = JSON.stringify({ items: metro.items, categories: metro.categories, brand: metro.brand }).toLowerCase();
+    const facility = [
+      "station", "tower", "skytree", "dome", "hills", "midtown", "airport", "disney", "museum", "stadium", "temple", "shrine", "market", "park", "castle",
+      "駅", "タワー", "スカイツリー", "ドーム", "ヒルズ", "ミッドタウン", "空港", "ディズニー", "美術館", "博物館", "寺", "神社", "市場", "公園", "城",
+      "타워", "스카이트리", "돔", "힐즈", "미드타운", "공항", "디즈니", "박물관", "미술관", "신사", "시장", "공원",
+    ];
+    // 吉祥寺 and 高円寺 are districts whose names end in 寺; nothing else may.
+    const allowed = text.replaceAll("吉祥寺", "").replaceAll("高円寺", "");
+    for (const w of facility) expect(allowed, w).not.toContain(w);
+    for (const i of places) expect(i.name.ko, i.itemId).not.toMatch(/역$/);
+  });
+
+  it("draws every destination with one neutral mark, and keeps its pictograms as SVG without text or a line symbol", () => {
     const paths = [metro.hero!, ...metro.categories.map((c) => c.icon), ...metro.items.map((i) => i.image)];
     for (const p of new Set(paths)) {
       expect(p, p).toMatch(/^\/kiosks\/jp_metro\/[a-z_0-9]+\.svg$/);
       expect(readFileSync(join(publicDir, p), "utf8"), p).not.toMatch(/<text|<tspan|font-family/);
     }
-    // A station's picture shows how many stops away it is.
-    for (const s of stations) expect(s.image, s.itemId).toBe(`/kiosks/jp_metro/stops_${/^(\d+)/.exec(s.subtitle!.en)![1]}.svg`);
+    // No picture per place: a picture of a real place would be a landmark.
+    for (const i of places) expect(i.image, i.itemId).toBe("/kiosks/jp_metro/place.svg");
   });
 
   it("keeps every theme text pair at 4.5:1 or more on a light background, and the panel readable", () => {

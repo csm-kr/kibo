@@ -2,9 +2,18 @@
   "kioskId": "jp_metro",
   "kind": "direct",
   "domain": "ticket",
+  "about": "Fictional operator and line names. Destinations are real place names in and around Tokyo; the machine stands in Ueno. Illustrative fares by rough straight-line distance from Ueno, not any operator's fares.",
   "brand": {
-    "name": { "ko": "코하쿠 메트로", "en": "KOHAKU METRO", "ja": "こはくメトロ" },
-    "tagline": { "ko": "코하쿠 중앙역 승차권", "en": "Kohaku Central tickets", "ja": "こはく中央駅 きっぷうりば" }
+    "name": {
+      "ko": "코하쿠 메트로",
+      "en": "KOHAKU METRO",
+      "ja": "こはくメトロ"
+    },
+    "tagline": {
+      "ko": "우에노 출발 승차권",
+      "en": "Tickets from Ueno",
+      "ja": "上野から きっぷうりば"
+    }
   },
   "hero": "/kiosks/jp_metro/hero.svg",
   "theme": {
@@ -16,473 +25,3968 @@
     "panel": "#E9E3F1"
   },
   "locale": "ja",
-  "locales": ["ja", "en", "ko"],
+  "locales": [
+    "ja",
+    "en",
+    "ko"
+  ],
   "currency": "JPY",
-  "payment": { "methods": ["card"] },
-  "station": { "ko": "코하쿠 중앙", "en": "Kohaku Central", "ja": "こはく中央" },
+  "payment": {
+    "methods": [
+      "card"
+    ]
+  },
+  "station": {
+    "ko": "우에노",
+    "en": "Ueno",
+    "ja": "上野"
+  },
   "vocabulary": {
-    "item": { "ko": "승차권", "en": "ticket", "ja": "乗車券" },
-    "add": { "ko": "선택", "en": "Select", "ja": "選択" },
-    "cart": { "ko": "선택한 승차권", "en": "Selected tickets", "ja": "選択した乗車券" }
+    "item": {
+      "ko": "승차권",
+      "en": "ticket",
+      "ja": "乗車券"
+    },
+    "add": {
+      "ko": "선택",
+      "en": "Select",
+      "ja": "選択"
+    },
+    "cart": {
+      "ko": "선택한 승차권",
+      "en": "Selected tickets",
+      "ja": "選択した乗車券"
+    }
   },
   "categories": [
-    { "categoryId": "umikaze", "name": { "ko": "우미카제선", "en": "Umikaze Line", "ja": "うみかぜ線" }, "icon": "/kiosks/jp_metro/wave.svg" },
-    { "categoryId": "komorebi", "name": { "ko": "코모레비선", "en": "Komorebi Line", "ja": "こもれび線" }, "icon": "/kiosks/jp_metro/tree.svg" },
-    { "categoryId": "pass", "name": { "ko": "1일권", "en": "Day pass", "ja": "1日券" }, "icon": "/kiosks/jp_metro/pass.svg" }
+    {
+      "categoryId": "hana",
+      "name": {
+        "ko": "하나선",
+        "en": "Hana Line",
+        "ja": "はな線"
+      },
+      "icon": "/kiosks/jp_metro/petal.svg"
+    },
+    {
+      "categoryId": "hoshi",
+      "name": {
+        "ko": "호시선",
+        "en": "Hoshi Line",
+        "ja": "ほし線"
+      },
+      "icon": "/kiosks/jp_metro/star.svg"
+    },
+    {
+      "categoryId": "mori",
+      "name": {
+        "ko": "모리선",
+        "en": "Mori Line",
+        "ja": "もり線"
+      },
+      "icon": "/kiosks/jp_metro/tree.svg"
+    },
+    {
+      "categoryId": "yuhi",
+      "name": {
+        "ko": "유히선",
+        "en": "Yuhi Line",
+        "ja": "ゆうひ線"
+      },
+      "icon": "/kiosks/jp_metro/dusk.svg"
+    },
+    {
+      "categoryId": "nami",
+      "name": {
+        "ko": "나미선",
+        "en": "Nami Line",
+        "ja": "なみ線"
+      },
+      "icon": "/kiosks/jp_metro/wave.svg"
+    },
+    {
+      "categoryId": "pass",
+      "name": {
+        "ko": "1일권",
+        "en": "Day pass",
+        "ja": "1日券"
+      },
+      "icon": "/kiosks/jp_metro/pass.svg"
+    }
   ],
   "items": [
     {
-      "itemId": "ikaricho",
-      "name": { "ko": "이카리초", "en": "Ikaricho", "ja": "錨町" },
-      "subtitle": { "ko": "1개 역 · 2분", "en": "1 stop · 2 min", "ja": "1駅 · 2分" },
-      "category": "umikaze",
-      "image": "/kiosks/jp_metro/stops_1.svg",
+      "itemId": "akihabara",
+      "name": {
+        "ko": "아키하바라",
+        "en": "Akihabara",
+        "ja": "秋葉原"
+      },
+      "kana": "あきはばら",
+      "aliases": [
+        "Akiba",
+        "아키바"
+      ],
+      "category": "hana",
+      "image": "/kiosks/jp_metro/place.svg",
       "kcal": null,
       "badge": null,
       "allergens": [],
       "soldOut": false,
       "availableHours": null,
-      "variants": [{ "variant": "single", "price": 180 }],
+      "variants": [
+        {
+          "variant": "single",
+          "price": 180
+        }
+      ],
       "optionGroups": [
         {
-          "groupId": "passenger",
-          "name": { "ko": "승객", "en": "Passenger", "ja": "お客さま" },
-          "appliesTo": ["single"],
+          "groupId": "ticket",
+          "name": {
+            "ko": "승차권 종류",
+            "en": "Ticket type",
+            "ja": "券種"
+          },
+          "appliesTo": [
+            "single"
+          ],
           "required": true,
           "min": 1,
           "max": 1,
-          "defaultOptionIds": ["adult"],
+          "defaultOptionIds": [
+            "adult_oneway"
+          ],
           "options": [
-            { "optionId": "adult", "name": { "ko": "어른", "en": "Adult", "ja": "大人" }, "priceDelta": 0, "soldOut": false },
-            { "optionId": "child", "name": { "ko": "어린이 (6–11세)", "en": "Child (6–11)", "ja": "こども (6〜11歳)" }, "priceDelta": -90, "soldOut": false }
+            {
+              "optionId": "adult_oneway",
+              "name": {
+                "ko": "어른 편도",
+                "en": "Adult one way",
+                "ja": "大人片道"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            },
+            {
+              "optionId": "adult_round",
+              "name": {
+                "ko": "어른 왕복",
+                "en": "Adult round trip",
+                "ja": "大人往復"
+              },
+              "priceDelta": 180,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_oneway",
+              "name": {
+                "ko": "어린이 편도",
+                "en": "Child one way",
+                "ja": "こども片道"
+              },
+              "priceDelta": -90,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_round",
+              "name": {
+                "ko": "어린이 왕복",
+                "en": "Child round trip",
+                "ja": "こども往復"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            }
           ]
         }
       ]
     },
     {
-      "itemId": "hoshizuna",
-      "name": { "ko": "호시즈나", "en": "Hoshizuna", "ja": "星砂" },
-      "subtitle": { "ko": "2개 역 · 4분", "en": "2 stops · 4 min", "ja": "2駅 · 4分" },
-      "category": "umikaze",
-      "image": "/kiosks/jp_metro/stops_2.svg",
+      "itemId": "asakusa",
+      "name": {
+        "ko": "아사쿠사",
+        "en": "Asakusa",
+        "ja": "浅草"
+      },
+      "kana": "あさくさ",
+      "aliases": [],
+      "category": "hana",
+      "image": "/kiosks/jp_metro/place.svg",
       "kcal": null,
       "badge": null,
       "allergens": [],
       "soldOut": false,
       "availableHours": null,
-      "variants": [{ "variant": "single", "price": 180 }],
+      "variants": [
+        {
+          "variant": "single",
+          "price": 180
+        }
+      ],
       "optionGroups": [
         {
-          "groupId": "passenger",
-          "name": { "ko": "승객", "en": "Passenger", "ja": "お客さま" },
-          "appliesTo": ["single"],
+          "groupId": "ticket",
+          "name": {
+            "ko": "승차권 종류",
+            "en": "Ticket type",
+            "ja": "券種"
+          },
+          "appliesTo": [
+            "single"
+          ],
           "required": true,
           "min": 1,
           "max": 1,
-          "defaultOptionIds": ["adult"],
+          "defaultOptionIds": [
+            "adult_oneway"
+          ],
           "options": [
-            { "optionId": "adult", "name": { "ko": "어른", "en": "Adult", "ja": "大人" }, "priceDelta": 0, "soldOut": false },
-            { "optionId": "child", "name": { "ko": "어린이 (6–11세)", "en": "Child (6–11)", "ja": "こども (6〜11歳)" }, "priceDelta": -90, "soldOut": false }
+            {
+              "optionId": "adult_oneway",
+              "name": {
+                "ko": "어른 편도",
+                "en": "Adult one way",
+                "ja": "大人片道"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            },
+            {
+              "optionId": "adult_round",
+              "name": {
+                "ko": "어른 왕복",
+                "en": "Adult round trip",
+                "ja": "大人往復"
+              },
+              "priceDelta": 180,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_oneway",
+              "name": {
+                "ko": "어린이 편도",
+                "en": "Child one way",
+                "ja": "こども片道"
+              },
+              "priceDelta": -90,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_round",
+              "name": {
+                "ko": "어린이 왕복",
+                "en": "Child round trip",
+                "ja": "こども往復"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            }
           ]
         }
       ]
     },
     {
-      "itemId": "uminekodai",
-      "name": { "ko": "우미네코다이", "en": "Uminekodai", "ja": "海猫台" },
-      "subtitle": { "ko": "3개 역 · 7분", "en": "3 stops · 7 min", "ja": "3駅 · 7分" },
-      "category": "umikaze",
-      "image": "/kiosks/jp_metro/stops_3.svg",
+      "itemId": "ryogoku",
+      "name": {
+        "ko": "료고쿠",
+        "en": "Ryogoku",
+        "ja": "両国"
+      },
+      "kana": "りょうごく",
+      "aliases": [
+        "Ryougoku",
+        "료코쿠"
+      ],
+      "category": "hana",
+      "image": "/kiosks/jp_metro/place.svg",
       "kcal": null,
       "badge": null,
       "allergens": [],
       "soldOut": false,
       "availableHours": null,
-      "variants": [{ "variant": "single", "price": 220 }],
+      "variants": [
+        {
+          "variant": "single",
+          "price": 200
+        }
+      ],
       "optionGroups": [
         {
-          "groupId": "passenger",
-          "name": { "ko": "승객", "en": "Passenger", "ja": "お客さま" },
-          "appliesTo": ["single"],
+          "groupId": "ticket",
+          "name": {
+            "ko": "승차권 종류",
+            "en": "Ticket type",
+            "ja": "券種"
+          },
+          "appliesTo": [
+            "single"
+          ],
           "required": true,
           "min": 1,
           "max": 1,
-          "defaultOptionIds": ["adult"],
+          "defaultOptionIds": [
+            "adult_oneway"
+          ],
           "options": [
-            { "optionId": "adult", "name": { "ko": "어른", "en": "Adult", "ja": "大人" }, "priceDelta": 0, "soldOut": false },
-            { "optionId": "child", "name": { "ko": "어린이 (6–11세)", "en": "Child (6–11)", "ja": "こども (6〜11歳)" }, "priceDelta": -110, "soldOut": false }
+            {
+              "optionId": "adult_oneway",
+              "name": {
+                "ko": "어른 편도",
+                "en": "Adult one way",
+                "ja": "大人片道"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            },
+            {
+              "optionId": "adult_round",
+              "name": {
+                "ko": "어른 왕복",
+                "en": "Adult round trip",
+                "ja": "大人往復"
+              },
+              "priceDelta": 200,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_oneway",
+              "name": {
+                "ko": "어린이 편도",
+                "en": "Child one way",
+                "ja": "こども片道"
+              },
+              "priceDelta": -100,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_round",
+              "name": {
+                "ko": "어린이 왕복",
+                "en": "Child round trip",
+                "ja": "こども往復"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            }
           ]
         }
       ]
     },
     {
-      "itemId": "sangodori",
-      "name": { "ko": "산고도리", "en": "Sangodori", "ja": "珊瑚通り" },
-      "subtitle": { "ko": "4개 역 · 9분", "en": "4 stops · 9 min", "ja": "4駅 · 9分" },
-      "category": "umikaze",
-      "image": "/kiosks/jp_metro/stops_4.svg",
+      "itemId": "kanda",
+      "name": {
+        "ko": "간다",
+        "en": "Kanda",
+        "ja": "神田"
+      },
+      "kana": "かんだ",
+      "aliases": [
+        "칸다"
+      ],
+      "category": "hana",
+      "image": "/kiosks/jp_metro/place.svg",
       "kcal": null,
       "badge": null,
       "allergens": [],
       "soldOut": false,
       "availableHours": null,
-      "variants": [{ "variant": "single", "price": 220 }],
+      "variants": [
+        {
+          "variant": "single",
+          "price": 200
+        }
+      ],
       "optionGroups": [
         {
-          "groupId": "passenger",
-          "name": { "ko": "승객", "en": "Passenger", "ja": "お客さま" },
-          "appliesTo": ["single"],
+          "groupId": "ticket",
+          "name": {
+            "ko": "승차권 종류",
+            "en": "Ticket type",
+            "ja": "券種"
+          },
+          "appliesTo": [
+            "single"
+          ],
           "required": true,
           "min": 1,
           "max": 1,
-          "defaultOptionIds": ["adult"],
+          "defaultOptionIds": [
+            "adult_oneway"
+          ],
           "options": [
-            { "optionId": "adult", "name": { "ko": "어른", "en": "Adult", "ja": "大人" }, "priceDelta": 0, "soldOut": false },
-            { "optionId": "child", "name": { "ko": "어린이 (6–11세)", "en": "Child (6–11)", "ja": "こども (6〜11歳)" }, "priceDelta": -110, "soldOut": false }
+            {
+              "optionId": "adult_oneway",
+              "name": {
+                "ko": "어른 편도",
+                "en": "Adult one way",
+                "ja": "大人片道"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            },
+            {
+              "optionId": "adult_round",
+              "name": {
+                "ko": "어른 왕복",
+                "en": "Adult round trip",
+                "ja": "大人往復"
+              },
+              "priceDelta": 200,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_oneway",
+              "name": {
+                "ko": "어린이 편도",
+                "en": "Child one way",
+                "ja": "こども片道"
+              },
+              "priceDelta": -100,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_round",
+              "name": {
+                "ko": "어린이 왕복",
+                "en": "Child round trip",
+                "ja": "こども往復"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            }
           ]
         }
       ]
     },
     {
-      "itemId": "kujiramisaki",
-      "name": { "ko": "쿠지라미사키", "en": "Kujiramisaki", "ja": "鯨岬" },
-      "subtitle": { "ko": "5개 역 · 12분", "en": "5 stops · 12 min", "ja": "5駅 · 12分" },
-      "category": "umikaze",
-      "image": "/kiosks/jp_metro/stops_5.svg",
+      "itemId": "nihonbashi",
+      "name": {
+        "ko": "니혼바시",
+        "en": "Nihonbashi",
+        "ja": "日本橋"
+      },
+      "kana": "にほんばし",
+      "aliases": [
+        "Nihombashi"
+      ],
+      "category": "hana",
+      "image": "/kiosks/jp_metro/place.svg",
       "kcal": null,
       "badge": null,
       "allergens": [],
       "soldOut": false,
       "availableHours": null,
-      "variants": [{ "variant": "single", "price": 260 }],
+      "variants": [
+        {
+          "variant": "single",
+          "price": 200
+        }
+      ],
       "optionGroups": [
         {
-          "groupId": "passenger",
-          "name": { "ko": "승객", "en": "Passenger", "ja": "お客さま" },
-          "appliesTo": ["single"],
+          "groupId": "ticket",
+          "name": {
+            "ko": "승차권 종류",
+            "en": "Ticket type",
+            "ja": "券種"
+          },
+          "appliesTo": [
+            "single"
+          ],
           "required": true,
           "min": 1,
           "max": 1,
-          "defaultOptionIds": ["adult"],
+          "defaultOptionIds": [
+            "adult_oneway"
+          ],
           "options": [
-            { "optionId": "adult", "name": { "ko": "어른", "en": "Adult", "ja": "大人" }, "priceDelta": 0, "soldOut": false },
-            { "optionId": "child", "name": { "ko": "어린이 (6–11세)", "en": "Child (6–11)", "ja": "こども (6〜11歳)" }, "priceDelta": -130, "soldOut": false }
+            {
+              "optionId": "adult_oneway",
+              "name": {
+                "ko": "어른 편도",
+                "en": "Adult one way",
+                "ja": "大人片道"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            },
+            {
+              "optionId": "adult_round",
+              "name": {
+                "ko": "어른 왕복",
+                "en": "Adult round trip",
+                "ja": "大人往復"
+              },
+              "priceDelta": 200,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_oneway",
+              "name": {
+                "ko": "어린이 편도",
+                "en": "Child one way",
+                "ja": "こども片道"
+              },
+              "priceDelta": -100,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_round",
+              "name": {
+                "ko": "어린이 왕복",
+                "en": "Child round trip",
+                "ja": "こども往復"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            }
           ]
         }
       ]
     },
     {
-      "itemId": "yunagi",
-      "name": { "ko": "유나기", "en": "Yunagi", "ja": "夕凪" },
-      "subtitle": { "ko": "6개 역 · 14분", "en": "6 stops · 14 min", "ja": "6駅 · 14分" },
-      "category": "umikaze",
-      "image": "/kiosks/jp_metro/stops_6.svg",
+      "itemId": "kinshicho",
+      "name": {
+        "ko": "긴시초",
+        "en": "Kinshicho",
+        "ja": "錦糸町"
+      },
+      "kana": "きんしちょう",
+      "aliases": [
+        "Kinshichou",
+        "킨시초",
+        "킨시쵸"
+      ],
+      "category": "hana",
+      "image": "/kiosks/jp_metro/place.svg",
       "kcal": null,
       "badge": null,
       "allergens": [],
       "soldOut": false,
       "availableHours": null,
-      "variants": [{ "variant": "single", "price": 260 }],
+      "variants": [
+        {
+          "variant": "single",
+          "price": 220
+        }
+      ],
       "optionGroups": [
         {
-          "groupId": "passenger",
-          "name": { "ko": "승객", "en": "Passenger", "ja": "お客さま" },
-          "appliesTo": ["single"],
+          "groupId": "ticket",
+          "name": {
+            "ko": "승차권 종류",
+            "en": "Ticket type",
+            "ja": "券種"
+          },
+          "appliesTo": [
+            "single"
+          ],
           "required": true,
           "min": 1,
           "max": 1,
-          "defaultOptionIds": ["adult"],
+          "defaultOptionIds": [
+            "adult_oneway"
+          ],
           "options": [
-            { "optionId": "adult", "name": { "ko": "어른", "en": "Adult", "ja": "大人" }, "priceDelta": 0, "soldOut": false },
-            { "optionId": "child", "name": { "ko": "어린이 (6–11세)", "en": "Child (6–11)", "ja": "こども (6〜11歳)" }, "priceDelta": -130, "soldOut": false }
+            {
+              "optionId": "adult_oneway",
+              "name": {
+                "ko": "어른 편도",
+                "en": "Adult one way",
+                "ja": "大人片道"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            },
+            {
+              "optionId": "adult_round",
+              "name": {
+                "ko": "어른 왕복",
+                "en": "Adult round trip",
+                "ja": "大人往復"
+              },
+              "priceDelta": 220,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_oneway",
+              "name": {
+                "ko": "어린이 편도",
+                "en": "Child one way",
+                "ja": "こども片道"
+              },
+              "priceDelta": -110,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_round",
+              "name": {
+                "ko": "어린이 왕복",
+                "en": "Child round trip",
+                "ja": "こども往復"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            }
           ]
         }
       ]
     },
     {
-      "itemId": "kaigara",
-      "name": { "ko": "카이가라", "en": "Kaigara", "ja": "貝がら" },
-      "subtitle": { "ko": "7개 역 · 17분", "en": "7 stops · 17 min", "ja": "7駅 · 17分" },
-      "category": "umikaze",
-      "image": "/kiosks/jp_metro/stops_7.svg",
+      "itemId": "kameido",
+      "name": {
+        "ko": "가메이도",
+        "en": "Kameido",
+        "ja": "亀戸"
+      },
+      "kana": "かめいど",
+      "aliases": [
+        "카메이도"
+      ],
+      "category": "hana",
+      "image": "/kiosks/jp_metro/place.svg",
       "kcal": null,
       "badge": null,
       "allergens": [],
       "soldOut": false,
       "availableHours": null,
-      "variants": [{ "variant": "single", "price": 300 }],
+      "variants": [
+        {
+          "variant": "single",
+          "price": 220
+        }
+      ],
       "optionGroups": [
         {
-          "groupId": "passenger",
-          "name": { "ko": "승객", "en": "Passenger", "ja": "お客さま" },
-          "appliesTo": ["single"],
+          "groupId": "ticket",
+          "name": {
+            "ko": "승차권 종류",
+            "en": "Ticket type",
+            "ja": "券種"
+          },
+          "appliesTo": [
+            "single"
+          ],
           "required": true,
           "min": 1,
           "max": 1,
-          "defaultOptionIds": ["adult"],
+          "defaultOptionIds": [
+            "adult_oneway"
+          ],
           "options": [
-            { "optionId": "adult", "name": { "ko": "어른", "en": "Adult", "ja": "大人" }, "priceDelta": 0, "soldOut": false },
-            { "optionId": "child", "name": { "ko": "어린이 (6–11세)", "en": "Child (6–11)", "ja": "こども (6〜11歳)" }, "priceDelta": -150, "soldOut": false }
+            {
+              "optionId": "adult_oneway",
+              "name": {
+                "ko": "어른 편도",
+                "en": "Adult one way",
+                "ja": "大人片道"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            },
+            {
+              "optionId": "adult_round",
+              "name": {
+                "ko": "어른 왕복",
+                "en": "Adult round trip",
+                "ja": "大人往復"
+              },
+              "priceDelta": 220,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_oneway",
+              "name": {
+                "ko": "어린이 편도",
+                "en": "Child one way",
+                "ja": "こども片道"
+              },
+              "priceDelta": -110,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_round",
+              "name": {
+                "ko": "어린이 왕복",
+                "en": "Child round trip",
+                "ja": "こども往復"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            }
           ]
         }
       ]
     },
     {
-      "itemId": "shione",
-      "name": { "ko": "시오네", "en": "Shione", "ja": "汐音" },
-      "subtitle": { "ko": "8개 역 · 20분", "en": "8 stops · 20 min", "ja": "8駅 · 20分" },
-      "category": "umikaze",
-      "image": "/kiosks/jp_metro/stops_8.svg",
+      "itemId": "koiwa",
+      "name": {
+        "ko": "고이와",
+        "en": "Koiwa",
+        "ja": "小岩"
+      },
+      "kana": "こいわ",
+      "aliases": [
+        "코이와"
+      ],
+      "category": "hana",
+      "image": "/kiosks/jp_metro/place.svg",
       "kcal": null,
       "badge": null,
       "allergens": [],
       "soldOut": false,
       "availableHours": null,
-      "variants": [{ "variant": "single", "price": 340 }],
+      "variants": [
+        {
+          "variant": "single",
+          "price": 300
+        }
+      ],
       "optionGroups": [
         {
-          "groupId": "passenger",
-          "name": { "ko": "승객", "en": "Passenger", "ja": "お客さま" },
-          "appliesTo": ["single"],
+          "groupId": "ticket",
+          "name": {
+            "ko": "승차권 종류",
+            "en": "Ticket type",
+            "ja": "券種"
+          },
+          "appliesTo": [
+            "single"
+          ],
           "required": true,
           "min": 1,
           "max": 1,
-          "defaultOptionIds": ["adult"],
+          "defaultOptionIds": [
+            "adult_oneway"
+          ],
           "options": [
-            { "optionId": "adult", "name": { "ko": "어른", "en": "Adult", "ja": "大人" }, "priceDelta": 0, "soldOut": false },
-            { "optionId": "child", "name": { "ko": "어린이 (6–11세)", "en": "Child (6–11)", "ja": "こども (6〜11歳)" }, "priceDelta": -170, "soldOut": false }
+            {
+              "optionId": "adult_oneway",
+              "name": {
+                "ko": "어른 편도",
+                "en": "Adult one way",
+                "ja": "大人片道"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            },
+            {
+              "optionId": "adult_round",
+              "name": {
+                "ko": "어른 왕복",
+                "en": "Adult round trip",
+                "ja": "大人往復"
+              },
+              "priceDelta": 300,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_oneway",
+              "name": {
+                "ko": "어린이 편도",
+                "en": "Child one way",
+                "ja": "こども片道"
+              },
+              "priceDelta": -150,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_round",
+              "name": {
+                "ko": "어린이 왕복",
+                "en": "Child round trip",
+                "ja": "こども往復"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            }
           ]
         }
       ]
     },
     {
-      "itemId": "anzunamiki",
-      "name": { "ko": "안즈나미키", "en": "Anzunamiki", "ja": "杏並木" },
-      "subtitle": { "ko": "1개 역 · 2분", "en": "1 stop · 2 min", "ja": "1駅 · 2分" },
-      "category": "komorebi",
-      "image": "/kiosks/jp_metro/stops_1.svg",
+      "itemId": "nippori",
+      "name": {
+        "ko": "닛포리",
+        "en": "Nippori",
+        "ja": "日暮里"
+      },
+      "kana": "にっぽり",
+      "aliases": [
+        "닙포리"
+      ],
+      "category": "hoshi",
+      "image": "/kiosks/jp_metro/place.svg",
       "kcal": null,
       "badge": null,
       "allergens": [],
       "soldOut": false,
       "availableHours": null,
-      "variants": [{ "variant": "single", "price": 180 }],
+      "variants": [
+        {
+          "variant": "single",
+          "price": 180
+        }
+      ],
       "optionGroups": [
         {
-          "groupId": "passenger",
-          "name": { "ko": "승객", "en": "Passenger", "ja": "お客さま" },
-          "appliesTo": ["single"],
+          "groupId": "ticket",
+          "name": {
+            "ko": "승차권 종류",
+            "en": "Ticket type",
+            "ja": "券種"
+          },
+          "appliesTo": [
+            "single"
+          ],
           "required": true,
           "min": 1,
           "max": 1,
-          "defaultOptionIds": ["adult"],
+          "defaultOptionIds": [
+            "adult_oneway"
+          ],
           "options": [
-            { "optionId": "adult", "name": { "ko": "어른", "en": "Adult", "ja": "大人" }, "priceDelta": 0, "soldOut": false },
-            { "optionId": "child", "name": { "ko": "어린이 (6–11세)", "en": "Child (6–11)", "ja": "こども (6〜11歳)" }, "priceDelta": -90, "soldOut": false }
+            {
+              "optionId": "adult_oneway",
+              "name": {
+                "ko": "어른 편도",
+                "en": "Adult one way",
+                "ja": "大人片道"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            },
+            {
+              "optionId": "adult_round",
+              "name": {
+                "ko": "어른 왕복",
+                "en": "Adult round trip",
+                "ja": "大人往復"
+              },
+              "priceDelta": 180,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_oneway",
+              "name": {
+                "ko": "어린이 편도",
+                "en": "Child one way",
+                "ja": "こども片道"
+              },
+              "priceDelta": -90,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_round",
+              "name": {
+                "ko": "어린이 왕복",
+                "en": "Child round trip",
+                "ja": "こども往復"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            }
           ]
         }
       ]
     },
     {
-      "itemId": "sasabune",
-      "name": { "ko": "사사부네", "en": "Sasabune", "ja": "笹舟" },
-      "subtitle": { "ko": "2개 역 · 5분", "en": "2 stops · 5 min", "ja": "2駅 · 5分" },
-      "category": "komorebi",
-      "image": "/kiosks/jp_metro/stops_2.svg",
+      "itemId": "ochanomizu",
+      "name": {
+        "ko": "오차노미즈",
+        "en": "Ochanomizu",
+        "ja": "御茶ノ水"
+      },
+      "kana": "おちゃのみず",
+      "aliases": [
+        "お茶の水",
+        "御茶の水",
+        "오챠노미즈"
+      ],
+      "category": "hoshi",
+      "image": "/kiosks/jp_metro/place.svg",
       "kcal": null,
       "badge": null,
       "allergens": [],
       "soldOut": false,
       "availableHours": null,
-      "variants": [{ "variant": "single", "price": 180 }],
+      "variants": [
+        {
+          "variant": "single",
+          "price": 180
+        }
+      ],
       "optionGroups": [
         {
-          "groupId": "passenger",
-          "name": { "ko": "승객", "en": "Passenger", "ja": "お客さま" },
-          "appliesTo": ["single"],
+          "groupId": "ticket",
+          "name": {
+            "ko": "승차권 종류",
+            "en": "Ticket type",
+            "ja": "券種"
+          },
+          "appliesTo": [
+            "single"
+          ],
           "required": true,
           "min": 1,
           "max": 1,
-          "defaultOptionIds": ["adult"],
+          "defaultOptionIds": [
+            "adult_oneway"
+          ],
           "options": [
-            { "optionId": "adult", "name": { "ko": "어른", "en": "Adult", "ja": "大人" }, "priceDelta": 0, "soldOut": false },
-            { "optionId": "child", "name": { "ko": "어린이 (6–11세)", "en": "Child (6–11)", "ja": "こども (6〜11歳)" }, "priceDelta": -90, "soldOut": false }
+            {
+              "optionId": "adult_oneway",
+              "name": {
+                "ko": "어른 편도",
+                "en": "Adult one way",
+                "ja": "大人片道"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            },
+            {
+              "optionId": "adult_round",
+              "name": {
+                "ko": "어른 왕복",
+                "en": "Adult round trip",
+                "ja": "大人往復"
+              },
+              "priceDelta": 180,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_oneway",
+              "name": {
+                "ko": "어린이 편도",
+                "en": "Child one way",
+                "ja": "こども片道"
+              },
+              "priceDelta": -90,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_round",
+              "name": {
+                "ko": "어린이 왕복",
+                "en": "Child round trip",
+                "ja": "こども往復"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            }
           ]
         }
       ]
     },
     {
-      "itemId": "kazamizaka",
-      "name": { "ko": "카자미자카", "en": "Kazamizaka", "ja": "風見坂" },
-      "subtitle": { "ko": "3개 역 · 7분", "en": "3 stops · 7 min", "ja": "3駅 · 7分" },
-      "category": "komorebi",
-      "image": "/kiosks/jp_metro/stops_3.svg",
+      "itemId": "iidabashi",
+      "name": {
+        "ko": "이다바시",
+        "en": "Iidabashi",
+        "ja": "飯田橋"
+      },
+      "kana": "いいだばし",
+      "aliases": [
+        "이이다바시"
+      ],
+      "category": "hoshi",
+      "image": "/kiosks/jp_metro/place.svg",
       "kcal": null,
       "badge": null,
       "allergens": [],
       "soldOut": false,
       "availableHours": null,
-      "variants": [{ "variant": "single", "price": 220 }],
+      "variants": [
+        {
+          "variant": "single",
+          "price": 200
+        }
+      ],
       "optionGroups": [
         {
-          "groupId": "passenger",
-          "name": { "ko": "승객", "en": "Passenger", "ja": "お客さま" },
-          "appliesTo": ["single"],
+          "groupId": "ticket",
+          "name": {
+            "ko": "승차권 종류",
+            "en": "Ticket type",
+            "ja": "券種"
+          },
+          "appliesTo": [
+            "single"
+          ],
           "required": true,
           "min": 1,
           "max": 1,
-          "defaultOptionIds": ["adult"],
+          "defaultOptionIds": [
+            "adult_oneway"
+          ],
           "options": [
-            { "optionId": "adult", "name": { "ko": "어른", "en": "Adult", "ja": "大人" }, "priceDelta": 0, "soldOut": false },
-            { "optionId": "child", "name": { "ko": "어린이 (6–11세)", "en": "Child (6–11)", "ja": "こども (6〜11歳)" }, "priceDelta": -110, "soldOut": false }
+            {
+              "optionId": "adult_oneway",
+              "name": {
+                "ko": "어른 편도",
+                "en": "Adult one way",
+                "ja": "大人片道"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            },
+            {
+              "optionId": "adult_round",
+              "name": {
+                "ko": "어른 왕복",
+                "en": "Adult round trip",
+                "ja": "大人往復"
+              },
+              "priceDelta": 200,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_oneway",
+              "name": {
+                "ko": "어린이 편도",
+                "en": "Child one way",
+                "ja": "こども片道"
+              },
+              "priceDelta": -100,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_round",
+              "name": {
+                "ko": "어린이 왕복",
+                "en": "Child round trip",
+                "ja": "こども往復"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            }
           ]
         }
       ]
     },
     {
-      "itemId": "tanukimori",
-      "name": { "ko": "타누키모리", "en": "Tanukimori", "ja": "狸森" },
-      "subtitle": { "ko": "4개 역 · 10분", "en": "4 stops · 10 min", "ja": "4駅 · 10分" },
-      "category": "komorebi",
-      "image": "/kiosks/jp_metro/stops_4.svg",
+      "itemId": "komagome",
+      "name": {
+        "ko": "고마고메",
+        "en": "Komagome",
+        "ja": "駒込"
+      },
+      "kana": "こまごめ",
+      "aliases": [
+        "코마고메"
+      ],
+      "category": "hoshi",
+      "image": "/kiosks/jp_metro/place.svg",
       "kcal": null,
       "badge": null,
       "allergens": [],
       "soldOut": false,
       "availableHours": null,
-      "variants": [{ "variant": "single", "price": 220 }],
+      "variants": [
+        {
+          "variant": "single",
+          "price": 220
+        }
+      ],
       "optionGroups": [
         {
-          "groupId": "passenger",
-          "name": { "ko": "승객", "en": "Passenger", "ja": "お客さま" },
-          "appliesTo": ["single"],
+          "groupId": "ticket",
+          "name": {
+            "ko": "승차권 종류",
+            "en": "Ticket type",
+            "ja": "券種"
+          },
+          "appliesTo": [
+            "single"
+          ],
           "required": true,
           "min": 1,
           "max": 1,
-          "defaultOptionIds": ["adult"],
+          "defaultOptionIds": [
+            "adult_oneway"
+          ],
           "options": [
-            { "optionId": "adult", "name": { "ko": "어른", "en": "Adult", "ja": "大人" }, "priceDelta": 0, "soldOut": false },
-            { "optionId": "child", "name": { "ko": "어린이 (6–11세)", "en": "Child (6–11)", "ja": "こども (6〜11歳)" }, "priceDelta": -110, "soldOut": false }
+            {
+              "optionId": "adult_oneway",
+              "name": {
+                "ko": "어른 편도",
+                "en": "Adult one way",
+                "ja": "大人片道"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            },
+            {
+              "optionId": "adult_round",
+              "name": {
+                "ko": "어른 왕복",
+                "en": "Adult round trip",
+                "ja": "大人往復"
+              },
+              "priceDelta": 220,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_oneway",
+              "name": {
+                "ko": "어린이 편도",
+                "en": "Child one way",
+                "ja": "こども片道"
+              },
+              "priceDelta": -110,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_round",
+              "name": {
+                "ko": "어린이 왕복",
+                "en": "Child round trip",
+                "ja": "こども往復"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            }
           ]
         }
       ]
     },
     {
-      "itemId": "hotarusawa",
-      "name": { "ko": "호타루사와", "en": "Hotarusawa", "ja": "蛍沢" },
-      "subtitle": { "ko": "5개 역 · 12분", "en": "5 stops · 12 min", "ja": "5駅 · 12分" },
-      "category": "komorebi",
-      "image": "/kiosks/jp_metro/stops_5.svg",
+      "itemId": "sugamo",
+      "name": {
+        "ko": "스가모",
+        "en": "Sugamo",
+        "ja": "巣鴨"
+      },
+      "kana": "すがも",
+      "aliases": [],
+      "category": "hoshi",
+      "image": "/kiosks/jp_metro/place.svg",
       "kcal": null,
       "badge": null,
       "allergens": [],
       "soldOut": false,
       "availableHours": null,
-      "variants": [{ "variant": "single", "price": 260 }],
+      "variants": [
+        {
+          "variant": "single",
+          "price": 220
+        }
+      ],
       "optionGroups": [
         {
-          "groupId": "passenger",
-          "name": { "ko": "승객", "en": "Passenger", "ja": "お客さま" },
-          "appliesTo": ["single"],
+          "groupId": "ticket",
+          "name": {
+            "ko": "승차권 종류",
+            "en": "Ticket type",
+            "ja": "券種"
+          },
+          "appliesTo": [
+            "single"
+          ],
           "required": true,
           "min": 1,
           "max": 1,
-          "defaultOptionIds": ["adult"],
+          "defaultOptionIds": [
+            "adult_oneway"
+          ],
           "options": [
-            { "optionId": "adult", "name": { "ko": "어른", "en": "Adult", "ja": "大人" }, "priceDelta": 0, "soldOut": false },
-            { "optionId": "child", "name": { "ko": "어린이 (6–11세)", "en": "Child (6–11)", "ja": "こども (6〜11歳)" }, "priceDelta": -130, "soldOut": false }
+            {
+              "optionId": "adult_oneway",
+              "name": {
+                "ko": "어른 편도",
+                "en": "Adult one way",
+                "ja": "大人片道"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            },
+            {
+              "optionId": "adult_round",
+              "name": {
+                "ko": "어른 왕복",
+                "en": "Adult round trip",
+                "ja": "大人往復"
+              },
+              "priceDelta": 220,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_oneway",
+              "name": {
+                "ko": "어린이 편도",
+                "en": "Child one way",
+                "ja": "こども片道"
+              },
+              "priceDelta": -110,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_round",
+              "name": {
+                "ko": "어린이 왕복",
+                "en": "Child round trip",
+                "ja": "こども往復"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            }
           ]
         }
       ]
     },
     {
-      "itemId": "donguri",
-      "name": { "ko": "돈구리", "en": "Donguri", "ja": "団栗" },
-      "subtitle": { "ko": "6개 역 · 15분", "en": "6 stops · 15 min", "ja": "6駅 · 15分" },
-      "category": "komorebi",
-      "image": "/kiosks/jp_metro/stops_6.svg",
+      "itemId": "ikebukuro",
+      "name": {
+        "ko": "이케부쿠로",
+        "en": "Ikebukuro",
+        "ja": "池袋"
+      },
+      "kana": "いけぶくろ",
+      "aliases": [],
+      "category": "hoshi",
+      "image": "/kiosks/jp_metro/place.svg",
       "kcal": null,
       "badge": null,
       "allergens": [],
       "soldOut": false,
       "availableHours": null,
-      "variants": [{ "variant": "single", "price": 260 }],
+      "variants": [
+        {
+          "variant": "single",
+          "price": 260
+        }
+      ],
       "optionGroups": [
         {
-          "groupId": "passenger",
-          "name": { "ko": "승객", "en": "Passenger", "ja": "お客さま" },
-          "appliesTo": ["single"],
+          "groupId": "ticket",
+          "name": {
+            "ko": "승차권 종류",
+            "en": "Ticket type",
+            "ja": "券種"
+          },
+          "appliesTo": [
+            "single"
+          ],
           "required": true,
           "min": 1,
           "max": 1,
-          "defaultOptionIds": ["adult"],
+          "defaultOptionIds": [
+            "adult_oneway"
+          ],
           "options": [
-            { "optionId": "adult", "name": { "ko": "어른", "en": "Adult", "ja": "大人" }, "priceDelta": 0, "soldOut": false },
-            { "optionId": "child", "name": { "ko": "어린이 (6–11세)", "en": "Child (6–11)", "ja": "こども (6〜11歳)" }, "priceDelta": -130, "soldOut": false }
+            {
+              "optionId": "adult_oneway",
+              "name": {
+                "ko": "어른 편도",
+                "en": "Adult one way",
+                "ja": "大人片道"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            },
+            {
+              "optionId": "adult_round",
+              "name": {
+                "ko": "어른 왕복",
+                "en": "Adult round trip",
+                "ja": "大人往復"
+              },
+              "priceDelta": 260,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_oneway",
+              "name": {
+                "ko": "어린이 편도",
+                "en": "Child one way",
+                "ja": "こども片道"
+              },
+              "priceDelta": -130,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_round",
+              "name": {
+                "ko": "어린이 왕복",
+                "en": "Child round trip",
+                "ja": "こども往復"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            }
           ]
         }
       ]
     },
     {
-      "itemId": "kurumidaira",
-      "name": { "ko": "쿠루미다이라", "en": "Kurumidaira", "ja": "胡桃平" },
-      "subtitle": { "ko": "7개 역 · 18분", "en": "7 stops · 18 min", "ja": "7駅 · 18分" },
-      "category": "komorebi",
-      "image": "/kiosks/jp_metro/stops_7.svg",
+      "itemId": "akabane",
+      "name": {
+        "ko": "아카바네",
+        "en": "Akabane",
+        "ja": "赤羽"
+      },
+      "kana": "あかばね",
+      "aliases": [],
+      "category": "hoshi",
+      "image": "/kiosks/jp_metro/place.svg",
       "kcal": null,
       "badge": null,
       "allergens": [],
       "soldOut": false,
       "availableHours": null,
-      "variants": [{ "variant": "single", "price": 300 }],
+      "variants": [
+        {
+          "variant": "single",
+          "price": 300
+        }
+      ],
       "optionGroups": [
         {
-          "groupId": "passenger",
-          "name": { "ko": "승객", "en": "Passenger", "ja": "お客さま" },
-          "appliesTo": ["single"],
+          "groupId": "ticket",
+          "name": {
+            "ko": "승차권 종류",
+            "en": "Ticket type",
+            "ja": "券種"
+          },
+          "appliesTo": [
+            "single"
+          ],
           "required": true,
           "min": 1,
           "max": 1,
-          "defaultOptionIds": ["adult"],
+          "defaultOptionIds": [
+            "adult_oneway"
+          ],
           "options": [
-            { "optionId": "adult", "name": { "ko": "어른", "en": "Adult", "ja": "大人" }, "priceDelta": 0, "soldOut": false },
-            { "optionId": "child", "name": { "ko": "어린이 (6–11세)", "en": "Child (6–11)", "ja": "こども (6〜11歳)" }, "priceDelta": -150, "soldOut": false }
+            {
+              "optionId": "adult_oneway",
+              "name": {
+                "ko": "어른 편도",
+                "en": "Adult one way",
+                "ja": "大人片道"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            },
+            {
+              "optionId": "adult_round",
+              "name": {
+                "ko": "어른 왕복",
+                "en": "Adult round trip",
+                "ja": "大人往復"
+              },
+              "priceDelta": 300,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_oneway",
+              "name": {
+                "ko": "어린이 편도",
+                "en": "Child one way",
+                "ja": "こども片道"
+              },
+              "priceDelta": -150,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_round",
+              "name": {
+                "ko": "어린이 왕복",
+                "en": "Child round trip",
+                "ja": "こども往復"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            }
           ]
         }
       ]
     },
     {
-      "itemId": "morinoyu",
-      "name": { "ko": "모리노유", "en": "Morinoyu", "ja": "森の湯" },
-      "subtitle": { "ko": "8개 역 · 21분", "en": "8 stops · 21 min", "ja": "8駅 · 21分" },
-      "category": "komorebi",
-      "image": "/kiosks/jp_metro/stops_8.svg",
+      "itemId": "nerima",
+      "name": {
+        "ko": "네리마",
+        "en": "Nerima",
+        "ja": "練馬"
+      },
+      "kana": "ねりま",
+      "aliases": [],
+      "category": "hoshi",
+      "image": "/kiosks/jp_metro/place.svg",
       "kcal": null,
       "badge": null,
       "allergens": [],
       "soldOut": false,
       "availableHours": null,
-      "variants": [{ "variant": "single", "price": 340 }],
+      "variants": [
+        {
+          "variant": "single",
+          "price": 340
+        }
+      ],
       "optionGroups": [
         {
-          "groupId": "passenger",
-          "name": { "ko": "승객", "en": "Passenger", "ja": "お客さま" },
-          "appliesTo": ["single"],
+          "groupId": "ticket",
+          "name": {
+            "ko": "승차권 종류",
+            "en": "Ticket type",
+            "ja": "券種"
+          },
+          "appliesTo": [
+            "single"
+          ],
           "required": true,
           "min": 1,
           "max": 1,
-          "defaultOptionIds": ["adult"],
+          "defaultOptionIds": [
+            "adult_oneway"
+          ],
           "options": [
-            { "optionId": "adult", "name": { "ko": "어른", "en": "Adult", "ja": "大人" }, "priceDelta": 0, "soldOut": false },
-            { "optionId": "child", "name": { "ko": "어린이 (6–11세)", "en": "Child (6–11)", "ja": "こども (6〜11歳)" }, "priceDelta": -170, "soldOut": false }
+            {
+              "optionId": "adult_oneway",
+              "name": {
+                "ko": "어른 편도",
+                "en": "Adult one way",
+                "ja": "大人片道"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            },
+            {
+              "optionId": "adult_round",
+              "name": {
+                "ko": "어른 왕복",
+                "en": "Adult round trip",
+                "ja": "大人往復"
+              },
+              "priceDelta": 340,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_oneway",
+              "name": {
+                "ko": "어린이 편도",
+                "en": "Child one way",
+                "ja": "こども片道"
+              },
+              "priceDelta": -170,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_round",
+              "name": {
+                "ko": "어린이 왕복",
+                "en": "Child round trip",
+                "ja": "こども往復"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "itemId": "omiya",
+      "name": {
+        "ko": "오미야",
+        "en": "Omiya",
+        "ja": "大宮"
+      },
+      "kana": "おおみや",
+      "aliases": [
+        "Oomiya",
+        "Ohmiya",
+        "오오미야"
+      ],
+      "category": "hoshi",
+      "image": "/kiosks/jp_metro/place.svg",
+      "kcal": null,
+      "badge": null,
+      "allergens": [],
+      "soldOut": false,
+      "availableHours": null,
+      "variants": [
+        {
+          "variant": "single",
+          "price": 540
+        }
+      ],
+      "optionGroups": [
+        {
+          "groupId": "ticket",
+          "name": {
+            "ko": "승차권 종류",
+            "en": "Ticket type",
+            "ja": "券種"
+          },
+          "appliesTo": [
+            "single"
+          ],
+          "required": true,
+          "min": 1,
+          "max": 1,
+          "defaultOptionIds": [
+            "adult_oneway"
+          ],
+          "options": [
+            {
+              "optionId": "adult_oneway",
+              "name": {
+                "ko": "어른 편도",
+                "en": "Adult one way",
+                "ja": "大人片道"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            },
+            {
+              "optionId": "adult_round",
+              "name": {
+                "ko": "어른 왕복",
+                "en": "Adult round trip",
+                "ja": "大人往復"
+              },
+              "priceDelta": 540,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_oneway",
+              "name": {
+                "ko": "어린이 편도",
+                "en": "Child one way",
+                "ja": "こども片道"
+              },
+              "priceDelta": -270,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_round",
+              "name": {
+                "ko": "어린이 왕복",
+                "en": "Child round trip",
+                "ja": "こども往復"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "itemId": "yotsuya",
+      "name": {
+        "ko": "요쓰야",
+        "en": "Yotsuya",
+        "ja": "四ツ谷"
+      },
+      "kana": "よつや",
+      "aliases": [
+        "四谷",
+        "요츠야"
+      ],
+      "category": "mori",
+      "image": "/kiosks/jp_metro/place.svg",
+      "kcal": null,
+      "badge": null,
+      "allergens": [],
+      "soldOut": false,
+      "availableHours": null,
+      "variants": [
+        {
+          "variant": "single",
+          "price": 260
+        }
+      ],
+      "optionGroups": [
+        {
+          "groupId": "ticket",
+          "name": {
+            "ko": "승차권 종류",
+            "en": "Ticket type",
+            "ja": "券種"
+          },
+          "appliesTo": [
+            "single"
+          ],
+          "required": true,
+          "min": 1,
+          "max": 1,
+          "defaultOptionIds": [
+            "adult_oneway"
+          ],
+          "options": [
+            {
+              "optionId": "adult_oneway",
+              "name": {
+                "ko": "어른 편도",
+                "en": "Adult one way",
+                "ja": "大人片道"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            },
+            {
+              "optionId": "adult_round",
+              "name": {
+                "ko": "어른 왕복",
+                "en": "Adult round trip",
+                "ja": "大人往復"
+              },
+              "priceDelta": 260,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_oneway",
+              "name": {
+                "ko": "어린이 편도",
+                "en": "Child one way",
+                "ja": "こども片道"
+              },
+              "priceDelta": -130,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_round",
+              "name": {
+                "ko": "어린이 왕복",
+                "en": "Child round trip",
+                "ja": "こども往復"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "itemId": "shinjuku",
+      "name": {
+        "ko": "신주쿠",
+        "en": "Shinjuku",
+        "ja": "新宿"
+      },
+      "kana": "しんじゅく",
+      "aliases": [
+        "신쥬쿠"
+      ],
+      "category": "mori",
+      "image": "/kiosks/jp_metro/place.svg",
+      "kcal": null,
+      "badge": null,
+      "allergens": [],
+      "soldOut": false,
+      "availableHours": null,
+      "variants": [
+        {
+          "variant": "single",
+          "price": 280
+        }
+      ],
+      "optionGroups": [
+        {
+          "groupId": "ticket",
+          "name": {
+            "ko": "승차권 종류",
+            "en": "Ticket type",
+            "ja": "券種"
+          },
+          "appliesTo": [
+            "single"
+          ],
+          "required": true,
+          "min": 1,
+          "max": 1,
+          "defaultOptionIds": [
+            "adult_oneway"
+          ],
+          "options": [
+            {
+              "optionId": "adult_oneway",
+              "name": {
+                "ko": "어른 편도",
+                "en": "Adult one way",
+                "ja": "大人片道"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            },
+            {
+              "optionId": "adult_round",
+              "name": {
+                "ko": "어른 왕복",
+                "en": "Adult round trip",
+                "ja": "大人往復"
+              },
+              "priceDelta": 280,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_oneway",
+              "name": {
+                "ko": "어린이 편도",
+                "en": "Child one way",
+                "ja": "こども片道"
+              },
+              "priceDelta": -140,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_round",
+              "name": {
+                "ko": "어린이 왕복",
+                "en": "Child round trip",
+                "ja": "こども往復"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "itemId": "nakano",
+      "name": {
+        "ko": "나카노",
+        "en": "Nakano",
+        "ja": "中野"
+      },
+      "kana": "なかの",
+      "aliases": [],
+      "category": "mori",
+      "image": "/kiosks/jp_metro/place.svg",
+      "kcal": null,
+      "badge": null,
+      "allergens": [],
+      "soldOut": false,
+      "availableHours": null,
+      "variants": [
+        {
+          "variant": "single",
+          "price": 340
+        }
+      ],
+      "optionGroups": [
+        {
+          "groupId": "ticket",
+          "name": {
+            "ko": "승차권 종류",
+            "en": "Ticket type",
+            "ja": "券種"
+          },
+          "appliesTo": [
+            "single"
+          ],
+          "required": true,
+          "min": 1,
+          "max": 1,
+          "defaultOptionIds": [
+            "adult_oneway"
+          ],
+          "options": [
+            {
+              "optionId": "adult_oneway",
+              "name": {
+                "ko": "어른 편도",
+                "en": "Adult one way",
+                "ja": "大人片道"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            },
+            {
+              "optionId": "adult_round",
+              "name": {
+                "ko": "어른 왕복",
+                "en": "Adult round trip",
+                "ja": "大人往復"
+              },
+              "priceDelta": 340,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_oneway",
+              "name": {
+                "ko": "어린이 편도",
+                "en": "Child one way",
+                "ja": "こども片道"
+              },
+              "priceDelta": -170,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_round",
+              "name": {
+                "ko": "어린이 왕복",
+                "en": "Child round trip",
+                "ja": "こども往復"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "itemId": "koenji",
+      "name": {
+        "ko": "고엔지",
+        "en": "Koenji",
+        "ja": "高円寺"
+      },
+      "kana": "こうえんじ",
+      "aliases": [
+        "Kouenji",
+        "코엔지"
+      ],
+      "category": "mori",
+      "image": "/kiosks/jp_metro/place.svg",
+      "kcal": null,
+      "badge": null,
+      "allergens": [],
+      "soldOut": false,
+      "availableHours": null,
+      "variants": [
+        {
+          "variant": "single",
+          "price": 340
+        }
+      ],
+      "optionGroups": [
+        {
+          "groupId": "ticket",
+          "name": {
+            "ko": "승차권 종류",
+            "en": "Ticket type",
+            "ja": "券種"
+          },
+          "appliesTo": [
+            "single"
+          ],
+          "required": true,
+          "min": 1,
+          "max": 1,
+          "defaultOptionIds": [
+            "adult_oneway"
+          ],
+          "options": [
+            {
+              "optionId": "adult_oneway",
+              "name": {
+                "ko": "어른 편도",
+                "en": "Adult one way",
+                "ja": "大人片道"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            },
+            {
+              "optionId": "adult_round",
+              "name": {
+                "ko": "어른 왕복",
+                "en": "Adult round trip",
+                "ja": "大人往復"
+              },
+              "priceDelta": 340,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_oneway",
+              "name": {
+                "ko": "어린이 편도",
+                "en": "Child one way",
+                "ja": "こども片道"
+              },
+              "priceDelta": -170,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_round",
+              "name": {
+                "ko": "어린이 왕복",
+                "en": "Child round trip",
+                "ja": "こども往復"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "itemId": "ogikubo",
+      "name": {
+        "ko": "오기쿠보",
+        "en": "Ogikubo",
+        "ja": "荻窪"
+      },
+      "kana": "おぎくぼ",
+      "aliases": [],
+      "category": "mori",
+      "image": "/kiosks/jp_metro/place.svg",
+      "kcal": null,
+      "badge": null,
+      "allergens": [],
+      "soldOut": false,
+      "availableHours": null,
+      "variants": [
+        {
+          "variant": "single",
+          "price": 400
+        }
+      ],
+      "optionGroups": [
+        {
+          "groupId": "ticket",
+          "name": {
+            "ko": "승차권 종류",
+            "en": "Ticket type",
+            "ja": "券種"
+          },
+          "appliesTo": [
+            "single"
+          ],
+          "required": true,
+          "min": 1,
+          "max": 1,
+          "defaultOptionIds": [
+            "adult_oneway"
+          ],
+          "options": [
+            {
+              "optionId": "adult_oneway",
+              "name": {
+                "ko": "어른 편도",
+                "en": "Adult one way",
+                "ja": "大人片道"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            },
+            {
+              "optionId": "adult_round",
+              "name": {
+                "ko": "어른 왕복",
+                "en": "Adult round trip",
+                "ja": "大人往復"
+              },
+              "priceDelta": 400,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_oneway",
+              "name": {
+                "ko": "어린이 편도",
+                "en": "Child one way",
+                "ja": "こども片道"
+              },
+              "priceDelta": -200,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_round",
+              "name": {
+                "ko": "어린이 왕복",
+                "en": "Child round trip",
+                "ja": "こども往復"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "itemId": "kichijoji",
+      "name": {
+        "ko": "기치조지",
+        "en": "Kichijoji",
+        "ja": "吉祥寺"
+      },
+      "kana": "きちじょうじ",
+      "aliases": [
+        "Kichijouji",
+        "키치조지",
+        "키치죠지",
+        "기치죠지"
+      ],
+      "category": "mori",
+      "image": "/kiosks/jp_metro/place.svg",
+      "kcal": null,
+      "badge": null,
+      "allergens": [],
+      "soldOut": false,
+      "availableHours": null,
+      "variants": [
+        {
+          "variant": "single",
+          "price": 480
+        }
+      ],
+      "optionGroups": [
+        {
+          "groupId": "ticket",
+          "name": {
+            "ko": "승차권 종류",
+            "en": "Ticket type",
+            "ja": "券種"
+          },
+          "appliesTo": [
+            "single"
+          ],
+          "required": true,
+          "min": 1,
+          "max": 1,
+          "defaultOptionIds": [
+            "adult_oneway"
+          ],
+          "options": [
+            {
+              "optionId": "adult_oneway",
+              "name": {
+                "ko": "어른 편도",
+                "en": "Adult one way",
+                "ja": "大人片道"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            },
+            {
+              "optionId": "adult_round",
+              "name": {
+                "ko": "어른 왕복",
+                "en": "Adult round trip",
+                "ja": "大人往復"
+              },
+              "priceDelta": 480,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_oneway",
+              "name": {
+                "ko": "어린이 편도",
+                "en": "Child one way",
+                "ja": "こども片道"
+              },
+              "priceDelta": -240,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_round",
+              "name": {
+                "ko": "어린이 왕복",
+                "en": "Child round trip",
+                "ja": "こども往復"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "itemId": "mitaka",
+      "name": {
+        "ko": "미타카",
+        "en": "Mitaka",
+        "ja": "三鷹"
+      },
+      "kana": "みたか",
+      "aliases": [],
+      "category": "mori",
+      "image": "/kiosks/jp_metro/place.svg",
+      "kcal": null,
+      "badge": null,
+      "allergens": [],
+      "soldOut": false,
+      "availableHours": null,
+      "variants": [
+        {
+          "variant": "single",
+          "price": 480
+        }
+      ],
+      "optionGroups": [
+        {
+          "groupId": "ticket",
+          "name": {
+            "ko": "승차권 종류",
+            "en": "Ticket type",
+            "ja": "券種"
+          },
+          "appliesTo": [
+            "single"
+          ],
+          "required": true,
+          "min": 1,
+          "max": 1,
+          "defaultOptionIds": [
+            "adult_oneway"
+          ],
+          "options": [
+            {
+              "optionId": "adult_oneway",
+              "name": {
+                "ko": "어른 편도",
+                "en": "Adult one way",
+                "ja": "大人片道"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            },
+            {
+              "optionId": "adult_round",
+              "name": {
+                "ko": "어른 왕복",
+                "en": "Adult round trip",
+                "ja": "大人往復"
+              },
+              "priceDelta": 480,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_oneway",
+              "name": {
+                "ko": "어린이 편도",
+                "en": "Child one way",
+                "ja": "こども片道"
+              },
+              "priceDelta": -240,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_round",
+              "name": {
+                "ko": "어린이 왕복",
+                "en": "Child round trip",
+                "ja": "こども往復"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "itemId": "tachikawa",
+      "name": {
+        "ko": "다치카와",
+        "en": "Tachikawa",
+        "ja": "立川"
+      },
+      "kana": "たちかわ",
+      "aliases": [
+        "타치카와"
+      ],
+      "category": "mori",
+      "image": "/kiosks/jp_metro/place.svg",
+      "kcal": null,
+      "badge": null,
+      "allergens": [],
+      "soldOut": false,
+      "availableHours": null,
+      "variants": [
+        {
+          "variant": "single",
+          "price": 540
+        }
+      ],
+      "optionGroups": [
+        {
+          "groupId": "ticket",
+          "name": {
+            "ko": "승차권 종류",
+            "en": "Ticket type",
+            "ja": "券種"
+          },
+          "appliesTo": [
+            "single"
+          ],
+          "required": true,
+          "min": 1,
+          "max": 1,
+          "defaultOptionIds": [
+            "adult_oneway"
+          ],
+          "options": [
+            {
+              "optionId": "adult_oneway",
+              "name": {
+                "ko": "어른 편도",
+                "en": "Adult one way",
+                "ja": "大人片道"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            },
+            {
+              "optionId": "adult_round",
+              "name": {
+                "ko": "어른 왕복",
+                "en": "Adult round trip",
+                "ja": "大人往復"
+              },
+              "priceDelta": 540,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_oneway",
+              "name": {
+                "ko": "어린이 편도",
+                "en": "Child one way",
+                "ja": "こども片道"
+              },
+              "priceDelta": -270,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_round",
+              "name": {
+                "ko": "어린이 왕복",
+                "en": "Child round trip",
+                "ja": "こども往復"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "itemId": "hachioji",
+      "name": {
+        "ko": "하치오지",
+        "en": "Hachioji",
+        "ja": "八王子"
+      },
+      "kana": "はちおうじ",
+      "aliases": [
+        "Hachiouji"
+      ],
+      "category": "mori",
+      "image": "/kiosks/jp_metro/place.svg",
+      "kcal": null,
+      "badge": null,
+      "allergens": [],
+      "soldOut": false,
+      "availableHours": null,
+      "variants": [
+        {
+          "variant": "single",
+          "price": 600
+        }
+      ],
+      "optionGroups": [
+        {
+          "groupId": "ticket",
+          "name": {
+            "ko": "승차권 종류",
+            "en": "Ticket type",
+            "ja": "券種"
+          },
+          "appliesTo": [
+            "single"
+          ],
+          "required": true,
+          "min": 1,
+          "max": 1,
+          "defaultOptionIds": [
+            "adult_oneway"
+          ],
+          "options": [
+            {
+              "optionId": "adult_oneway",
+              "name": {
+                "ko": "어른 편도",
+                "en": "Adult one way",
+                "ja": "大人片道"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            },
+            {
+              "optionId": "adult_round",
+              "name": {
+                "ko": "어른 왕복",
+                "en": "Adult round trip",
+                "ja": "大人往復"
+              },
+              "priceDelta": 600,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_oneway",
+              "name": {
+                "ko": "어린이 편도",
+                "en": "Child one way",
+                "ja": "こども片道"
+              },
+              "priceDelta": -300,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_round",
+              "name": {
+                "ko": "어린이 왕복",
+                "en": "Child round trip",
+                "ja": "こども往復"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "itemId": "aoyama",
+      "name": {
+        "ko": "아오야마",
+        "en": "Aoyama",
+        "ja": "青山"
+      },
+      "kana": "あおやま",
+      "aliases": [],
+      "category": "yuhi",
+      "image": "/kiosks/jp_metro/place.svg",
+      "kcal": null,
+      "badge": null,
+      "allergens": [],
+      "soldOut": false,
+      "availableHours": null,
+      "variants": [
+        {
+          "variant": "single",
+          "price": 280
+        }
+      ],
+      "optionGroups": [
+        {
+          "groupId": "ticket",
+          "name": {
+            "ko": "승차권 종류",
+            "en": "Ticket type",
+            "ja": "券種"
+          },
+          "appliesTo": [
+            "single"
+          ],
+          "required": true,
+          "min": 1,
+          "max": 1,
+          "defaultOptionIds": [
+            "adult_oneway"
+          ],
+          "options": [
+            {
+              "optionId": "adult_oneway",
+              "name": {
+                "ko": "어른 편도",
+                "en": "Adult one way",
+                "ja": "大人片道"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            },
+            {
+              "optionId": "adult_round",
+              "name": {
+                "ko": "어른 왕복",
+                "en": "Adult round trip",
+                "ja": "大人往復"
+              },
+              "priceDelta": 280,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_oneway",
+              "name": {
+                "ko": "어린이 편도",
+                "en": "Child one way",
+                "ja": "こども片道"
+              },
+              "priceDelta": -140,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_round",
+              "name": {
+                "ko": "어린이 왕복",
+                "en": "Child round trip",
+                "ja": "こども往復"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "itemId": "roppongi",
+      "name": {
+        "ko": "롯폰기",
+        "en": "Roppongi",
+        "ja": "六本木"
+      },
+      "kana": "ろっぽんぎ",
+      "aliases": [
+        "롯본기",
+        "록본기"
+      ],
+      "category": "yuhi",
+      "image": "/kiosks/jp_metro/place.svg",
+      "kcal": null,
+      "badge": null,
+      "allergens": [],
+      "soldOut": false,
+      "availableHours": null,
+      "variants": [
+        {
+          "variant": "single",
+          "price": 280
+        }
+      ],
+      "optionGroups": [
+        {
+          "groupId": "ticket",
+          "name": {
+            "ko": "승차권 종류",
+            "en": "Ticket type",
+            "ja": "券種"
+          },
+          "appliesTo": [
+            "single"
+          ],
+          "required": true,
+          "min": 1,
+          "max": 1,
+          "defaultOptionIds": [
+            "adult_oneway"
+          ],
+          "options": [
+            {
+              "optionId": "adult_oneway",
+              "name": {
+                "ko": "어른 편도",
+                "en": "Adult one way",
+                "ja": "大人片道"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            },
+            {
+              "optionId": "adult_round",
+              "name": {
+                "ko": "어른 왕복",
+                "en": "Adult round trip",
+                "ja": "大人往復"
+              },
+              "priceDelta": 280,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_oneway",
+              "name": {
+                "ko": "어린이 편도",
+                "en": "Child one way",
+                "ja": "こども片道"
+              },
+              "priceDelta": -140,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_round",
+              "name": {
+                "ko": "어린이 왕복",
+                "en": "Child round trip",
+                "ja": "こども往復"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "itemId": "azabu",
+      "name": {
+        "ko": "아자부",
+        "en": "Azabu",
+        "ja": "麻布"
+      },
+      "kana": "あざぶ",
+      "aliases": [],
+      "category": "yuhi",
+      "image": "/kiosks/jp_metro/place.svg",
+      "kcal": null,
+      "badge": null,
+      "allergens": [],
+      "soldOut": false,
+      "availableHours": null,
+      "variants": [
+        {
+          "variant": "single",
+          "price": 280
+        }
+      ],
+      "optionGroups": [
+        {
+          "groupId": "ticket",
+          "name": {
+            "ko": "승차권 종류",
+            "en": "Ticket type",
+            "ja": "券種"
+          },
+          "appliesTo": [
+            "single"
+          ],
+          "required": true,
+          "min": 1,
+          "max": 1,
+          "defaultOptionIds": [
+            "adult_oneway"
+          ],
+          "options": [
+            {
+              "optionId": "adult_oneway",
+              "name": {
+                "ko": "어른 편도",
+                "en": "Adult one way",
+                "ja": "大人片道"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            },
+            {
+              "optionId": "adult_round",
+              "name": {
+                "ko": "어른 왕복",
+                "en": "Adult round trip",
+                "ja": "大人往復"
+              },
+              "priceDelta": 280,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_oneway",
+              "name": {
+                "ko": "어린이 편도",
+                "en": "Child one way",
+                "ja": "こども片道"
+              },
+              "priceDelta": -140,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_round",
+              "name": {
+                "ko": "어린이 왕복",
+                "en": "Child round trip",
+                "ja": "こども往復"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "itemId": "harajuku",
+      "name": {
+        "ko": "하라주쿠",
+        "en": "Harajuku",
+        "ja": "原宿"
+      },
+      "kana": "はらじゅく",
+      "aliases": [
+        "하라쥬쿠"
+      ],
+      "category": "yuhi",
+      "image": "/kiosks/jp_metro/place.svg",
+      "kcal": null,
+      "badge": null,
+      "allergens": [],
+      "soldOut": false,
+      "availableHours": null,
+      "variants": [
+        {
+          "variant": "single",
+          "price": 300
+        }
+      ],
+      "optionGroups": [
+        {
+          "groupId": "ticket",
+          "name": {
+            "ko": "승차권 종류",
+            "en": "Ticket type",
+            "ja": "券種"
+          },
+          "appliesTo": [
+            "single"
+          ],
+          "required": true,
+          "min": 1,
+          "max": 1,
+          "defaultOptionIds": [
+            "adult_oneway"
+          ],
+          "options": [
+            {
+              "optionId": "adult_oneway",
+              "name": {
+                "ko": "어른 편도",
+                "en": "Adult one way",
+                "ja": "大人片道"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            },
+            {
+              "optionId": "adult_round",
+              "name": {
+                "ko": "어른 왕복",
+                "en": "Adult round trip",
+                "ja": "大人往復"
+              },
+              "priceDelta": 300,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_oneway",
+              "name": {
+                "ko": "어린이 편도",
+                "en": "Child one way",
+                "ja": "こども片道"
+              },
+              "priceDelta": -150,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_round",
+              "name": {
+                "ko": "어린이 왕복",
+                "en": "Child round trip",
+                "ja": "こども往復"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "itemId": "shibuya",
+      "name": {
+        "ko": "시부야",
+        "en": "Shibuya",
+        "ja": "渋谷"
+      },
+      "kana": "しぶや",
+      "aliases": [],
+      "category": "yuhi",
+      "image": "/kiosks/jp_metro/place.svg",
+      "kcal": null,
+      "badge": null,
+      "allergens": [],
+      "soldOut": false,
+      "availableHours": null,
+      "variants": [
+        {
+          "variant": "single",
+          "price": 300
+        }
+      ],
+      "optionGroups": [
+        {
+          "groupId": "ticket",
+          "name": {
+            "ko": "승차권 종류",
+            "en": "Ticket type",
+            "ja": "券種"
+          },
+          "appliesTo": [
+            "single"
+          ],
+          "required": true,
+          "min": 1,
+          "max": 1,
+          "defaultOptionIds": [
+            "adult_oneway"
+          ],
+          "options": [
+            {
+              "optionId": "adult_oneway",
+              "name": {
+                "ko": "어른 편도",
+                "en": "Adult one way",
+                "ja": "大人片道"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            },
+            {
+              "optionId": "adult_round",
+              "name": {
+                "ko": "어른 왕복",
+                "en": "Adult round trip",
+                "ja": "大人往復"
+              },
+              "priceDelta": 300,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_oneway",
+              "name": {
+                "ko": "어린이 편도",
+                "en": "Child one way",
+                "ja": "こども片道"
+              },
+              "priceDelta": -150,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_round",
+              "name": {
+                "ko": "어린이 왕복",
+                "en": "Child round trip",
+                "ja": "こども往復"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "itemId": "daikanyama",
+      "name": {
+        "ko": "다이칸야마",
+        "en": "Daikanyama",
+        "ja": "代官山"
+      },
+      "kana": "だいかんやま",
+      "aliases": [],
+      "category": "yuhi",
+      "image": "/kiosks/jp_metro/place.svg",
+      "kcal": null,
+      "badge": null,
+      "allergens": [],
+      "soldOut": false,
+      "availableHours": null,
+      "variants": [
+        {
+          "variant": "single",
+          "price": 300
+        }
+      ],
+      "optionGroups": [
+        {
+          "groupId": "ticket",
+          "name": {
+            "ko": "승차권 종류",
+            "en": "Ticket type",
+            "ja": "券種"
+          },
+          "appliesTo": [
+            "single"
+          ],
+          "required": true,
+          "min": 1,
+          "max": 1,
+          "defaultOptionIds": [
+            "adult_oneway"
+          ],
+          "options": [
+            {
+              "optionId": "adult_oneway",
+              "name": {
+                "ko": "어른 편도",
+                "en": "Adult one way",
+                "ja": "大人片道"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            },
+            {
+              "optionId": "adult_round",
+              "name": {
+                "ko": "어른 왕복",
+                "en": "Adult round trip",
+                "ja": "大人往復"
+              },
+              "priceDelta": 300,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_oneway",
+              "name": {
+                "ko": "어린이 편도",
+                "en": "Child one way",
+                "ja": "こども片道"
+              },
+              "priceDelta": -150,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_round",
+              "name": {
+                "ko": "어린이 왕복",
+                "en": "Child round trip",
+                "ja": "こども往復"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "itemId": "meguro",
+      "name": {
+        "ko": "메구로",
+        "en": "Meguro",
+        "ja": "目黒"
+      },
+      "kana": "めぐろ",
+      "aliases": [],
+      "category": "yuhi",
+      "image": "/kiosks/jp_metro/place.svg",
+      "kcal": null,
+      "badge": null,
+      "allergens": [],
+      "soldOut": false,
+      "availableHours": null,
+      "variants": [
+        {
+          "variant": "single",
+          "price": 340
+        }
+      ],
+      "optionGroups": [
+        {
+          "groupId": "ticket",
+          "name": {
+            "ko": "승차권 종류",
+            "en": "Ticket type",
+            "ja": "券種"
+          },
+          "appliesTo": [
+            "single"
+          ],
+          "required": true,
+          "min": 1,
+          "max": 1,
+          "defaultOptionIds": [
+            "adult_oneway"
+          ],
+          "options": [
+            {
+              "optionId": "adult_oneway",
+              "name": {
+                "ko": "어른 편도",
+                "en": "Adult one way",
+                "ja": "大人片道"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            },
+            {
+              "optionId": "adult_round",
+              "name": {
+                "ko": "어른 왕복",
+                "en": "Adult round trip",
+                "ja": "大人往復"
+              },
+              "priceDelta": 340,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_oneway",
+              "name": {
+                "ko": "어린이 편도",
+                "en": "Child one way",
+                "ja": "こども片道"
+              },
+              "priceDelta": -170,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_round",
+              "name": {
+                "ko": "어린이 왕복",
+                "en": "Child round trip",
+                "ja": "こども往復"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "itemId": "sangenjaya",
+      "name": {
+        "ko": "산겐자야",
+        "en": "Sangenjaya",
+        "ja": "三軒茶屋"
+      },
+      "kana": "さんげんぢゃや",
+      "aliases": [
+        "さんげんじゃや",
+        "Sangen-jaya",
+        "三茶",
+        "산겐쟈야"
+      ],
+      "category": "yuhi",
+      "image": "/kiosks/jp_metro/place.svg",
+      "kcal": null,
+      "badge": null,
+      "allergens": [],
+      "soldOut": false,
+      "availableHours": null,
+      "variants": [
+        {
+          "variant": "single",
+          "price": 340
+        }
+      ],
+      "optionGroups": [
+        {
+          "groupId": "ticket",
+          "name": {
+            "ko": "승차권 종류",
+            "en": "Ticket type",
+            "ja": "券種"
+          },
+          "appliesTo": [
+            "single"
+          ],
+          "required": true,
+          "min": 1,
+          "max": 1,
+          "defaultOptionIds": [
+            "adult_oneway"
+          ],
+          "options": [
+            {
+              "optionId": "adult_oneway",
+              "name": {
+                "ko": "어른 편도",
+                "en": "Adult one way",
+                "ja": "大人片道"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            },
+            {
+              "optionId": "adult_round",
+              "name": {
+                "ko": "어른 왕복",
+                "en": "Adult round trip",
+                "ja": "大人往復"
+              },
+              "priceDelta": 340,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_oneway",
+              "name": {
+                "ko": "어린이 편도",
+                "en": "Child one way",
+                "ja": "こども片道"
+              },
+              "priceDelta": -170,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_round",
+              "name": {
+                "ko": "어린이 왕복",
+                "en": "Child round trip",
+                "ja": "こども往復"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "itemId": "jiyugaoka",
+      "name": {
+        "ko": "지유가오카",
+        "en": "Jiyugaoka",
+        "ja": "自由が丘"
+      },
+      "kana": "じゆうがおか",
+      "aliases": [
+        "Jiyuugaoka",
+        "自由ヶ丘"
+      ],
+      "category": "yuhi",
+      "image": "/kiosks/jp_metro/place.svg",
+      "kcal": null,
+      "badge": null,
+      "allergens": [],
+      "soldOut": false,
+      "availableHours": null,
+      "variants": [
+        {
+          "variant": "single",
+          "price": 400
+        }
+      ],
+      "optionGroups": [
+        {
+          "groupId": "ticket",
+          "name": {
+            "ko": "승차권 종류",
+            "en": "Ticket type",
+            "ja": "券種"
+          },
+          "appliesTo": [
+            "single"
+          ],
+          "required": true,
+          "min": 1,
+          "max": 1,
+          "defaultOptionIds": [
+            "adult_oneway"
+          ],
+          "options": [
+            {
+              "optionId": "adult_oneway",
+              "name": {
+                "ko": "어른 편도",
+                "en": "Adult one way",
+                "ja": "大人片道"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            },
+            {
+              "optionId": "adult_round",
+              "name": {
+                "ko": "어른 왕복",
+                "en": "Adult round trip",
+                "ja": "大人往復"
+              },
+              "priceDelta": 400,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_oneway",
+              "name": {
+                "ko": "어린이 편도",
+                "en": "Child one way",
+                "ja": "こども片道"
+              },
+              "priceDelta": -200,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_round",
+              "name": {
+                "ko": "어린이 왕복",
+                "en": "Child round trip",
+                "ja": "こども往復"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "itemId": "tokyo",
+      "name": {
+        "ko": "도쿄",
+        "en": "Tokyo",
+        "ja": "東京"
+      },
+      "kana": "とうきょう",
+      "aliases": [
+        "토쿄",
+        "동경"
+      ],
+      "category": "nami",
+      "image": "/kiosks/jp_metro/place.svg",
+      "kcal": null,
+      "badge": null,
+      "allergens": [],
+      "soldOut": false,
+      "availableHours": null,
+      "variants": [
+        {
+          "variant": "single",
+          "price": 220
+        }
+      ],
+      "optionGroups": [
+        {
+          "groupId": "ticket",
+          "name": {
+            "ko": "승차권 종류",
+            "en": "Ticket type",
+            "ja": "券種"
+          },
+          "appliesTo": [
+            "single"
+          ],
+          "required": true,
+          "min": 1,
+          "max": 1,
+          "defaultOptionIds": [
+            "adult_oneway"
+          ],
+          "options": [
+            {
+              "optionId": "adult_oneway",
+              "name": {
+                "ko": "어른 편도",
+                "en": "Adult one way",
+                "ja": "大人片道"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            },
+            {
+              "optionId": "adult_round",
+              "name": {
+                "ko": "어른 왕복",
+                "en": "Adult round trip",
+                "ja": "大人往復"
+              },
+              "priceDelta": 220,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_oneway",
+              "name": {
+                "ko": "어린이 편도",
+                "en": "Child one way",
+                "ja": "こども片道"
+              },
+              "priceDelta": -110,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_round",
+              "name": {
+                "ko": "어린이 왕복",
+                "en": "Child round trip",
+                "ja": "こども往復"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "itemId": "ginza",
+      "name": {
+        "ko": "긴자",
+        "en": "Ginza",
+        "ja": "銀座"
+      },
+      "kana": "ぎんざ",
+      "aliases": [
+        "킨자"
+      ],
+      "category": "nami",
+      "image": "/kiosks/jp_metro/place.svg",
+      "kcal": null,
+      "badge": null,
+      "allergens": [],
+      "soldOut": false,
+      "availableHours": null,
+      "variants": [
+        {
+          "variant": "single",
+          "price": 220
+        }
+      ],
+      "optionGroups": [
+        {
+          "groupId": "ticket",
+          "name": {
+            "ko": "승차권 종류",
+            "en": "Ticket type",
+            "ja": "券種"
+          },
+          "appliesTo": [
+            "single"
+          ],
+          "required": true,
+          "min": 1,
+          "max": 1,
+          "defaultOptionIds": [
+            "adult_oneway"
+          ],
+          "options": [
+            {
+              "optionId": "adult_oneway",
+              "name": {
+                "ko": "어른 편도",
+                "en": "Adult one way",
+                "ja": "大人片道"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            },
+            {
+              "optionId": "adult_round",
+              "name": {
+                "ko": "어른 왕복",
+                "en": "Adult round trip",
+                "ja": "大人往復"
+              },
+              "priceDelta": 220,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_oneway",
+              "name": {
+                "ko": "어린이 편도",
+                "en": "Child one way",
+                "ja": "こども片道"
+              },
+              "priceDelta": -110,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_round",
+              "name": {
+                "ko": "어린이 왕복",
+                "en": "Child round trip",
+                "ja": "こども往復"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "itemId": "tsukiji",
+      "name": {
+        "ko": "쓰키지",
+        "en": "Tsukiji",
+        "ja": "築地"
+      },
+      "kana": "つきじ",
+      "aliases": [
+        "츠키지",
+        "쯔키지"
+      ],
+      "category": "nami",
+      "image": "/kiosks/jp_metro/place.svg",
+      "kcal": null,
+      "badge": null,
+      "allergens": [],
+      "soldOut": false,
+      "availableHours": null,
+      "variants": [
+        {
+          "variant": "single",
+          "price": 260
+        }
+      ],
+      "optionGroups": [
+        {
+          "groupId": "ticket",
+          "name": {
+            "ko": "승차권 종류",
+            "en": "Ticket type",
+            "ja": "券種"
+          },
+          "appliesTo": [
+            "single"
+          ],
+          "required": true,
+          "min": 1,
+          "max": 1,
+          "defaultOptionIds": [
+            "adult_oneway"
+          ],
+          "options": [
+            {
+              "optionId": "adult_oneway",
+              "name": {
+                "ko": "어른 편도",
+                "en": "Adult one way",
+                "ja": "大人片道"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            },
+            {
+              "optionId": "adult_round",
+              "name": {
+                "ko": "어른 왕복",
+                "en": "Adult round trip",
+                "ja": "大人往復"
+              },
+              "priceDelta": 260,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_oneway",
+              "name": {
+                "ko": "어린이 편도",
+                "en": "Child one way",
+                "ja": "こども片道"
+              },
+              "priceDelta": -130,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_round",
+              "name": {
+                "ko": "어린이 왕복",
+                "en": "Child round trip",
+                "ja": "こども往復"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "itemId": "shimbashi",
+      "name": {
+        "ko": "신바시",
+        "en": "Shimbashi",
+        "ja": "新橋"
+      },
+      "kana": "しんばし",
+      "aliases": [
+        "Shinbashi",
+        "심바시"
+      ],
+      "category": "nami",
+      "image": "/kiosks/jp_metro/place.svg",
+      "kcal": null,
+      "badge": null,
+      "allergens": [],
+      "soldOut": false,
+      "availableHours": null,
+      "variants": [
+        {
+          "variant": "single",
+          "price": 260
+        }
+      ],
+      "optionGroups": [
+        {
+          "groupId": "ticket",
+          "name": {
+            "ko": "승차권 종류",
+            "en": "Ticket type",
+            "ja": "券種"
+          },
+          "appliesTo": [
+            "single"
+          ],
+          "required": true,
+          "min": 1,
+          "max": 1,
+          "defaultOptionIds": [
+            "adult_oneway"
+          ],
+          "options": [
+            {
+              "optionId": "adult_oneway",
+              "name": {
+                "ko": "어른 편도",
+                "en": "Adult one way",
+                "ja": "大人片道"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            },
+            {
+              "optionId": "adult_round",
+              "name": {
+                "ko": "어른 왕복",
+                "en": "Adult round trip",
+                "ja": "大人往復"
+              },
+              "priceDelta": 260,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_oneway",
+              "name": {
+                "ko": "어린이 편도",
+                "en": "Child one way",
+                "ja": "こども片道"
+              },
+              "priceDelta": -130,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_round",
+              "name": {
+                "ko": "어린이 왕복",
+                "en": "Child round trip",
+                "ja": "こども往復"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "itemId": "toyosu",
+      "name": {
+        "ko": "도요스",
+        "en": "Toyosu",
+        "ja": "豊洲"
+      },
+      "kana": "とよす",
+      "aliases": [
+        "토요스"
+      ],
+      "category": "nami",
+      "image": "/kiosks/jp_metro/place.svg",
+      "kcal": null,
+      "badge": null,
+      "allergens": [],
+      "soldOut": false,
+      "availableHours": null,
+      "variants": [
+        {
+          "variant": "single",
+          "price": 280
+        }
+      ],
+      "optionGroups": [
+        {
+          "groupId": "ticket",
+          "name": {
+            "ko": "승차권 종류",
+            "en": "Ticket type",
+            "ja": "券種"
+          },
+          "appliesTo": [
+            "single"
+          ],
+          "required": true,
+          "min": 1,
+          "max": 1,
+          "defaultOptionIds": [
+            "adult_oneway"
+          ],
+          "options": [
+            {
+              "optionId": "adult_oneway",
+              "name": {
+                "ko": "어른 편도",
+                "en": "Adult one way",
+                "ja": "大人片道"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            },
+            {
+              "optionId": "adult_round",
+              "name": {
+                "ko": "어른 왕복",
+                "en": "Adult round trip",
+                "ja": "大人往復"
+              },
+              "priceDelta": 280,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_oneway",
+              "name": {
+                "ko": "어린이 편도",
+                "en": "Child one way",
+                "ja": "こども片道"
+              },
+              "priceDelta": -140,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_round",
+              "name": {
+                "ko": "어린이 왕복",
+                "en": "Child round trip",
+                "ja": "こども往復"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "itemId": "odaiba",
+      "name": {
+        "ko": "오다이바",
+        "en": "Odaiba",
+        "ja": "お台場"
+      },
+      "kana": "おだいば",
+      "aliases": [
+        "台場",
+        "Daiba"
+      ],
+      "category": "nami",
+      "image": "/kiosks/jp_metro/place.svg",
+      "kcal": null,
+      "badge": null,
+      "allergens": [],
+      "soldOut": false,
+      "availableHours": null,
+      "variants": [
+        {
+          "variant": "single",
+          "price": 300
+        }
+      ],
+      "optionGroups": [
+        {
+          "groupId": "ticket",
+          "name": {
+            "ko": "승차권 종류",
+            "en": "Ticket type",
+            "ja": "券種"
+          },
+          "appliesTo": [
+            "single"
+          ],
+          "required": true,
+          "min": 1,
+          "max": 1,
+          "defaultOptionIds": [
+            "adult_oneway"
+          ],
+          "options": [
+            {
+              "optionId": "adult_oneway",
+              "name": {
+                "ko": "어른 편도",
+                "en": "Adult one way",
+                "ja": "大人片道"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            },
+            {
+              "optionId": "adult_round",
+              "name": {
+                "ko": "어른 왕복",
+                "en": "Adult round trip",
+                "ja": "大人往復"
+              },
+              "priceDelta": 300,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_oneway",
+              "name": {
+                "ko": "어린이 편도",
+                "en": "Child one way",
+                "ja": "こども片道"
+              },
+              "priceDelta": -150,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_round",
+              "name": {
+                "ko": "어린이 왕복",
+                "en": "Child round trip",
+                "ja": "こども往復"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "itemId": "shinagawa",
+      "name": {
+        "ko": "시나가와",
+        "en": "Shinagawa",
+        "ja": "品川"
+      },
+      "kana": "しながわ",
+      "aliases": [],
+      "category": "nami",
+      "image": "/kiosks/jp_metro/place.svg",
+      "kcal": null,
+      "badge": null,
+      "allergens": [],
+      "soldOut": false,
+      "availableHours": null,
+      "variants": [
+        {
+          "variant": "single",
+          "price": 340
+        }
+      ],
+      "optionGroups": [
+        {
+          "groupId": "ticket",
+          "name": {
+            "ko": "승차권 종류",
+            "en": "Ticket type",
+            "ja": "券種"
+          },
+          "appliesTo": [
+            "single"
+          ],
+          "required": true,
+          "min": 1,
+          "max": 1,
+          "defaultOptionIds": [
+            "adult_oneway"
+          ],
+          "options": [
+            {
+              "optionId": "adult_oneway",
+              "name": {
+                "ko": "어른 편도",
+                "en": "Adult one way",
+                "ja": "大人片道"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            },
+            {
+              "optionId": "adult_round",
+              "name": {
+                "ko": "어른 왕복",
+                "en": "Adult round trip",
+                "ja": "大人往復"
+              },
+              "priceDelta": 340,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_oneway",
+              "name": {
+                "ko": "어린이 편도",
+                "en": "Child one way",
+                "ja": "こども片道"
+              },
+              "priceDelta": -170,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_round",
+              "name": {
+                "ko": "어린이 왕복",
+                "en": "Child round trip",
+                "ja": "こども往復"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "itemId": "gotanda",
+      "name": {
+        "ko": "고탄다",
+        "en": "Gotanda",
+        "ja": "五反田"
+      },
+      "kana": "ごたんだ",
+      "aliases": [],
+      "category": "nami",
+      "image": "/kiosks/jp_metro/place.svg",
+      "kcal": null,
+      "badge": null,
+      "allergens": [],
+      "soldOut": false,
+      "availableHours": null,
+      "variants": [
+        {
+          "variant": "single",
+          "price": 340
+        }
+      ],
+      "optionGroups": [
+        {
+          "groupId": "ticket",
+          "name": {
+            "ko": "승차권 종류",
+            "en": "Ticket type",
+            "ja": "券種"
+          },
+          "appliesTo": [
+            "single"
+          ],
+          "required": true,
+          "min": 1,
+          "max": 1,
+          "defaultOptionIds": [
+            "adult_oneway"
+          ],
+          "options": [
+            {
+              "optionId": "adult_oneway",
+              "name": {
+                "ko": "어른 편도",
+                "en": "Adult one way",
+                "ja": "大人片道"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            },
+            {
+              "optionId": "adult_round",
+              "name": {
+                "ko": "어른 왕복",
+                "en": "Adult round trip",
+                "ja": "大人往復"
+              },
+              "priceDelta": 340,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_oneway",
+              "name": {
+                "ko": "어린이 편도",
+                "en": "Child one way",
+                "ja": "こども片道"
+              },
+              "priceDelta": -170,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_round",
+              "name": {
+                "ko": "어린이 왕복",
+                "en": "Child round trip",
+                "ja": "こども往復"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "itemId": "kawasaki",
+      "name": {
+        "ko": "가와사키",
+        "en": "Kawasaki",
+        "ja": "川崎"
+      },
+      "kana": "かわさき",
+      "aliases": [
+        "카와사키"
+      ],
+      "category": "nami",
+      "image": "/kiosks/jp_metro/place.svg",
+      "kcal": null,
+      "badge": null,
+      "allergens": [],
+      "soldOut": false,
+      "availableHours": null,
+      "variants": [
+        {
+          "variant": "single",
+          "price": 480
+        }
+      ],
+      "optionGroups": [
+        {
+          "groupId": "ticket",
+          "name": {
+            "ko": "승차권 종류",
+            "en": "Ticket type",
+            "ja": "券種"
+          },
+          "appliesTo": [
+            "single"
+          ],
+          "required": true,
+          "min": 1,
+          "max": 1,
+          "defaultOptionIds": [
+            "adult_oneway"
+          ],
+          "options": [
+            {
+              "optionId": "adult_oneway",
+              "name": {
+                "ko": "어른 편도",
+                "en": "Adult one way",
+                "ja": "大人片道"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            },
+            {
+              "optionId": "adult_round",
+              "name": {
+                "ko": "어른 왕복",
+                "en": "Adult round trip",
+                "ja": "大人往復"
+              },
+              "priceDelta": 480,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_oneway",
+              "name": {
+                "ko": "어린이 편도",
+                "en": "Child one way",
+                "ja": "こども片道"
+              },
+              "priceDelta": -240,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_round",
+              "name": {
+                "ko": "어린이 왕복",
+                "en": "Child round trip",
+                "ja": "こども往復"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "itemId": "yokohama",
+      "name": {
+        "ko": "요코하마",
+        "en": "Yokohama",
+        "ja": "横浜"
+      },
+      "kana": "よこはま",
+      "aliases": [],
+      "category": "nami",
+      "image": "/kiosks/jp_metro/place.svg",
+      "kcal": null,
+      "badge": null,
+      "allergens": [],
+      "soldOut": false,
+      "availableHours": null,
+      "variants": [
+        {
+          "variant": "single",
+          "price": 540
+        }
+      ],
+      "optionGroups": [
+        {
+          "groupId": "ticket",
+          "name": {
+            "ko": "승차권 종류",
+            "en": "Ticket type",
+            "ja": "券種"
+          },
+          "appliesTo": [
+            "single"
+          ],
+          "required": true,
+          "min": 1,
+          "max": 1,
+          "defaultOptionIds": [
+            "adult_oneway"
+          ],
+          "options": [
+            {
+              "optionId": "adult_oneway",
+              "name": {
+                "ko": "어른 편도",
+                "en": "Adult one way",
+                "ja": "大人片道"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            },
+            {
+              "optionId": "adult_round",
+              "name": {
+                "ko": "어른 왕복",
+                "en": "Adult round trip",
+                "ja": "大人往復"
+              },
+              "priceDelta": 540,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_oneway",
+              "name": {
+                "ko": "어린이 편도",
+                "en": "Child one way",
+                "ja": "こども片道"
+              },
+              "priceDelta": -270,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_round",
+              "name": {
+                "ko": "어린이 왕복",
+                "en": "Child round trip",
+                "ja": "こども往復"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            }
           ]
         }
       ]
     },
     {
       "itemId": "day_pass",
-      "name": { "ko": "1일 승차권", "en": "1-day pass", "ja": "1日乗車券" },
-      "subtitle": { "ko": "전 노선 하루 무제한", "en": "All lines, unlimited today", "ja": "全線 1日乗り放題" },
+      "name": {
+        "ko": "1일 승차권",
+        "en": "1-day pass",
+        "ja": "1日乗車券"
+      },
+      "subtitle": {
+        "ko": "전 노선",
+        "en": "All lines",
+        "ja": "全線"
+      },
       "category": "pass",
       "image": "/kiosks/jp_metro/pass.svg",
       "kcal": null,
@@ -490,19 +3994,50 @@
       "allergens": [],
       "soldOut": false,
       "availableHours": null,
-      "variants": [{ "variant": "single", "price": 800 }],
+      "variants": [
+        {
+          "variant": "single",
+          "price": 800
+        }
+      ],
       "optionGroups": [
         {
           "groupId": "passenger",
-          "name": { "ko": "승객", "en": "Passenger", "ja": "お客さま" },
-          "appliesTo": ["single"],
+          "name": {
+            "ko": "승객",
+            "en": "Passenger",
+            "ja": "お客さま"
+          },
+          "appliesTo": [
+            "single"
+          ],
           "required": true,
           "min": 1,
           "max": 1,
-          "defaultOptionIds": ["adult"],
+          "defaultOptionIds": [
+            "adult"
+          ],
           "options": [
-            { "optionId": "adult", "name": { "ko": "어른", "en": "Adult", "ja": "大人" }, "priceDelta": 0, "soldOut": false },
-            { "optionId": "child", "name": { "ko": "어린이 (6–11세)", "en": "Child (6–11)", "ja": "こども (6〜11歳)" }, "priceDelta": -400, "soldOut": false }
+            {
+              "optionId": "adult",
+              "name": {
+                "ko": "어른",
+                "en": "Adult",
+                "ja": "大人"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            },
+            {
+              "optionId": "child",
+              "name": {
+                "ko": "어린이",
+                "en": "Child",
+                "ja": "こども"
+              },
+              "priceDelta": -400,
+              "soldOut": false
+            }
           ]
         }
       ]
