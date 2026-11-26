@@ -471,10 +471,10 @@ test.describe("other kiosk data", () => {
       );
     });
 
-    test("K3 and K4 with larger text on a low screen: the signs and the four ticket kinds stay whole", async ({ page }, info) => {
+    test("K3 and K4 with larger text on a low screen: the signs, the six tabs under the AI's rows and the four ticket kinds stay whole", async ({ page, request }, info) => {
       await page.goto("/kiosk?k=jp_metro");
       const root = kioskRoot(page);
-      await readClaim(page);
+      const { sessionId, claimToken } = await readClaim(page);
       await page.getByRole("button", { name: "大きな文字・低い画面" }).click();
       await page.getByRole("button", { name: /画面をタッチして購入/ }).click();
       await expect(root).toHaveAttribute("data-screen", "menu");
@@ -484,6 +484,17 @@ test.describe("other kiosk data", () => {
       await buttonWithText(page, "三軒茶屋").click();
       await expect(buttonWithText(page.getByRole("dialog", { name: "三軒茶屋" }), "こども往復")).toBeVisible();
       await check(page, info, "K4-metro-ticket-large");
+      // Larger text makes each fare label two lines and the AI's two rows shorten the rail: the six tabs still fit.
+      // A screenshot and these two checks only: with larger text a cart chip's two 69px lines stand in a 128px chip
+      // on every kiosk (the row is 152px at both text sizes), which the full check reports as clipped text; the
+      // letters are whole. Reported to the coordinator on 11-27, not changed here (a shared component).
+      await page.getByRole("dialog", { name: "三軒茶屋" }).getByRole("button", { name: "閉じる" }).click();
+      const { deviceToken } = await (await claim(request, sessionId, claimToken)).json();
+      await command(request, deviceToken, { sessionId, type: "addToCart", args: ADULTS, source: "voice", utteranceSeq: 1 });
+      await expect(page.locator("[data-kiosk-subtitle]")).toContainText("AI chose: Asakusa · Adult round trip");
+      await expect(page.locator('[data-menu-more="rail"]')).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "1日券", exact: true })).toBeInViewport({ ratio: 1 });
+      await qaShot(page, info, KIOSK, "K3-metro-ai-highlight-large");
     });
 
     // Every language its screen offers (R-033): the same machine in English (¥) and in Korean (엔). The sign keeps

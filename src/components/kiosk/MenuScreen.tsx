@@ -228,8 +228,9 @@ export function MenuScreen(props: {
                 aria-current={current || undefined}
                 onClick={() => setCategory(c.categoryId)}
                 // A tab without a picture (the metro's fare bands) is its label alone, in a box tall enough to tap and
-                // short enough that six stay in view under the AI's two rows.
-                className={`flex flex-none flex-col items-center justify-center gap-2 border-l-8 px-4 py-4 ${c.icon ? "" : "min-h-36"} ${
+                // short enough that six stay in view under the AI's two rows, with larger text too (a label of two
+                // lines then: py-2).
+                className={`flex flex-none flex-col items-center justify-center gap-2 border-l-8 px-4 ${c.icon ? "py-4" : "min-h-36 py-2"} ${
                   current ? "border-(--k-primary) bg-white font-bold text-(--k-primary-dark)" : "border-transparent text-[#33302B]"
                 } ${FOCUS_INSIDE}`}
               >
