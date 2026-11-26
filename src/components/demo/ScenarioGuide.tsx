@@ -81,7 +81,7 @@ export function ScenarioGuide(props: Props) {
   if (!scenario || !chosen) {
     body = (
       <>
-        <p className="text-base text-muted">{pt(props.send ? "scenariosLead" : "scenariosLeadOwnPhone", locale)}</p>
+        <p className="text-base text-muted">{pt(props.send ? "scenariosLead" : "scenariosLeadOwnPhone", locale, props.kiosk.domain)}</p>
         <ul className="flex flex-col gap-3">
           {scenarios.map((s) => (
             <li key={s.id}>
@@ -97,7 +97,7 @@ export function ScenarioGuide(props: Props) {
                 <span className="flex flex-wrap gap-2">
                   {s.tags.map((t) => (
                     <span key={t} className="rounded-full bg-kibo-tint px-2 text-base text-kibo-deep">
-                      {pt(TAG_TEXT[t], locale)}
+                      {pt(TAG_TEXT[t], locale, props.kiosk.domain)}
                     </span>
                   ))}
                 </span>
@@ -118,7 +118,7 @@ export function ScenarioGuide(props: Props) {
         <p className="text-base text-muted">{scenario.goal[locale]}</p>
         {stale ? (
           <p role="status" className="text-base font-semibold text-[#33302B]">
-            {pt(props.starting || !props.startFailed ? "scenarioStarting" : "scenarioStartFailed", locale)}
+            {pt(props.starting || !props.startFailed ? "scenarioStarting" : "scenarioStartFailed", locale, props.kiosk.domain)}
           </p>
         ) : (
           // Keyed by session: [Try again] on the phone starts the checklist over with the new order.

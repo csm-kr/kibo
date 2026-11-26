@@ -4,7 +4,7 @@ import { Undo2 } from "lucide-react";
 import Image from "next/image";
 import { useId, type ReactNode } from "react";
 import { findItem } from "@/lib/adapters/catalog";
-import { itemCount, pt, qtyText } from "@/lib/i18n/phone";
+import { countAfterTitle, pt, qtyText } from "@/lib/i18n/phone";
 import { formatPrice, lineLabel } from "@/lib/kiosk/menu";
 import type { Currency, KioskData, Locale } from "@/types/menu";
 import type { CartLine } from "@/types/session";
@@ -85,7 +85,7 @@ export function OrderCard(props: {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id={titleId} className="text-xl font-bold">
           {pt("cartTitle", locale, kiosk.domain)}
-          {count > 0 && <span className="font-normal text-muted"> · {itemCount(count, locale, kiosk.domain)}</span>}
+          {count > 0 && <span className="font-normal text-muted"> · {countAfterTitle(count, locale, kiosk.domain)}</span>}
         </h2>
         {props.onUndo && (
           <button type="button" onClick={props.onUndo} disabled={!props.canUndo} className={`${QUIET} -mr-2`}>

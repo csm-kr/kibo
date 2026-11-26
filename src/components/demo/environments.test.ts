@@ -10,7 +10,8 @@ describe("offeredPlaces (I-426)", () => {
 
   it("the metro ticket machine is a place of its own: a short one-line name, its brand, and no real operator", () => {
     const metro = DEMO_ENVIRONMENTS.find((e) => e.kioskId === "jp_metro")!;
-    expect(metro.place).toEqual({ en: "Japan metro", ko: "일본 지하철" });
+    // The kiosk's own data bans 지하철 (catalog.test.ts), so the place's name does not say it either.
+    expect(metro.place).toEqual({ en: "Japan metro", ko: "일본 전철" });
     expect(metro.how).toBe("KOHAKU METRO · ticket machine");
     expect(metro.persona).toMatch(/in Korean while the machine shows Japanese/);
     expect(metro.image).toBe("/landing/place-jp_metro.webp");

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getKiosk } from "@/lib/adapters/catalog";
-import { cartAnnouncement, itemCount, learnedPayHint, payMethodHint, phonePrice, pt, qtyText } from "./phone";
+import { cartAnnouncement, countAfterTitle, itemCount, learnedPayHint, payMethodHint, phonePrice, pt, qtyText } from "./phone";
 
 const checkout = getKiosk("doughhouse").learned!.checkout;
 
@@ -103,8 +103,26 @@ describe("prices for screen readers follow the kiosk's currency", () => {
     expect(phonePrice(520, "en", "JPY")).toBe("520 yen");
     expect(cartAnnouncement(2, 520, "ko", "JPY")).toBe("내 주문: 2개, 합계 520엔");
     expect(cartAnnouncement(1, 260, "en", "JPY")).toBe("Your order: 1 item, total 260 yen");
-    expect(cartAnnouncement(4, 1700, "en", "JPY", "ticket")).toBe("Your tickets: 4 tickets, total 1,700 yen");
-    expect(cartAnnouncement(1, 180, "en", "JPY", "ticket")).toBe("Your tickets: 1 ticket, total 180 yen");
-    expect(cartAnnouncement(4, 1700, "ko", "JPY", "ticket")).toBe("내 승차권: 4장, 합계 1,700엔");
+    // The title already says "tickets": the count after it is the number alone (11-27, "Your tickets · 4 tickets").
+    expect(cartAnnouncement(4, 1840, "en", "JPY", "ticket")).toBe("Your tickets: 4, total 1,840 yen");
+    expect(cartAnnouncement(1, 180, "en", "JPY", "ticket")).toBe("Your tickets: 1, total 180 yen");
+    expect(cartAnnouncement(4, 1840, "ko", "JPY", "ticket")).toBe("내 승차권: 4장, 합계 1,840엔");
+    expect(countAfterTitle(4, "en", "ticket")).toBe("4");
+    expect(countAfterTitle(4, "ko", "ticket")).toBe("4장");
+    expect(countAfterTitle(2, "en")).toBe("2 items");
+  });
+
+  it("a ticket machine's phone does not talk about orders: the scenario guide, its tag and the microphone hint (11-27)", () => {
+    expect(pt("scenariosLead", "en", "ticket")).toBe("Each one starts from an empty cart. Nothing is paid for you.");
+    expect(pt("scenariosLead", "ko", "ticket")).toBe("고르면 처음부터 새로 시작해요. 결제는 대신하지 않아요.");
+    expect(pt("tagOrdering", "en", "ticket")).toBe("Buying");
+    expect(pt("tagOrdering", "ko", "ticket")).toBe("구매");
+    expect(pt("micHintTitle", "ko", "ticket")).toBe("말로 구매하려면 마이크를 켜 주세요");
+    for (const key of ["scenariosLead", "scenarioStarting", "scenarioStartFailed", "tagOrdering", "micHintTitle", "micHintSteps"] as const) {
+      for (const locale of ["ko", "en"] as const) expect(pt(key, locale, "ticket"), key).not.toMatch(/주문|order/i);
+    }
+    // A food kiosk keeps its words.
+    expect(pt("scenariosLead", "en", "food")).toBe("Each one starts a fresh order. Nothing is paid for you.");
+    expect(pt("tagOrdering", "en")).toBe("Ordering");
   });
 });

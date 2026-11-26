@@ -214,7 +214,7 @@ const AIRPORT_RAIL: Scenario[] = [
   },
 ];
 
-// The metro ticket machine starts in Japanese and prices each station by distance (data/kiosks/jp_metro.json).
+// The metro ticket machine starts in Japanese and lists its destinations in fare bands (data/kiosks/jp_metro.json).
 const JP_METRO: Scenario[] = [
   {
     id: "jiho-metro-tickets",

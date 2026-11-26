@@ -55,7 +55,7 @@ export const DEMO_ENVIRONMENTS: DemoEnvironment[] = [
     // A fictional metro operator (data/kiosks/jp_metro.json): 45 destinations under real place names, the fare depends
     // on the place, and the screen starts in Japanese. One sentence in the visitor's own language picks the tickets.
     kioskId: "jp_metro",
-    place: { en: "Japan metro", ko: "일본 지하철" },
+    place: { en: "Japan metro", ko: "일본 전철" },
     short: "Japan metro",
     how: "KOHAKU METRO · ticket machine",
     persona: "Jiho, a visitor, buys tickets in Korean while the machine shows Japanese.",

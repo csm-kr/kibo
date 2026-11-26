@@ -262,6 +262,13 @@ const PHONE_TICKET_TEXT: Partial<Record<PhoneTextKey, Record<Locale, string>>> =
   cartEmpty: { ko: "아직 고른 승차권이 없어요.", en: "No tickets chosen yet." },
   confirmTitle: { ko: "승차권을 확인해 주세요", en: "Please check your tickets" },
   idleQuestion: { ko: "계속 구매하시겠어요?", en: "Still buying?" },
+  // The /demo scenario guide and the microphone hint (11-27: "starts a fresh order", "Ordering", "말로 주문하려면").
+  scenariosLead: { ko: "고르면 처음부터 새로 시작해요. 결제는 대신하지 않아요.", en: "Each one starts from an empty cart. Nothing is paid for you." },
+  scenarioStarting: { ko: "새로 시작하고 있어요…", en: "Starting again…" },
+  scenarioStartFailed: { ko: "새로 시작하지 못했어요. 다시 골라 주세요.", en: "Couldn't start again. Please choose again." },
+  tagOrdering: { ko: "구매", en: "Buying" },
+  micHintTitle: { ko: "말로 구매하려면 마이크를 켜 주세요", en: "Turn on the microphone to talk" },
+  micHintSteps: { ko: "말하거나 글자로 승차권을 고르면 발권기가 저절로 채워져요. 결제는 발권기에서 해요.", en: "Say or type the tickets you want, and the machine fills itself in. You pay at the machine." },
 };
 
 export function pt(key: PhoneTextKey, locale: Locale, domain?: KioskDomain): string {
@@ -291,6 +298,11 @@ export function itemCount(n: number, locale: Locale, domain?: KioskDomain): stri
   return locale === "ko" ? `${n}개` : `${n} ${n === 1 ? "item" : "items"}`;
 }
 
+/** The count right after the cart title. A ticket machine's English title already says it ("Your tickets · 4"). */
+export function countAfterTitle(n: number, locale: Locale, domain?: KioskDomain): string {
+  return domain === "ticket" && locale === "en" ? String(n) : itemCount(n, locale, domain);
+}
+
 /** "× 2" next to a cart line. */
 export function qtyText(qty: number, locale: Locale, domain?: KioskDomain): string {
   return locale === "ko" ? `${qty}${domain === "ticket" ? "장" : "개"}` : `× ${qty}`;
@@ -300,8 +312,8 @@ export function qtyText(qty: number, locale: Locale, domain?: KioskDomain): stri
 export function cartAnnouncement(count: number, total: number, locale: Locale, currency: Currency, domain?: KioskDomain): string {
   const title = domain === "ticket" ? pt("cartTitle", locale, domain) : locale === "ko" ? "내 주문" : "Your order";
   return locale === "ko"
-    ? `${title}: ${itemCount(count, locale, domain)}, 합계 ${phonePrice(total, locale, currency)}`
-    : `${title}: ${itemCount(count, locale, domain)}, total ${phonePrice(total, locale, currency)}`;
+    ? `${title}: ${countAfterTitle(count, locale, domain)}, 합계 ${phonePrice(total, locale, currency)}`
+    : `${title}: ${countAfterTitle(count, locale, domain)}, total ${phonePrice(total, locale, currency)}`;
 }
 
 /** "45초 남았어요" */
