@@ -18,7 +18,8 @@ import { initialTurns, noiseStep, raiseSeq, turnEvents, turnsReducer, type TurnE
 import type { KioskData, Locale } from "@/types/menu";
 import type { CartLine, DineOption, Session, SessionStatus } from "@/types/session";
 import { dineNote } from "@/lib/voice/dineNote";
-import { greeter, HELD_RESULT } from "@/lib/voice/greeting";
+import { greeter, HELD_RESULT, type GreetingTurn } from "@/lib/voice/greeting";
+import { loadClip } from "@/lib/voice/greetingClip";
 import { scheduleOffers } from "@/lib/voice/offerScheduling";
 
 // The phone's Gemini Live connection (ADR-003, docs/ARCHITECTURE.md "Voice"): audio goes straight to Gemini with a
@@ -65,6 +66,8 @@ export interface LiveVoiceOptions {
   onAction?: (action: AgentAction) => void;
   /** The AI's first line, said when voice opens; null once anything was said, after the review starts, or off the phone. */
   greeting?: string | null;
+  /** That line as a prepared clip (src/lib/voice/greetingClip.ts): the phone says it at once and Live does not. */
+  greetingClip?: string | null;
 }
 
 const OUTPUT_RATE = 24000;
@@ -125,9 +128,20 @@ interface Run {
   offers: OfferTracker;
   /** The greeting, once per voice start (src/lib/voice/greeting.ts). */
   greeter: ReturnType<typeof greeter>;
+  /** The phone has said the greeting from its clip, or knows it cannot: Live may be told, or asked to greet. */
+  clipDecided: boolean;
 }
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** The browser will not ask: the microphone opens without a question (false where it cannot be known). */
+async function micAllowed(): Promise<boolean> {
+  try {
+    return (await navigator.permissions.query({ name: "microphone" as PermissionName })).state === "granted";
+  } catch {
+    return false;
+  }
+}
 
 /** One tab per phone holds Live (docs/SECURITY.md "Reliability"). Resolves to a release function, or null if taken. */
 function holdLock(name: string): Promise<(() => void) | null> {
@@ -142,9 +156,14 @@ function holdLock(name: string): Promise<(() => void) | null> {
   });
 }
 
-function createVoice(initial: LiveVoiceOptions, setState: (s: VoiceState) => void, setSecondsLeft: (n: number | null) => void) {
+function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, setSecondsLeft: (n: number | null) => void) {
   let o = initial;
   let run: Run | null = null;
+  /** Until the microphone is open the mic says "One moment", whatever the connection does meanwhile: a hold cannot count yet. */
+  function setState(s: VoiceState) {
+    if (run && !run.stopped && !run.worklet && s !== "starting") return;
+    show(s);
+  }
   // Survives reconnects and restarts, so utteranceSeq never goes back during this order.
   let turns = initialTurns();
   // Latency marks for the voice E2E (`?e2e=1` only); null otherwise.
@@ -161,6 +180,15 @@ function createVoice(initial: LiveVoiceOptions, setState: (s: VoiceState) => voi
     if (r.answerTimer) clearTimeout(r.answerTimer);
     r.answerTimer = null;
     setState(hold.held ? "listening" : "ready");
+  }
+
+  /** What the mic shows when no event says it: a voice plays, the mic is held, there is no connection, or an answer is due. */
+  function settle(r: Run) {
+    if (r.sources.size > 0) return setState("speaking");
+    if (hold.held) return setState("listening");
+    if (!r.live) return setState(linkState(r));
+    if (r.answerTimer || turns.responding || back.waiting) return setState("thinking");
+    rest(r);
   }
 
   /** The AI is about to answer (a release, or the greeting): "thinking", and back to "ready" if nothing comes. */
@@ -316,11 +344,15 @@ function createVoice(initial: LiveVoiceOptions, setState: (s: VoiceState) => voi
   /** The mic button went down. Call from the pointer or key event. */
   function press() {
     const r = run;
-    if (!r || r.stopped || hold.held) return;
+    // Before the microphone is open ("starting") nothing could be kept, so that press does not count.
+    if (!r || r.stopped || hold.held || !r.worklet) return;
     if (!r.live) {
       // Connecting, or reconnecting: what is said now waits and goes up when the connection opens (heldBack.ts).
-      // Before the microphone is open ("starting") nothing could be kept, so that press does not count.
-      if (!r.worklet) return;
+      // The phone's own greeting gives way like the AI's voice: the person comes first.
+      if (r.sources.size > 0) {
+        stopPlayback(r);
+        r.mutedUntil = 0;
+      }
       if (marks) Object.assign(marks, { open: false, quietSince: null });
       hold.press(performance.now());
       setState("listening");
@@ -377,6 +409,10 @@ function createVoice(initial: LiveVoiceOptions, setState: (s: VoiceState) => voi
     // A 24 kHz buffer in a context at the device rate: the browser resamples on playback.
     const buf = r.ctx.createBuffer(1, data.length, OUTPUT_RATE);
     buf.copyToChannel(data, 0);
+    playBuffer(r, buf);
+  }
+
+  function playBuffer(r: Run, buf: AudioBuffer) {
     const src = r.ctx.createBufferSource();
     src.buffer = buf;
     src.connect(r.ctx.destination);
@@ -390,7 +426,7 @@ function createVoice(initial: LiveVoiceOptions, setState: (s: VoiceState) => voi
       if (r.sources.size > 0) return;
       r.mutedUntil = performance.now() + MUTE_TAIL_MS;
       // A gap between audio chunks of one reply keeps "speaking"; turnComplete then moves on.
-      if (!r.stopped && !turns.responding) rest(r);
+      if (!r.stopped && !turns.responding) settle(r);
     };
   }
 
@@ -475,7 +511,8 @@ function createVoice(initial: LiveVoiceOptions, setState: (s: VoiceState) => voi
       r.retries = 0;
       // An answer is on its way (the greeting sent as the connection opened): "thinking" goes on.
       if ((r.answerTimer || back.waiting) && !hold.held) setState("thinking");
-      else rest(r);
+      // The phone's own greeting may still be playing: "speaking" stays until it ends.
+      else if (r.sources.size === 0) rest(r);
     }
     if (events.some((e) => e.type === "userSpeech")) r.respHeard = true;
     if (m.toolCall?.functionCalls?.length) r.respTools = true;
@@ -533,6 +570,9 @@ function createVoice(initial: LiveVoiceOptions, setState: (s: VoiceState) => voi
     const aiLang = aiLanguageField({ locale, language: o.language });
     // The token pins the order as it is now; a dine option tapped after this is told to the session (tellDine).
     const dineAtToken = o.getSession?.()?.dineOption ?? null;
+    // The SDK loads while the token is on its way (the relay path does not use it).
+    const sdk = import("@google/genai");
+    sdk.catch(() => {});
     const t = await liveToken({ sessionId, token: deviceToken, locale, ...aiLang });
     if (r.stopped) return;
     r.direct = t.mode === "direct";
@@ -554,13 +594,19 @@ function createVoice(initial: LiveVoiceOptions, setState: (s: VoiceState) => voi
       if (r.liveSessionId !== id) return live.close();
       r.live = live;
       r.toldDine = dineAtToken;
+      const talking = hold.held || back.waiting;
+      // The person already talks, or has: their words go up instead of the greeting.
+      if (talking) r.greeter.skip();
+      const turn = greetingTurn(r);
+      // What the phone said itself goes up first, as context: a dine option tapped since then, or the person's
+      // words, may answer its question.
+      if (turn && !turn.turnComplete) greet(r, turn);
       tellDine(r);
-      if (hold.held || back.waiting) {
-        // The person already talks, or has: their words go up instead of the greeting.
-        r.greeter.skip();
+      if (turn?.turnComplete) greet(r, turn);
+      if (talking) {
         if (!hold.held) setState("thinking");
         catchUp(r);
-      } else greet(r);
+      }
     };
 
     if (t.mode === "relay") {
@@ -582,7 +628,7 @@ function createVoice(initial: LiveVoiceOptions, setState: (s: VoiceState) => voi
       return;
     }
 
-    const { GoogleGenAI } = await import("@google/genai");
+    const { GoogleGenAI } = await sdk;
     // Stopped or replaced while the SDK loaded.
     if (r.liveSessionId !== id) return clearTimeout(setupTimer);
     // Model, instructions (with the current cart, marked applied) and tools are pinned in the token.
@@ -679,6 +725,7 @@ function createVoice(initial: LiveVoiceOptions, setState: (s: VoiceState) => voi
       toldDine: null,
       offers: offerTracker(),
       greeter: greeter(),
+      clipDecided: false,
     };
     run = r;
     setState("starting");
@@ -687,13 +734,26 @@ function createVoice(initial: LiveVoiceOptions, setState: (s: VoiceState) => voi
     if (r.stopped) return free(r);
     if (!r.release) return end(r, "error", pt("voiceOtherTab", o.locale));
 
+    // The tap is the person's wish to talk (11-26, the first hello): the connection is made while the microphone
+    // opens, not after it. A refused microphone ends voice, and the connection with it.
+    void connect(r).catch((e) => end(r, "error", failure(e)));
+    // The greeting is heard at once when the browser will not ask about the microphone, else when the person has
+    // allowed it: it never talks under the browser's question.
+    const allowed = await micAllowed();
+    if (r.stopped) return free(r);
+    if (allowed) void sayGreeting(r);
+
     try {
       if (!navigator.mediaDevices?.getUserMedia) throw new Error("no microphone");
+      const recorder = ctx.audioWorklet.addModule("/audio/pcm-recorder-worklet.js");
+      recorder.catch(() => {});
       r.stream = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 },
       });
       if (r.stopped) return free(r);
-      await ctx.audioWorklet.addModule("/audio/pcm-recorder-worklet.js");
+      if (allowed) greetLate(r);
+      else void sayGreeting(r);
+      await recorder;
       if (r.stopped) return free(r);
       const node = new AudioWorkletNode(ctx, "pcm-recorder");
       node.port.onmessage = (e: MessageEvent<Float32Array>) => sendFrame(r, e.data);
@@ -705,13 +765,41 @@ function createVoice(initial: LiveVoiceOptions, setState: (s: VoiceState) => voi
       return end(r, "error", pt("voiceNoMic", o.locale));
     }
     // From here on a hold is kept, connection or not.
-    setState("connecting");
+    settle(r);
+  }
 
-    try {
-      await connect(r);
-    } catch (e) {
-      end(r, "error", failure(e));
+  /**
+   * The phone says the greeting itself from its prepared clip, while Live still connects; Live is told when it opens
+   * (`opened`) and does not say it. Not when Live was already asked to greet (the clip came too late), nor when the
+   * person already talks. With the AI voice off the line is only shown, as Live's would be.
+   */
+  async function sayGreeting(r: Run) {
+    const clip = o.greetingClip ? await loadClip(o.greetingClip) : null;
+    if (r.stopped) return;
+    const line = o.greeting ?? null;
+    if (clip && !hold.held && !back.waiting && r.greeter.canPlay(line, o.status)) {
+      r.greeter.played(line);
+      o.onAiText(line);
+      if (o.voiceOutput) playBuffer(r, clip);
     }
+    r.clipDecided = true;
+    greetLate(r);
+  }
+
+  /**
+   * What Live gets about the greeting, once per voice start: what the phone said, or the line to say. Null until
+   * the microphone is open and the phone has said the greeting or knows it cannot: Live never greets under the
+   * browser's question about the microphone, or on top of the phone's own clip.
+   */
+  function greetingTurn(r: Run): GreetingTurn | null {
+    return r.stream && r.clipDecided ? r.greeter.onConnected(o.greeting ?? null, o.status) : null;
+  }
+
+  /** The connection was open before the microphone was, or before the clip was decided: Live hears of the greeting now. */
+  function greetLate(r: Run) {
+    if (!r.live) return;
+    const turn = greetingTurn(r);
+    if (turn) greet(r, turn);
   }
 
   /**
@@ -731,15 +819,16 @@ function createVoice(initial: LiveVoiceOptions, setState: (s: VoiceState) => voi
 
   /**
    * The AI speaks first (owner 10-17): the phone's greeting as one text turn when the first connection of this voice
-   * start opens. Not counted as an utterance (no countTurns), so it can never be the "yes" that confirms.
+   * start opens, or, when the phone said it from its clip, what it said. Not counted as an utterance (no
+   * countTurns), so it can never be the "yes" that confirms.
    */
-  function greet(r: Run) {
-    const turn = r.greeter.onConnected(o.greeting ?? null, o.status);
-    if (!turn || !r.live) return;
+  function greet(r: Run, turn: GreetingTurn) {
+    if (!r.live) return;
     try {
       r.live.sendClientContent(turn);
-      // "Thinking" until the greeting is heard: a hold started before it would be ended by it.
-      awaitAnswer(r);
+      // "Thinking" until the greeting is heard: a hold started before it would be ended by it. What the phone said
+      // itself gets no answer.
+      if (turn.turnComplete) awaitAnswer(r);
     } catch {
       // A closing socket: nothing to greet.
     }
@@ -795,6 +884,11 @@ export function useLiveVoice(opts: LiveVoiceOptions): {
   useEffect(() => {
     voice.update(opts);
   });
+
+  // The greeting clip is a static file: ready before the tap, and no voice start is spent on a page view.
+  useEffect(() => {
+    if (opts.greetingClip) void loadClip(opts.greetingClip);
+  }, [opts.greetingClip]);
 
   // [Try again] unmounts the panel, which stops voice too.
   useEffect(() => () => voice.stop(), [voice]);

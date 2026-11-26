@@ -33,6 +33,7 @@ import { idleWarning, staffBannerVisible } from "@/lib/kiosk/timers";
 import { followLine } from "@/lib/phone/follow";
 import { bridgeNotice, phoneScreen, type BridgeNotice, type PhoneLocal, type PhoneScreenId } from "@/lib/phone/screen";
 import { greetingKey } from "@/lib/voice/greeting";
+import { greetingClipUrl } from "@/lib/voice/greetingClip";
 import { LARGE_TEXT_SCALE } from "@/lib/phone/settings";
 import type { KioskData, Locale, LocalizedName } from "@/types/menu";
 import type { DineOption, Session } from "@/types/session";
@@ -148,10 +149,11 @@ export function AssistantPanel(props: Props) {
   const limited = props.chatLimit !== undefined && chat.sent >= props.chatLimit;
   // The AI's first line (owner 10-17): spoken when voice opens, or the first bubble when typing, while nothing has
   // been said yet and before the review. Phone only: /demo's laptop column keeps its own examples first.
-  const greeting =
+  const greetingIs =
     mode === "phone" && chat.messages.length === 0 && (session?.status === "connected" || session?.status === "ordering")
-      ? lt(greetingKey(session.status, kiosk.dineOptions !== undefined), language, kiosk.domain)
+      ? greetingKey(session.status, kiosk.dineOptions !== undefined)
       : null;
+  const greeting = greetingIs && lt(greetingIs, language, kiosk.domain);
 
   // The text field sits behind [Type] in the dock and, once open, stays open for this order until the user closes it
   // (UX C3). /demo opens it at once: a judge on a laptop types more often than they talk.
@@ -211,6 +213,7 @@ export function AssistantPanel(props: Props) {
     onAction: props.onActions ? (action) => props.onActions?.([action]) : undefined,
     // By voice the greeting also says how to answer: the mic is held to talk (I-431).
     greeting: greeting && `${greeting} ${lt("greetingHold", language)}`,
+    greetingClip: greetingIs && greetingClipUrl(greetingIs, language),
   });
   const voiceOpen = voiceConnected(voice.state);
 

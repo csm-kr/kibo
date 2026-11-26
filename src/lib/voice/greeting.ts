@@ -23,9 +23,10 @@ export const HELD_RESULT = {
   message: "That was the phone's greeting, not the user's words; nothing was done. Wait for the user.",
 };
 
+/** `turnComplete`: Live answers the turn (it speaks the greeting). False: context only, Live says nothing. */
 export interface GreetingTurn {
-  turns: { role: "user"; parts: { text: string }[] }[];
-  turnComplete: true;
+  turns: { role: "user" | "model"; parts: { text: string }[] }[];
+  turnComplete: boolean;
 }
 
 /**
@@ -33,16 +34,36 @@ export interface GreetingTurn {
  * Live instructions say to speak word for word. Once per voice start, so a reconnect never greets again. Never an
  * utterance: the phone does not count its own turns, and text gets no input transcription back (src/lib/voice/turns.ts).
  * Tool calls in its own response are held, so the greeting can change nothing.
+ *
+ * The phone may say the greeting itself, at once, from a prepared clip while Live still connects (11-26,
+ * src/lib/voice/greetingClip.ts). Live is then told what was said as a model turn that ends no turn: it knows the
+ * question it "asked" and says nothing, so the sentence is never heard twice.
  */
 export function greeter() {
   let sent = false;
   let open = false;
+  /** What the phone's clip said, until Live was told. */
+  let clip: string | null = null;
   return {
+    /** The phone's clip may play: nothing was decided yet in this voice start, and Live would be asked to greet. */
+    canPlay(greeting: string | null, status: SessionStatus | null): greeting is string {
+      return !sent && Boolean(greeting) && status !== null && BEFORE_REVIEW.has(status);
+    },
+    /** The phone played the greeting itself: Live will not be asked to say it. */
+    played(greeting: string): void {
+      sent = true;
+      clip = greeting;
+    },
     /**
      * The turn to send when a connection opens, or null: greeted already in this voice start, no greeting (the
      * conversation has begun, or not the phone), or the review or payment is under way.
      */
     onConnected(greeting: string | null, status: SessionStatus | null): GreetingTurn | null {
+      if (clip !== null) {
+        const said = clip;
+        clip = null;
+        return { turns: [{ role: "model", parts: [{ text: said }] }], turnComplete: false };
+      }
       if (sent || !greeting || !status || !BEFORE_REVIEW.has(status)) return null;
       sent = true;
       open = true;

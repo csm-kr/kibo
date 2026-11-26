@@ -1,0 +1,78 @@
+{
+  "voice": "Gemini Live's default voice (no voice named in the config)",
+  "model": "gemini-3.8-live",
+  "clips": {
+    "greeting-en": {
+      "text": "Hi! What would you like? Just say it. Hold the mic button while you talk.",
+      "seconds": 4.79
+    },
+    "greeting-es": {
+      "text": "¡Hola! ¿Qué desea? Solo dígalo. Mantenga pulsado el botón del micrófono mientras habla.",
+      "seconds": 6.48
+    },
+    "greeting-fr": {
+      "text": "Bonjour ! Que désirez-vous ? Dites-le simplement. Maintenez le bouton du micro pendant que vous parlez.",
+      "seconds": 6.89
+    },
+    "greeting-id": {
+      "text": "Halo! Mau pesan apa? Cukup ucapkan saja. Tahan tombol mikrofon saat berbicara.",
+      "seconds": 6.42
+    },
+    "greeting-ja": {
+      "text": "こんにちは！何にしますか？話すだけで大丈夫です。 マイクのボタンを押しながら話してください。",
+      "seconds": 6.95
+    },
+    "greeting-ko": {
+      "text": "안녕하세요! 무엇을 드릴까요? 말씀만 하세요. 마이크 버튼을 누른 채로 말씀해 주세요.",
+      "seconds": 6.83
+    },
+    "greeting-th": {
+      "text": "สวัสดี ต้องการอะไร พูดบอกได้เลย กดปุ่มไมค์ค้างไว้ขณะพูด",
+      "seconds": 5.26
+    },
+    "greeting-vi": {
+      "text": "Xin chào! Bạn muốn gì? Cứ nói là được. Hãy giữ nút micro trong khi nói.",
+      "seconds": 5.58
+    },
+    "greeting-zh": {
+      "text": "您好！您想要什么？直接说就可以。 请按住麦克风按钮说话。",
+      "seconds": 6.21
+    },
+    "greetingDine-en": {
+      "text": "Hi! Eat here or take out? Hold the mic button while you talk.",
+      "seconds": 3.83
+    },
+    "greetingDine-es": {
+      "text": "¡Hola! ¿Para comer aquí o para llevar? Mantenga pulsado el botón del micrófono mientras habla.",
+      "seconds": 6.66
+    },
+    "greetingDine-fr": {
+      "text": "Bonjour ! Sur place ou à emporter ? Maintenez le bouton du micro pendant que vous parlez.",
+      "seconds": 5.66
+    },
+    "greetingDine-id": {
+      "text": "Halo! Makan di sini atau dibawa pulang? Tahan tombol mikrofon saat berbicara.",
+      "seconds": 5.5
+    },
+    "greetingDine-ja": {
+      "text": "こんにちは！店内でお召し上がりですか、お持ち帰りですか？ マイクのボタンを押しながら話してください。",
+      "seconds": 6.91
+    },
+    "greetingDine-ko": {
+      "text": "안녕하세요! 드시고 가세요, 포장하세요? 마이크 버튼을 누른 채로 말씀해 주세요.",
+      "seconds": 5.72
+    },
+    "greetingDine-th": {
+      "text": "สวัสดี ทานที่นี่หรือรับกลับบ้าน กดปุ่มไมค์ค้างไว้ขณะพูด",
+      "seconds": 4.96
+    },
+    "greetingDine-vi": {
+      "text": "Xin chào! Bạn ăn tại đây hay mang đi? Hãy giữ nút micro trong khi nói.",
+      "seconds": 5.84
+    },
+    "greetingDine-zh": {
+      "text": "您好！在这里吃还是带走？ 请按住麦克风按钮说话。",
+      "seconds": 5.51
+    }
+  }
+}

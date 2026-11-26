@@ -195,10 +195,18 @@ test("P-lang: the language picker, then the phone with the AI in Japanese (14-fi
 });
 
 /**
+ * The phone's prepared greeting cannot be had (src/lib/voice/greetingClip.ts): voice starts as it did before 11-26,
+ * with Live asked to say the greeting. The fake Lives below start this way unless told otherwise, so their tests
+ * keep covering that path; "the first hello" covers the clip.
+ */
+const noGreetingClip = (page: Page) => page.route("**/audio/greeting/**", (route) => route.fulfill({ status: 404 }));
+
+/**
  * Stands in for Gemini Live with no network: the token route answers, and the socket answers the setup message
  * with setupComplete, which is all "Listening…" needs. Returns a function that releases the held token reply.
  */
 async function fakeLive(page: Page) {
+  await noGreetingClip(page);
   let release = () => {};
   const held = new Promise<void>((r) => (release = r));
   await page.route("**/api/live-token", async (route) => {
@@ -538,24 +546,31 @@ test("P3: the connection drops while the mic is held: the hold ends with a hint,
 });
 
 /**
- * A fake Live that keeps what the phone sent, in order: "greeting", "audio" (a run of microphone frames) and "end"
- * (the end of a hold's audio). The token waits for `open()`, so the phone stays on "Connecting…" until then.
+ * A fake Live that keeps what the phone sent, in order: "greeting" (Live is asked to greet), "said" (Live is told
+ * what the phone's own greeting said), "audio" (a run of microphone frames) and "end" (the end of a hold's audio).
+ * The token waits for `open()`, so the phone stays on "Connecting…" until then. `clip`: the phone's prepared
+ * greeting is there.
  */
-async function recordingLive(page: Page) {
+async function recordingLive(page: Page, opts: { clip?: boolean } = {}) {
+  if (!opts.clip) await noGreetingClip(page);
   let socket: { send(m: string): void; close(): void } | null = null;
   let open = () => {};
   const held = new Promise<void>((r) => (open = r));
   const sent: string[] = [];
   let frames = 0;
+  let tokens = 0;
+  let closed = 0;
   const note = (what: string) => {
     if (sent.at(-1) !== what) sent.push(what);
   };
   await page.route("**/api/live-token", async (route) => {
+    tokens++;
     await held;
     await route.fulfill({ json: { ok: true, token: "fake", model: "gemini-3.8-live", expiresAt: Date.now() + 180_000, voiceSeconds: 600 } });
   });
   await page.routeWebSocket(/generativelanguage\.googleapis\.com/, (ws) => {
     let setup = false;
+    ws.onClose(() => void closed++);
     ws.onMessage((m) => {
       const text = String(m);
       if (!setup) {
@@ -568,6 +583,7 @@ async function recordingLive(page: Page) {
         frames++;
         note("audio");
       } else if (text.includes("Greeting from the phone")) note("greeting");
+      else if (text.includes('"role":"model"')) note("said");
     });
   });
   const voice = Buffer.alloc(3 * 24000 * 2).toString("base64");
@@ -575,10 +591,91 @@ async function recordingLive(page: Page) {
     open: () => open(),
     sent: () => sent,
     frames: () => frames,
+    /** Requests for a voice start, and connections the phone closed. */
+    tokens: () => tokens,
+    closed: () => closed,
     say: () => socket!.send(JSON.stringify({ serverContent: { modelTurn: { parts: [{ inlineData: { mimeType: "audio/pcm;rate=24000", data: voice } }] } } })),
     interrupted: () => socket!.send(JSON.stringify({ serverContent: { interrupted: true } })),
   };
 }
+
+// 11-26: tap on the mic to the first hello took a median 3.8 s on production (mentoring, 11-20). The phone now says
+// the greeting itself from a prepared clip while Live connects, and the connection starts with the tap.
+test.describe("the first hello", () => {
+  // Its own address for the per-IP session limit (R-005).
+  test.use({ extraHTTPHeaders: { "X-Forwarded-For": "192.0.2.143" } });
+
+  test("P2: the phone says the greeting at once, before the connection; Live is told and not asked; a page view asks for no voice start", async ({ page, request }, info) => {
+    const live = await recordingLive(page, { clip: true });
+    const clip = page.waitForResponse((r) => r.url().endsWith("/audio/greeting/greetingDine-en.mp3") && r.ok());
+    await openPhone(page, request);
+    // The page is open: the clip is ready, and nothing that counts as a voice start was asked for (I-442, I-148).
+    await clip;
+    await page.waitForTimeout(1000);
+    expect(live.tokens()).toBe(0);
+
+    await page.getByRole("button", { name: "Turn on the microphone" }).click();
+    const mic = micButton(page);
+    // No connection yet (the token is held), and the greeting is already heard.
+    await expect(mic).toHaveAttribute("data-voice-state", "speaking");
+    await expect(mic).toHaveAccessibleName(/Speaking….*Hold to talk/);
+    expect(live.tokens()).toBe(1);
+    expect(live.sent()).toEqual([]);
+    await check(page, info, "P2-mic-greeting", [VIEWPORTS[0]]);
+
+    live.open();
+    // Live learns what was said, as its own turn; it is never asked to greet, so the line is not heard twice.
+    await expect.poll(() => live.sent()).toEqual(["said"]);
+    // When the clip has ended the mic waits for a hold; nothing waits for an answer from Live ("Thinking…").
+    await expect(mic).toHaveAttribute("data-voice-state", "ready", { timeout: 10_000 });
+    expect(live.sent()).toEqual(["said"]);
+    // The line is in the conversation once, as Live's own greeting would be.
+    await page.getByRole("button", { name: "Eat here" }).click();
+    await expect(page.getByText("Hi! Eat here or take out? Hold the mic button while you talk.")).toHaveCount(1);
+  });
+
+  test("P2: a hold cuts the phone's greeting off: the sentence waits and goes up after what the phone said", async ({ page, request }) => {
+    const live = await recordingLive(page, { clip: true });
+    await openPhone(page, request);
+    await page.getByRole("button", { name: "Turn on the microphone" }).click();
+    const mic = micButton(page);
+    await expect(mic).toHaveAttribute("data-voice-state", "speaking");
+    await holdMic(page);
+    // The person comes first: the greeting stops, the mic listens.
+    await expect(mic).toHaveAttribute("data-voice-state", "listening");
+    await page.waitForTimeout(1000);
+    await page.mouse.up();
+    await expect(mic).toHaveAttribute("data-voice-state", "connecting");
+    expect(live.sent()).toEqual([]);
+
+    live.open();
+    await expect.poll(() => live.sent()).toEqual(["said", "audio", "end"]);
+    await expect(mic).toHaveAttribute("data-voice-state", "thinking");
+    await expect(mic).toHaveAttribute("data-voice-state", "ready", { timeout: 8000 });
+  });
+
+  test("P1: the microphone is refused while the connection opens: voice ends, and the connection it began is closed", async ({ page, request }) => {
+    const live = await recordingLive(page, { clip: true });
+    live.open();
+    // The browser asks, and the person says no after a while.
+    await page.addInitScript(() => {
+      navigator.mediaDevices.getUserMedia = async () => {
+        await new Promise((r) => setTimeout(r, 1500));
+        throw new DOMException("denied", "NotAllowedError");
+      };
+      Object.defineProperty(navigator, "permissions", { value: { query: async () => ({ state: "prompt" }) } });
+    });
+    await openPhone(page, request);
+    await page.getByRole("button", { name: "Turn on the microphone" }).click();
+    await expect(page.getByText("The microphone isn't available. Please type instead.")).toBeVisible();
+    // One voice start was asked for by the tap; its connection does not stay open, and nothing was said to Live or
+    // by the phone (the greeting waits for the microphone when the browser has to ask).
+    expect(live.tokens()).toBe(1);
+    await expect.poll(() => live.closed()).toBe(1);
+    expect(live.sent()).toEqual([]);
+    await expect(page.getByText("Hi! Eat here or take out? Hold the mic button while you talk.")).toHaveCount(0);
+  });
+});
 
 // I-439 (owner 11-22: "the first press does not take my voice"): a hold begun while voice still connected was lost.
 test.describe("the first press", () => {
