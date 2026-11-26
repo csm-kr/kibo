@@ -42,7 +42,7 @@ Never "first" or "only". Each line says what KIBO does differently.
 |---|---|---|
 | Sunja, 72, Korean (primary) | Uses chat and camera apps; has given up at kiosks under queue pressure | Large text, one task per screen, plain words, undo, a staff button that is always visible |
 | Mei, 34, tourist from Singapore | Cannot read Korean; fluent with phones | Speak and hear her own language; translated item names; prices in KRW |
-| Jiho, 29, Korean visiting Japan | Cannot read the Japanese ticket machine or its station list | Say the station and the passengers in Korean; the machine picks the fare; prices in the kiosk's own currency (yen) |
+| Jiho, 29, Korean visiting Japan | Cannot read the Japanese ticket machine or its wall of place names and fares | Say the place, the passengers, round trip and a day pass in one Korean sentence; the machine picks the tickets and the fares; prices in the kiosk's own currency (yen) |
 | Minsu, 45, low vision | Max font size, sometimes a screen reader | Voice replies, high contrast, screen-reader labels, respects system font size |
 | Users who cannot speak easily | Hearing or speech impairment, or a noisy store | Everything also works with text input and large choice buttons |
 
@@ -99,7 +99,7 @@ Proof: (1) the complex hero order, (2) a field count of screens/taps/time for th
 |---|---|---|
 | MALO BURGER (fictional, ~35 items) | Direct adapter | Full flow, touch vs voice comparison |
 | SKYLINE AIRPORT RAIL (fictional ticket machine, 11 tickets and passes) | Direct adapter | The same phone works at a different kind of place: tickets, passenger fares, no dine question (Mei's journey) |
-| KOHAKU METRO (fictional metro ticket machine: 16 stations on 2 lines and a one-day pass; Japanese screen, yen) | Direct adapter | The hard machine abroad: many stations, a fare that depends on the station, a screen in a language the visitor cannot read. One sentence in Korean or English picks the ticket (owner 11-26) |
+| KOHAKU METRO (fictional operator's ticket machine in Ueno: 45 destinations under real place names in and around Tokyo, on 5 invented lines, and a one-day pass; four ticket kinds per destination (adult or child, one way or round trip); illustrative fares of 180 to 600 yen, not any operator's fares; Japanese screen, yen) | Direct adapter | The hard machine abroad: a wall of kanji and fares, several decisions per ticket, a screen in a language the visitor cannot read. One sentence in Korean or English ("Two adults and one child to Asakusa, round trip, and one day pass.") fills three lines; the touch route for the same order on the Japanese screen is counted in `e2e/demo-metro.spec.ts` (owner 11-26, 11-27) |
 | Doughhouse pizza (fictional, built by us) | KIBO Learn, voice order | No integration code needed |
 | Gureum Darak Coffee (fictional, built blind by a separate agent) | KIBO Learn, evidence only | Learns a kiosk whose structure we did not know |
 
