@@ -437,7 +437,28 @@ test.describe(() => {
         utteranceSeq: ++seq,
       });
       await expect(page.getByRole("region", { name: "Your tickets" }).locator("li")).toHaveCount(seq);
+      // The pill says the noun once ("3 tickets · ¥900", not "Your tickets 3 tickets · ¥900").
+      // It comes and goes with the card's total, so its text is read at once when it is there.
+      const pill = await page.locator("[data-cart-summary]").evaluateAll((els) => els[0]?.textContent ?? null);
+      if (pill !== null) expect(pill.replace(/\s+/g, " ").trim()).toMatch(/^\d+ tickets? · ¥[\d,]+$/);
+      // With the AI's two rows up, the six fare tabs still show whole: the rail neither scrolls nor fades, so the
+      // first tab is not cut when the kiosk moves to the day pass.
+      await expect(page.locator('[data-menu-more="rail"]')).toHaveCount(0);
+      const tabs = kioskRoot(page).getByRole("navigation").getByRole("button");
+      // 0.98: the canvas is drawn scaled here, and a tab's edge can land on a fraction of a pixel.
+      await expect(tabs.first()).toBeInViewport({ ratio: 0.98 });
+      await expect(tabs.last()).toBeInViewport({ ratio: 0.98 });
     });
+
+    // The summary pill at the smallest size, with the card's total scrolled out of view: the noun once.
+    await check(page, info, "D2-metro-summary", async () => {
+      await page.getByRole("region", { name: "Your tickets" }).evaluate((el) => {
+        let box = el.parentElement;
+        while (box && box.scrollHeight <= box.clientHeight + 1) box = box.parentElement;
+        if (box) box.scrollTop = 0;
+      });
+      await expect(page.locator("[data-cart-summary]")).toHaveText("4 tickets · ¥1,700");
+    }, [{ width: 1280, height: 720 }]);
 
     await command(request, s.deviceToken, { sessionId: s.sessionId, type: "requestCheckout", args: {}, source: "voice", utteranceSeq: ++seq });
     await expect(page.getByRole("heading", { name: "Please check your tickets" })).toBeVisible();

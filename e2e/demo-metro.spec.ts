@@ -5,7 +5,7 @@ import type { CartLine } from "@/types/session";
 import { buttonWithText, command, kioskRoot, readClaim } from "./helpers";
 
 // The metro ticket machine (data/kiosks/jp_metro.json, docs/UX.md Flow C, USER_JOURNEY J2): 45 real place names in
-// and around Tokyo on five invented lines of a fictional operator, a screen that starts in Japanese, illustrative
+// and around Tokyo in five fare bands (no lines) on a fictional operator's machine, a screen that starts in Japanese, illustrative
 // fares in yen. One sentence in the visitor's own language needs several decisions at once (adults and a child, round
 // trip, a day pass), and the Japanese screen shows exactly those lines and the right total. No model calls in the
 // first tests: the AI's tool calls go through the API with the demo's device token. The @live tests need
@@ -57,7 +57,7 @@ async function startMetroDemo(page: Page, query = ""): Promise<DemoSession> {
   return json;
 }
 
-/** The Japanese kiosk half after the hero sentence: three lines, four tickets, 1,700 yen. */
+/** The Japanese kiosk half after the hero sentence: three lines, all in view at once, four tickets, 1,700 yen. */
 async function expectHeroOnKiosk(page: Page) {
   const root = kioskRoot(page);
   await expect(root).toHaveAttribute("data-screen", "menu");
@@ -67,7 +67,11 @@ async function expectHeroOnKiosk(page: Page) {
   await expect(cart).toContainText("1,700円");
   const chips = cart.locator("li");
   await expect(chips).toHaveCount(3);
-  await expect(chips).toHaveText([/浅草 大人往復 ×2\s*720円/, /浅草 こども往復 ×1\s*180円/, /1日乗車券 ×1\s*800円/]);
+  await expect(chips).toHaveText([/浅草 ×2\s*大人往復/, /浅草 ×1\s*こども往復/, /1日乗車券 ×1\s*800円/]);
+  // Each chip whole: the row does not scroll, so neither fade is drawn. 0.98: /demo draws the canvas scaled, and a
+  // chip's edge can land on a fraction of a pixel.
+  for (const chip of await chips.all()) await expect(chip).toBeInViewport({ ratio: 0.98 });
+  await expect(cart.locator("[data-cart-more], [data-cart-before]")).toHaveCount(0);
 }
 
 /** The hero order as the AI sends it: one addToCart per ticket kind, in one turn. */
@@ -90,10 +94,10 @@ test.describe("on /demo", () => {
     const s = await startMetroDemo(page);
     await expect(page.getByRole("button", { name: HERO.en })).toBeVisible();
     await expect(page.getByText("Eat here or take out?")).toHaveCount(0);
-    // The machine starts in Japanese, on its first line: a fare table of kanji signs.
+    // The machine starts in Japanese, on its cheapest fare band: a fare table of kanji signs.
     const root = kioskRoot(page);
     await expect(root).toHaveAttribute("lang", "ja");
-    await expect(root.getByRole("button", { name: "はな線", exact: true })).toHaveAttribute("aria-current", "true");
+    await expect(root.getByRole("button", { name: "180〜200円", exact: true })).toHaveAttribute("aria-current", "true");
     await expect(buttonWithText(root, "浅草")).toContainText("あさくさ");
     await expect(buttonWithText(root, "浅草")).toContainText("180円");
 
@@ -180,14 +184,14 @@ test.describe("on /demo", () => {
     expect(three.total).toBe(2060);
     const root = kioskRoot(page);
     const chips = root.getByRole("region", { name: "選択した乗車券" }).locator("li");
-    await expect(chips).toHaveText([/浅草 大人往復 ×3\s*1,080円/, /浅草 こども往復 ×1\s*180円/, /1日乗車券 ×1\s*800円/]);
+    await expect(chips).toHaveText([/浅草 ×3\s*大人往復/, /浅草 ×1\s*こども往復/, /1日乗車券 ×1\s*800円/]);
     await expect(root.getByText("5枚選択")).toBeVisible();
     await expect(cart).toContainText("2,060엔");
     // "No child after all": that line goes; the other two stay as they are.
     const noChild = (await command(request, s.deviceToken, { sessionId: s.sessionId, type: "removeFromCart", args: { lineId: child }, source: "voice", utteranceSeq: 3 })) as { total: number; cart: CartLine[] };
     expect(noChild.cart.map((l) => l.lineId)).toEqual([adults, pass]);
     expect(noChild.total).toBe(1880);
-    await expect(chips).toHaveText([/浅草 大人往復 ×3\s*1,080円/, /1日乗車券 ×1\s*800円/]);
+    await expect(chips).toHaveText([/浅草 ×3\s*大人往復/, /1日乗車券 ×1\s*800円/]);
     await expect(cart.locator("li")).toHaveCount(2);
 
     await command(request, s.deviceToken, { sessionId: s.sessionId, type: "requestCheckout", args: {}, source: "voice", utteranceSeq: 4 });
@@ -258,7 +262,7 @@ test.describe("the kiosk by touch", () => {
     expect(Number(await page.locator("[data-demo-counter]").getAttribute("data-taps"))).toBe(14);
   });
 
-  test("starts in 日本語 and offers English and 한국어; five lines of signs in fare order, four ticket kinds and the total in yen", async ({ page }) => {
+  test("starts in 日本語 and offers English and 한국어; five fare bands of signs in fare order, four ticket kinds and the total in yen", async ({ page }) => {
     await page.goto("/kiosk?k=jp_metro");
     const root = kioskRoot(page);
     await readClaim(page);
@@ -270,20 +274,21 @@ test.describe("the kiosk by touch", () => {
     await expect(root.getByText("800円")).toBeVisible();
     await expectNoWon(root, "K1");
 
-    // K3: five lines and the day pass; each sign shows the kanji, its reading and the adult one-way fare, cheapest first.
+    // K3: five fare bands and the day pass; each sign shows the kanji, its reading and the adult one-way fare, cheapest
+    // first across the bands, so the whole machine reads as one fare table.
     await page.getByRole("button", { name: /画面をタッチして購入/ }).click();
     await expect(root).toHaveAttribute("data-screen", "menu");
-    await expect(root.getByRole("navigation", { name: "乗車券の種類" }).getByRole("button")).toHaveText(["はな線", "ほし線", "もり線", "ゆうひ線", "なみ線", "1日券"]);
-    let signs = 0;
-    for (const line of ["はな線", "ほし線", "もり線", "ゆうひ線", "なみ線"]) {
-      await root.getByRole("navigation", { name: "乗車券の種類" }).getByRole("button", { name: line, exact: true }).click();
+    await expect(root.getByRole("navigation", { name: "乗車券の種類" }).getByRole("button")).toHaveText(["180〜200円", "220〜260円", "280〜300円", "340〜400円", "480〜600円", "1日券"]);
+    const all: number[] = [];
+    for (const [band, lo, hi] of [["180〜200円", 180, 200], ["220〜260円", 220, 260], ["280〜300円", 280, 300], ["340〜400円", 340, 400], ["480〜600円", 480, 600]] as const) {
+      await root.getByRole("navigation", { name: "乗車券の種類" }).getByRole("button", { name: band, exact: true }).click();
       const fares = (await root.locator("[data-item-id]").allInnerTexts()).map((t) => Number(t.match(/([\d,]+)円/)?.[1].replace(",", "")));
-      expect(fares.length, line).toBeGreaterThanOrEqual(8);
-      expect(fares, line).toEqual([...fares].sort((a, b) => a - b));
-      signs += fares.length;
+      expect(fares.length, band).toBeGreaterThanOrEqual(7);
+      for (const f of fares) expect(f >= lo && f <= hi, `${band} ${f}`).toBe(true);
+      all.push(...fares);
     }
-    expect(signs).toBe(45);
-    await root.getByRole("button", { name: "もり線", exact: true }).click();
+    expect(all.length).toBe(45);
+    expect(all).toEqual([...all].sort((a, b) => a - b));
     await expect(buttonWithText(root, "八王子")).toContainText("はちおうじ");
     await expect(buttonWithText(root, "八王子")).toContainText("600円");
 
@@ -329,7 +334,7 @@ test.describe("the kiosk by touch", () => {
     await expect(root).toHaveAttribute("lang", "en");
     await expect(root.getByText("¥800")).toBeVisible();
     await page.getByRole("button", { name: /Buy by touch/ }).click();
-    await root.getByRole("button", { name: "Mori Line", exact: true }).click();
+    await root.getByRole("button", { name: "¥280–300", exact: true }).click();
     await expect(buttonWithText(root, "Shinjuku")).toContainText("新宿");
     await expect(buttonWithText(root, "Shinjuku")).toContainText("¥280");
     await expect(buttonWithText(root, "Shinjuku").locator("[lang=ja]")).toHaveText("新宿");
@@ -342,7 +347,7 @@ test.describe("the kiosk by touch", () => {
     await expect(root).toHaveAttribute("lang", "ko");
     await expect(root.getByText("800엔")).toBeVisible();
     await page.getByRole("button", { name: /화면을 눌러서 구매/ }).click();
-    await root.getByRole("button", { name: "모리선", exact: true }).click();
+    await root.getByRole("button", { name: "280–300엔", exact: true }).click();
     await expect(buttonWithText(root, "신주쿠")).toContainText("新宿");
     await expect(buttonWithText(root, "신주쿠")).toContainText("280엔");
     await expectNoWon(root, "Korean K3");
@@ -353,7 +358,8 @@ test.describe("the kiosk by touch", () => {
 // sentence (no real person's voice). These runs are a check of this kiosk, not a latency measurement: nothing is
 // written to evidence/. Only metro-en.wav is committed (scripts/make-voice-fixtures.ts says why); the other takes are
 // read from METRO_FIXTURE_DIR when it is set, and their tests are skipped without them. Every run appends its cart,
-// commands and what the phone showed to METRO_LIVE_LOG when that is set, pass or fail (I-449).
+// commands, what KIBO said after the order (`kibo`: the spoken total is read from there, since the transcript may
+// write the number in words) and what the phone showed to METRO_LIVE_LOG when that is set, pass or fail (I-449).
 const SIMPLE_CART = ["shinjuku adult_oneway x2"];
 const SPOKEN = [
   { fixture: "metro-en", ip: "192.0.2.213", says: HERO.en, want: HERO_CART },
@@ -379,6 +385,7 @@ for (const { fixture, ip, says, want } of SPOKEN) {
     // Commands the page sent, as "type:result code", in order (explains a failure).
     const commands: string[] = [];
     let bubbles: string[] = [];
+    let kibo: string[] = [];
     let choices: string[] = [];
     try {
       const context = await browser.newContext({
@@ -401,20 +408,27 @@ for (const { fixture, ip, says, want } of SPOKEN) {
       const mic = page.locator("button[data-voice-state]");
       await mic.click();
       await expect(mic).toHaveAttribute("data-voice-state", /listening|thinking|speaking/, { timeout: 20_000 });
-      // The page sends the sentence once (e2eMarks). The result is what the cart holds once the AI has answered and
-      // has sent nothing more for 5 s: a compound order arrives as several commands.
-      const deadline = Date.now() + 75_000;
+      // The page sends the sentence once (e2eMarks). The result is what the cart holds once the AI has sent nothing
+      // more for 5 s (a compound order arrives as several commands) and its spoken reply is on the phone. That
+      // bubble is written when the turn ends, so a long read-back comes well after the last command; the opening
+      // greeting made its own bubble before, so only a bubble newer than the first command counts (round 2 logged
+      // the cart 5 s after the last command, before the reply was written, and the logs had no KIBO line).
+      const deadline = Date.now() + 90_000;
+      const model = page.locator('[data-bubble="model"]');
       let seen = -1;
       let quietSince = Date.now();
+      let modelBefore = -1;
       while (Date.now() < deadline) {
         if (commands.length !== seen) {
           seen = commands.length;
           quietSince = Date.now();
+          if (modelBefore < 0 && seen > 0) modelBefore = await model.count();
         }
-        const spoke = await page.evaluate(() => window.__kiboVoiceTimings?.firstAudio != null);
-        if (seen > 0 && spoke && Date.now() - quietSince > 5_000) break;
+        if (seen > 0 && Date.now() - quietSince > 5_000 && ((await model.count()) > modelBefore || Date.now() - quietSince > 40_000)) break;
         await page.waitForTimeout(250);
       }
+      // What KIBO said after the order, as the phone shows it (Live's own transcript of its speech).
+      kibo = modelBefore >= 0 ? (await model.allInnerTexts()).slice(modelBefore) : [];
       bubbles = await page.locator("[data-bubble]").allInnerTexts();
       choices = await page.locator("[data-choices] button").allInnerTexts();
       await mic.click();
@@ -425,7 +439,7 @@ for (const { fixture, ip, says, want } of SPOKEN) {
     } finally {
       if (process.env.METRO_LIVE_LOG) {
         const total = cart.reduce((n, l) => n + l.unitPrice * l.qty, 0);
-        appendFileSync(process.env.METRO_LIVE_LOG, `${JSON.stringify({ at: new Date().toISOString(), fixture, says, want, cart: cartText(cart), total, commands, choices, bubbles })}\n`);
+        appendFileSync(process.env.METRO_LIVE_LOG, `${JSON.stringify({ at: new Date().toISOString(), fixture, says, want, cart: cartText(cart), total, commands, choices, kibo, bubbles })}\n`);
       }
       await browser.close();
     }

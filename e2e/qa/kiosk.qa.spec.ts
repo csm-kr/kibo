@@ -381,15 +381,16 @@ test.describe("other kiosk data", () => {
     // chosen by touch below; the AI adds the rest.
     const ADULTS = { itemId: "asakusa", variant: "single", qty: 2, selections: { ticket: ["adult_round"] } };
     const DAY_PASS = { itemId: "day_pass", variant: "single", qty: 1, selections: { passenger: ["adult"] } };
+    // Its tabs are fare bands (no lines, owner 11-27): the yen range in each language.
     const LINES_JA = [
-      { id: "hana", tab: "はな線", sign: "浅草" },
-      { id: "hoshi", tab: "ほし線", sign: "池袋" },
-      { id: "mori", tab: "もり線", sign: "新宿" },
-      { id: "yuhi", tab: "ゆうひ線", sign: "渋谷" },
-      { id: "nami", tab: "なみ線", sign: "東京" },
+      { id: "fare-180", tab: "180〜200円", sign: "浅草" },
+      { id: "fare-220", tab: "220〜260円", sign: "池袋" },
+      { id: "fare-280", tab: "280〜300円", sign: "新宿" },
+      { id: "fare-340", tab: "340〜400円", sign: "三軒茶屋" },
+      { id: "fare-480", tab: "480〜600円", sign: "八王子" },
     ];
 
-    test("K1 to K8 in Japanese, its default: five lines of destinations, the pass, larger text, the AI highlight and staff", async ({ page, request }, info) => {
+    test("K1 to K8 in Japanese, its default: five fare bands of destinations, the pass, larger text, the AI highlight and staff", async ({ page, request }, info) => {
       await page.clock.install();
       await page.goto("/kiosk?k=jp_metro");
       const root = kioskRoot(page);
@@ -405,7 +406,7 @@ test.describe("other kiosk data", () => {
 
       await page.getByRole("button", { name: /画面をタッチして購入/ }).click();
       await expect(root).toHaveAttribute("data-screen", "menu");
-      // Each line is a fare table: kanji signs in fare order. The longest lines scroll; their last row is checked too.
+      // Each fare band is a fare table: kanji signs in fare order. The longer bands scroll; their last row is checked too.
       for (const line of LINES_JA) {
         await page.getByRole("button", { name: line.tab, exact: true }).click();
         await expect(buttonWithText(page, line.sign)).toBeVisible();
@@ -418,7 +419,7 @@ test.describe("other kiosk data", () => {
       await expect(buttonWithText(page, "1日乗車券")).toBeVisible();
       await check(page, info, "K3-metro-pass");
 
-      await page.getByRole("button", { name: "はな線", exact: true }).click();
+      await page.getByRole("button", { name: "180〜200円", exact: true }).click();
       await buttonWithText(page, "浅草").click();
       const sheet = page.getByRole("dialog", { name: "浅草" });
       for (const kind of ["大人片道", "大人往復", "こども片道", "こども往復"]) await expect(buttonWithText(sheet, kind)).toBeVisible();
@@ -432,12 +433,16 @@ test.describe("other kiosk data", () => {
       await command(request, deviceToken, { sessionId, type: "addToCart", args: ADULTS, source: "voice", utteranceSeq: 1 });
       await expect(page.locator("[data-kiosk-subtitle]")).toContainText("AI chose: Asakusa · Adult round trip");
       await expect(root.getByText("AIが選びました: 浅草")).toBeVisible();
+      // The AI's two rows take height from the rail: all six tabs still show whole, so the rail has no fade.
+      await expect(page.locator('[data-menu-more="rail"]')).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "1日券", exact: true })).toBeInViewport({ ratio: 1 });
       await check(page, info, "K3-metro-ai-highlight");
       await command(request, deviceToken, { sessionId, type: "addToCart", args: DAY_PASS, source: "voice", utteranceSeq: 1 });
       await expect(page.getByText("4枚選択")).toBeVisible();
-      // The chip that just changed is scrolled into view whole: the row's end is reached, more chips lie before it.
-      await expect(page.locator("[data-cart-before]")).toBeVisible();
-      await expect(page.locator("[data-cart-more]")).toHaveCount(0);
+      // The compound order's three chips fit the row whole (a destination's chip shows its kind where the price
+      // is on others), so nothing scrolls and neither fade is drawn.
+      await expect(page.locator("[data-cart-before], [data-cart-more]")).toHaveCount(0);
+      for (const chip of await root.getByRole("region", { name: "選択した乗車券" }).locator("li").all()) await expect(chip).toBeInViewport({ ratio: 1 });
       await check(page, info, "K3-metro-three-chips");
       await command(request, deviceToken, { sessionId, type: "callStaff", args: { reasonCode: "user_request" }, source: "button" });
       await expect(page.getByText("係員を呼びました。少々お待ちください。")).toBeVisible();
@@ -473,9 +478,9 @@ test.describe("other kiosk data", () => {
       await page.getByRole("button", { name: "大きな文字・低い画面" }).click();
       await page.getByRole("button", { name: /画面をタッチして購入/ }).click();
       await expect(root).toHaveAttribute("data-screen", "menu");
-      await page.getByRole("button", { name: "ゆうひ線", exact: true }).click();
+      await page.getByRole("button", { name: "340〜400円", exact: true }).click();
       await expect(buttonWithText(page, "三軒茶屋")).toBeVisible();
-      await check(page, info, "K3-metro-yuhi-large");
+      await check(page, info, "K3-metro-fare-340-large");
       await buttonWithText(page, "三軒茶屋").click();
       await expect(buttonWithText(page.getByRole("dialog", { name: "三軒茶屋" }), "こども往復")).toBeVisible();
       await check(page, info, "K4-metro-ticket-large");
@@ -484,8 +489,8 @@ test.describe("other kiosk data", () => {
     // Every language its screen offers (R-033): the same machine in English (¥) and in Korean (엔). The sign keeps
     // its kanji; the reading under it follows the language.
     for (const lang of [
-      { id: "en", pick: "English", touch: /Buy by touch/, lines: ["Hana Line", "Hoshi Line", "Mori Line", "Yuhi Line", "Nami Line"], place: "Asakusa", child: "Child round trip", add: "Select", buy: "Buy", offer: "¥800", total: "¥360" },
-      { id: "ko", pick: "한국어", touch: /화면을 눌러서 구매/, lines: ["하나선", "호시선", "모리선", "유히선", "나미선"], place: "아사쿠사", child: "어린이 왕복", add: "선택", buy: "구매하기", offer: "800엔", total: "360엔" },
+      { id: "en", pick: "English", touch: /Buy by touch/, lines: ["¥180–200", "¥220–260", "¥280–300", "¥340–400", "¥480–600"], place: "Asakusa", child: "Child round trip", add: "Select", buy: "Buy", offer: "¥800", total: "¥360" },
+      { id: "ko", pick: "한국어", touch: /화면을 눌러서 구매/, lines: ["180–200엔", "220–260엔", "280–300엔", "340–400엔", "480–600엔"], place: "아사쿠사", child: "어린이 왕복", add: "선택", buy: "구매하기", offer: "800엔", total: "360엔" },
     ]) {
       test(`K1, K3, K4 and K6 in ${lang.pick}`, async ({ page }, info) => {
         await page.goto("/kiosk?k=jp_metro");
