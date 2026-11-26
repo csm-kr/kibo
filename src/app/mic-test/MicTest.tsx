@@ -16,10 +16,12 @@ import {
   type SpeakerResult,
 } from "@/lib/voice/micTest";
 import { base64ToFloat32, int16ToBase64 } from "@/lib/voice/pcm";
+import { LevelGapRecorder } from "./LevelGapRecorder";
 
 // /mic-test: the microphone and speaker through the same pieces the phone's voice uses (useLiveVoice): the
 // getUserMedia constraints, public/audio/pcm-recorder-worklet.js, and 24 kHz buffers decoded like the AI voice.
-// Nothing is sent anywhere: no session, no token, no Gemini. The level is computed and dropped frame by frame.
+// Nothing is sent anywhere: no session, no token, no Gemini. The level is computed and dropped frame by frame; only
+// the level-gap recording (LevelGapRecorder) keeps frames, in memory, until the person saves the file on the phone.
 // sessionStorage keeps one flag ("the mic was granted in this tab") so a reload can tell whether it was remembered.
 
 const OUTPUT_RATE = 24000;
@@ -205,7 +207,7 @@ export function MicTest() {
     <div className="mx-auto flex w-full max-w-md flex-col gap-4 p-4 text-xl">
       <header className="flex flex-col gap-2">
         <h1 className="text-[28px] font-bold leading-tight">Microphone and speaker test</h1>
-        <p className="text-base text-[#4B463F]">For the KIBO team, before recording. No order starts and nothing is sent or saved.</p>
+        <p className="text-base text-[#4B463F]">For the KIBO team, before recording. No order starts and nothing is sent. A recording is saved only on this phone, when you save it.</p>
       </header>
 
       <section className={CARD} aria-labelledby="browser-h">
@@ -289,6 +291,8 @@ export function MicTest() {
           </p>
         )}
       </section>
+
+      <LevelGapRecorder onStart={stopMic} />
 
       <section className={`${CARD} flex flex-col gap-2`} aria-labelledby="reload-h">
         <h2 id="reload-h" className="text-xl font-bold">
