@@ -55,29 +55,38 @@ describe("phoneLink", () => {
 describe("orderLine", () => {
   it("counts quantities, not lines, and shows the total in won", () => {
     const s = session("ordering", { cart: [LINE, { ...LINE, lineId: "b2", qty: 1 }], total: 20700 });
-    expect(orderLine(s, "food")).toBe("Ordering · 3 items · ₩20,700");
-    expect(orderLine(session("ordering", { cart: [{ ...LINE, qty: 1 }], total: 6900 }), "food")).toBe("Ordering · 1 item · ₩6,900");
+    expect(orderLine(s, "food", "KRW")).toBe("Ordering · 3 items · ₩20,700");
+    expect(orderLine(session("ordering", { cart: [{ ...LINE, qty: 1 }], total: 6900 }), "food", "KRW")).toBe("Ordering · 1 item · ₩6,900");
   });
 
   it("names each step of the order", () => {
-    expect(orderLine(session("connected"), "food")).toBe("Nothing ordered yet");
-    expect(orderLine(session("confirming", { cart: [LINE], total: 13800 }), "food")).toBe("Checking the order · 2 items · ₩13,800");
-    expect(orderLine(session("paying", { cart: [LINE], total: 13800 }), "food")).toBe("Paying at the kiosk · ₩13,800");
-    expect(orderLine(session("paid", { orderNumber: 123 }), "food")).toBe("Paid · order number 123");
-    expect(orderLine(session("expired"), "food")).toBe("This order has ended");
+    expect(orderLine(session("connected"), "food", "KRW")).toBe("Nothing ordered yet");
+    expect(orderLine(session("confirming", { cart: [LINE], total: 13800 }), "food", "KRW")).toBe("Checking the order · 2 items · ₩13,800");
+    expect(orderLine(session("paying", { cart: [LINE], total: 13800 }), "food", "KRW")).toBe("Paying at the kiosk · ₩13,800");
+    expect(orderLine(session("paid", { orderNumber: 123 }), "food", "KRW")).toBe("Paid · order number 123");
+    expect(orderLine(session("expired"), "food", "KRW")).toBe("This order has ended");
   });
 
   it("a ticket machine says tickets, never order (R-007)", () => {
     const lines = [
-      orderLine(session("connected"), "ticket"),
-      orderLine(session("ordering", { cart: [LINE], total: 21000 }), "ticket"),
-      orderLine(session("confirming", { cart: [LINE], total: 21000 }), "ticket"),
-      orderLine(session("paid", { orderNumber: 45 }), "ticket"),
-      orderLine(session("expired"), "ticket"),
+      orderLine(session("connected"), "ticket", "KRW"),
+      orderLine(session("ordering", { cart: [LINE], total: 21000 }), "ticket", "KRW"),
+      orderLine(session("confirming", { cart: [LINE], total: 21000 }), "ticket", "KRW"),
+      orderLine(session("paid", { orderNumber: 45 }), "ticket", "KRW"),
+      orderLine(session("expired"), "ticket", "KRW"),
     ];
     expect(lines[1]).toBe("Buying · 2 tickets · ₩21,000");
     expect(lines[3]).toBe("Paid · reference number 45");
     for (const l of lines) expect(l.toLowerCase()).not.toContain("order");
+  });
+});
+
+describe("orderLine in yen", () => {
+  it("shows the total in the kiosk's currency, never won, on a yen ticket machine", () => {
+    const s = session("ordering", { cart: [LINE], total: 520 });
+    expect(orderLine(s, "ticket", "JPY")).toBe("Buying · 2 tickets · ¥520");
+    expect(orderLine(session("confirming", { cart: [LINE], total: 520 }), "ticket", "JPY")).toBe("Checking the tickets · 2 tickets · ¥520");
+    expect(orderLine(session("paying", { cart: [LINE], total: 520 }), "ticket", "JPY")).toBe("Paying at the kiosk · ¥520");
   });
 });
 
@@ -139,6 +148,20 @@ describe("kioskStep", () => {
     expect(ticket?.toLowerCase()).not.toContain("order");
     // Before the payment the number cannot be on screen, so the flag changes nothing there.
     expect(kioskStep(malo, session("paying"), true)).toBe(kioskStep(malo, session("paying")));
+  });
+
+  it("names the labels in the kiosk's own default screen language: a Japanese machine's カード, not 카드 (R-007)", () => {
+    const japanese = { ...rail, locale: "ja" as const };
+    expect(kioskStep(japanese, session("paying"))).toBe(
+      "Kiosk: payment. Tap カード (Card), then カードを入れる (Insert card). Demo only, no money is charged.",
+    );
+    expect(kioskStep(japanese, session("paying", { confirmedBy: "phone" }))).toBe(
+      "Kiosk: payment. Insert your card, カードを入れる (Insert card). Demo only, no money is charged.",
+    );
+    expect(demoKioskStep(japanese, session("paying", { cart: [LINE] }), false)).toBe("Payment: tap カード (Card), then カードを入れる (Insert card).");
+    expect(demoKioskStep(japanese, session("paying", { cart: [LINE], confirmedBy: "phone" }), false)).toBe(
+      "Payment: insert your card, カードを入れる (Insert card).",
+    );
   });
 
   it("a learned kiosk has no KIBO payment step: the user pays on the kiosk itself", () => {

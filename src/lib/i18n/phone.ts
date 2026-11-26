@@ -1,4 +1,4 @@
-import type { KioskDomain, Locale, LocalizedName } from "@/types/menu";
+import type { Currency, KioskDomain, KioskLocale, Locale, LocalizedName } from "@/types/menu";
 import { kt } from "./kiosk";
 
 // Every phone string (docs/UX.md "Copy"): plain, polite, one idea per sentence; buttons are verbs.
@@ -275,9 +275,10 @@ export function playStep(waiting: boolean, step: number, total: number, locale: 
     : `Step ${step} of ${total}: ${waiting ? "watch the kiosk…" : "sending it to the AI…"}`;
 }
 
-/** "13,800원" or "13,800 won": KRW in both, words the reader knows. */
-export function phonePrice(n: number, locale: Locale): string {
+/** "13,800원" or "13,800 won" (a yen kiosk: "520엔" or "520 yen"): the kiosk's currency in words the reader knows. */
+export function phonePrice(n: number, locale: Locale, currency: Currency): string {
   const digits = n.toLocaleString("en-US");
+  if (currency === "JPY") return locale === "ko" ? `${digits}엔` : `${digits} yen`;
   return locale === "ko" ? `${digits}원` : `${digits} won`;
 }
 
@@ -292,10 +293,10 @@ export function qtyText(qty: number, locale: Locale): string {
 }
 
 /** For screen readers when the cart changes: "Your order: 2 items, 13,800 won". */
-export function cartAnnouncement(count: number, total: number, locale: Locale): string {
+export function cartAnnouncement(count: number, total: number, locale: Locale, currency: Currency): string {
   return locale === "ko"
-    ? `내 주문: ${count}개, 합계 ${phonePrice(total, locale)}`
-    : `Your order: ${count} ${count === 1 ? "item" : "items"}, total ${phonePrice(total, locale)}`;
+    ? `내 주문: ${count}개, 합계 ${phonePrice(total, locale, currency)}`
+    : `Your order: ${count} ${count === 1 ? "item" : "items"}, total ${phonePrice(total, locale, currency)}`;
 }
 
 /** "45초 남았어요" */
@@ -309,19 +310,26 @@ export function voiceSecondsLeft(seconds: number, locale: Locale): string {
 }
 
 /**
- * P5: the kiosk first asks for the payment method in Korean, so name its own button, with its meaning in English
- * (J2 Pay, I-118). The label is the kiosk's K7 button (src/lib/i18n/kiosk.ts `payCard`).
+ * P5: the kiosk first asks for the payment method in its own language (`kioskLocale`, the kiosk's default screen
+ * language: Korean, or Japanese on the metro ticket machine), so name its own button, with its meaning in the phone's
+ * language where that differs (J2 Pay, I-118). The label is the kiosk's K7 button (src/lib/i18n/kiosk.ts `payCard`).
  */
-export function payMethodHint(locale: Locale, picked = false): { pre: string; label: string; gloss: string; post: string } {
-  const label = kt("payCard", "ko");
+export function payMethodHint(
+  locale: Locale,
+  kioskLocale: KioskLocale,
+  picked = false,
+): { pre: string; label: string; gloss: string; post: string } {
+  const label = kt("payCard", kioskLocale);
+  const meaning = kt("payCard", locale);
+  const gloss = meaning === label ? "" : ` (${meaning})`;
   // `picked`: KIBO already chose 카드 on the kiosk after the phone's yes (src/lib/kiosk/payment.ts), so only the card is left.
   if (picked)
     return locale === "ko"
-      ? { pre: "키오스크에서 '", label, gloss: "", post: "'를 골라 두었어요. 카드를 넣어 주세요." }
-      : { pre: "KIBO picked ", label, gloss: ` (${kt("payCard", "en")})`, post: " on the kiosk. Insert your card there." };
+      ? { pre: "키오스크에서 '", label, gloss, post: "'를 골라 두었어요. 카드를 넣어 주세요." }
+      : { pre: "KIBO picked ", label, gloss, post: " on the kiosk. Insert your card there." };
   return locale === "ko"
-    ? { pre: "키오스크에서 '", label, gloss: "", post: "'를 누르고 카드를 넣어 주세요." }
-    : { pre: "On the kiosk, tap ", label, gloss: ` (${kt("payCard", "en")})`, post: ", then insert your card." };
+    ? { pre: "키오스크에서 '", label, gloss, post: "'를 누르고 카드를 넣어 주세요." }
+    : { pre: "On the kiosk, tap ", label, gloss, post: ", then insert your card." };
 }
 
 /** P4 on a learned kiosk: the kiosk's own checkout label, quoted as the kiosk shows it, with its meaning in English. */

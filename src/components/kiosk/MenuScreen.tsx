@@ -5,7 +5,7 @@ import type { CommandReply } from "@/lib/client/api";
 import { findItem, isAvailableNow, localName } from "@/lib/adapters/catalog";
 import type { CommandType } from "@/lib/commands/schemas";
 import { aiSubtitle, kt, type KioskTextKey } from "@/lib/i18n/kiosk";
-import { formatWon, lineLabel, tilePrice } from "@/lib/kiosk/menu";
+import { formatPrice, lineLabel, tilePrice } from "@/lib/kiosk/menu";
 import type { KioskData, KioskLocale, MenuItem } from "@/types/menu";
 import type { CartLine, ChangeKind, LineInput, Session } from "@/types/session";
 import { CartBar } from "./CartBar";
@@ -337,7 +337,7 @@ function ProductTile(props: { kiosk: KioskData; item: MenuItem; available: boole
   const { locale, domain } = props.kiosk;
   const blocked = item.soldOut ? kt("soldOut", locale, domain) : !props.available ? kt("notNow", locale) : null;
   const name = localName(item.name, locale);
-  const price = formatWon(tilePrice(item), locale);
+  const price = formatPrice(tilePrice(item), locale, props.kiosk.currency);
   return (
     <button
       type="button"

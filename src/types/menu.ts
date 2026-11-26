@@ -7,6 +7,8 @@ export type KioskLocale = Locale | "ja";
 /** `ja` only in kiosk data whose screen offers Japanese; a screen without it falls back to `en`. */
 export type LocalizedName = { ko: string; en: string; ja?: string };
 export type Variant = "single" | "set" | "largeSet";
+/** The money a kiosk charges in. Every screen and every sentence writes prices in the kiosk's own currency. */
+export type Currency = "KRW" | "JPY";
 
 /** What a kiosk sells: food has dine options and kcal; tickets have neither. */
 export type KioskDomain = "food" | "ticket";
@@ -155,7 +157,7 @@ export interface KioskData {
   locale: KioskLocale;
   /** The languages the kiosk's own screen offers; includes `locale`. */
   locales: KioskLocale[];
-  currency: "KRW";
+  currency: Currency;
   /** What the kiosk takes at payment, for the AI's answer to "can I pay in cash?". Absent on a learned kiosk, which the
    *  user pays on its own page. */
   payment?: { methods: PaymentMethod[] };

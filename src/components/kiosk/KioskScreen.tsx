@@ -9,7 +9,7 @@ import type { ErrorDetail } from "@/lib/commands/errors";
 import type { CommandType } from "@/lib/commands/schemas";
 import { errorCopy, type ScreenErrorCode } from "@/lib/i18n/errors";
 import { kt, languageName } from "@/lib/i18n/kiosk";
-import { formatWon, tilePrice } from "@/lib/kiosk/menu";
+import { formatPrice, tilePrice } from "@/lib/kiosk/menu";
 import { kioskScreen, screenLocale, startOverStep } from "@/lib/kiosk/screen";
 import { kiboWorking } from "@/lib/kiosk/timers";
 import type { KioskData, KioskLocale } from "@/types/menu";
@@ -338,7 +338,7 @@ function Attract(props: {
               {kt(promo.badge === "best" ? "badgeBest" : "badgeNew", locale)}
             </span>
             <span className="k-text-40 font-bold">{localName(promo.name, locale)}</span>
-            <span className="k-text-40 font-display font-bold text-(--k-primary)">{formatWon(tilePrice(promo), locale)}</span>
+            <span className="k-text-40 font-display font-bold text-(--k-primary)">{formatPrice(tilePrice(promo), locale, kiosk.currency)}</span>
           </p>
         )}
       </div>

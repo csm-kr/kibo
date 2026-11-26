@@ -1,6 +1,6 @@
 import type { ChoiceRef } from "@/lib/commands/errors";
 import { LANGUAGES, lt, type SpeechLanguage } from "@/lib/i18n/languages";
-import { formatWon, lineLabel } from "@/lib/kiosk/menu";
+import { formatPrice, lineLabel } from "@/lib/kiosk/menu";
 import type { KioskData, KioskLocale, Locale } from "@/types/menu";
 import type { CartLine } from "@/types/session";
 import type { toolResult } from "./mapping";
@@ -137,7 +137,7 @@ function sentencesFor(kiosk: KioskData, locale: Locale, calls: DoneCall[], stric
     total = response.total;
   }
 
-  const won = formatWon(total, locale);
+  const won = formatPrice(total, locale, kiosk.currency);
   const payNow = lt("payNow", buttons, kiosk.domain);
   const list = (items: string[]) => (ko ? items.join(", ") : items.join(" and "));
   const sentences = parts.map(({ kind, items }) => {

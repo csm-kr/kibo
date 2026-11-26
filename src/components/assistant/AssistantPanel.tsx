@@ -27,7 +27,7 @@ import { learnedUndoLine } from "@/lib/commands/undo";
 import { cartAnnouncement, itemCount, learnedPayHint, phoneSecondsLeft, pt, voiceSecondsLeft } from "@/lib/i18n/phone";
 import { followSpeaker } from "@/lib/i18n/heard";
 import { lt, uiLocale, type SpeechLanguage } from "@/lib/i18n/languages";
-import { formatWon } from "@/lib/kiosk/menu";
+import { formatPrice } from "@/lib/kiosk/menu";
 import { kioskPickedCard } from "@/lib/kiosk/payment";
 import { idleWarning, staffBannerVisible } from "@/lib/kiosk/timers";
 import { followLine } from "@/lib/phone/follow";
@@ -621,7 +621,7 @@ export function AssistantPanel(props: Props) {
                   <span className={props.largeText ? "sr-only" : "@max-[19rem]:sr-only"}>
                     {pt("cartTitle", locale, kiosk.domain)}{" "}
                   </span>
-                  {itemCount(itemsInCart, locale)} · {formatWon(session.total, locale)}
+                  {itemCount(itemsInCart, locale)} · {formatPrice(session.total, locale, kiosk.currency)}
                 </span>
                 <ChevronRight {...ICON} />
               </button>
@@ -652,6 +652,7 @@ export function AssistantPanel(props: Props) {
           </Scroll>
           <ConfirmBar
             total={session.total}
+            currency={kiosk.currency}
             locale={locale}
             onPay={() => void confirmByTap(session.cartVersion)}
             // Taken as soon as the card shows, even while the AI is still finishing its reply: the server checks the
@@ -700,7 +701,7 @@ export function AssistantPanel(props: Props) {
         <Scroll>
           {/* In /demo the kiosk is on the left, so the picture points there (I-069). */}
           {/* Only words here: no phone control may pay. /demo's card stand-in is on the kiosk half (15-judge-fixes:2). */}
-          <PayCard total={session.total} locale={locale} mirrored={mode === "demo"} picked={kioskPickedCard(kiosk, session)} />
+          <PayCard total={session.total} currency={kiosk.currency} locale={locale} kioskLocale={kiosk.locale} mirrored={mode === "demo"} picked={kioskPickedCard(kiosk, session)} />
           <LastMessage messages={fresh} locale={locale} />
         </Scroll>
       );
@@ -781,7 +782,7 @@ export function AssistantPanel(props: Props) {
       {body}
       {/* Cart changes for screen readers (docs/UI_GUIDE.md "Accessibility"); silent while the AI voice speaks. */}
       <p aria-live={voiceOutput && voice.state === "speaking" ? "off" : "polite"} className="sr-only">
-        {session && itemsInCart > 0 ? cartAnnouncement(itemsInCart, session.total, locale) : ""}
+        {session && itemsInCart > 0 ? cartAnnouncement(itemsInCart, session.total, locale, kiosk.currency) : ""}
       </p>
       {!ended && idle.show && session && deviceToken && (
         <ModalLayer className="absolute inset-0 z-20 flex items-end bg-ink/60 p-4">

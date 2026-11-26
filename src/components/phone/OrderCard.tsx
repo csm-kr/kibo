@@ -5,8 +5,8 @@ import Image from "next/image";
 import { useId, type ReactNode } from "react";
 import { findItem } from "@/lib/adapters/catalog";
 import { itemCount, pt, qtyText } from "@/lib/i18n/phone";
-import { formatWon, lineLabel } from "@/lib/kiosk/menu";
-import type { KioskData, Locale } from "@/types/menu";
+import { formatPrice, lineLabel } from "@/lib/kiosk/menu";
+import type { Currency, KioskData, Locale } from "@/types/menu";
 import type { CartLine } from "@/types/session";
 import { useAiText } from "./language";
 import { CARD, ICON, QUIET } from "./ui";
@@ -42,7 +42,7 @@ export function OrderLines({ kiosk, cart, locale }: { kiosk: KioskData; cart: Ca
               {detail && <p className="text-base text-muted">{detail}</p>}
             </div>
             <div className="ml-auto flex flex-none flex-col items-end gap-1">
-              <p className="text-xl font-semibold tabular-nums">{formatWon(line.unitPrice * line.qty, locale)}</p>
+              <p className="text-xl font-semibold tabular-nums">{formatPrice(line.unitPrice * line.qty, locale, kiosk.currency)}</p>
               <p className="rounded-full bg-cream px-2 text-base text-muted tabular-nums">{qtyText(line.qty, locale)}</p>
             </div>
           </li>
@@ -52,11 +52,11 @@ export function OrderLines({ kiosk, cart, locale }: { kiosk: KioskData; cart: Ca
   );
 }
 
-export function OrderTotal({ total, locale }: { total: number; locale: Locale }) {
+export function OrderTotal({ total, locale, currency }: { total: number; locale: Locale; currency: Currency }) {
   return (
     <div className="flex flex-wrap items-baseline justify-between gap-2">
       <span className="text-xl font-semibold">{pt("total", locale)}</span>
-      <span className="font-display text-[2rem] leading-tight font-bold tabular-nums">{formatWon(total, locale)}</span>
+      <span className="font-display text-[2rem] leading-tight font-bold tabular-nums">{formatPrice(total, locale, currency)}</span>
     </div>
   );
 }
@@ -98,7 +98,7 @@ export function OrderCard(props: {
         <OrderLines kiosk={kiosk} cart={cart} locale={locale} />
       )}
       <div className="border-t border-line pt-3">
-        <OrderTotal total={props.total} locale={locale} />
+        <OrderTotal total={props.total} locale={locale} currency={kiosk.currency} />
       </div>
     </section>
   );

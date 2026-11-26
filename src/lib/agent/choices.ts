@@ -1,7 +1,7 @@
 import { findItem } from "@/lib/adapters/catalog";
 import type { ChoiceRef, TemplateId } from "@/lib/commands/errors";
 import { aiOnly, SPEECH_LANGUAGES, type SpeechLanguage } from "@/lib/i18n/languages";
-import { formatWon, tilePrice } from "@/lib/kiosk/menu";
+import { formatPrice, tilePrice } from "@/lib/kiosk/menu";
 import type { KioskData, Locale, Variant } from "@/types/menu";
 
 // Labels and questions for choice buttons (pendingChoice). They come from menu data and fixed words,
@@ -144,13 +144,13 @@ export const fixedChoice = (choice: ChoiceRef) => choice.kind === "variant" || c
 export function choicePrice(k: KioskData, choice: ChoiceRef, locale: Locale): string | null {
   if (choice.kind === "item") {
     const item = findItem(k, choice.id);
-    return item ? formatWon(tilePrice(item), locale) : null;
+    return item ? formatPrice(tilePrice(item), locale, k.currency) : null;
   }
   if (choice.kind !== "option") return null;
   for (const item of k.items) {
     for (const group of item.optionGroups) {
       const option = group.options.find((o) => o.optionId === choice.id);
-      if (option) return option.priceDelta > 0 ? `+${formatWon(option.priceDelta, locale)}` : null;
+      if (option) return option.priceDelta > 0 ? `+${formatPrice(option.priceDelta, locale, k.currency)}` : null;
     }
   }
   return null;

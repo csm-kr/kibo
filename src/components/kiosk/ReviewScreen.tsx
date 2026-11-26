@@ -5,7 +5,7 @@ import type { CommandReply } from "@/lib/client/api";
 import { findItem, localName } from "@/lib/adapters/catalog";
 import type { CommandType } from "@/lib/commands/schemas";
 import { kt } from "@/lib/i18n/kiosk";
-import { formatWon, lineLabel } from "@/lib/kiosk/menu";
+import { formatPrice, lineLabel } from "@/lib/kiosk/menu";
 import type { KioskData } from "@/types/menu";
 import type { CartLine, Session } from "@/types/session";
 import { Header } from "./KioskScreen";
@@ -84,7 +84,7 @@ export function ReviewScreen(props: {
         )}
         <div className="flex items-baseline justify-between gap-6">
           <span className="k-text-48 font-bold">{kt("total", locale)}</span>
-          <span className="k-text-72 font-display font-bold text-(--k-primary)">{formatWon(session.total, locale)}</span>
+          <span className="k-text-72 font-display font-bold text-(--k-primary)">{formatPrice(session.total, locale, kiosk.currency)}</span>
         </div>
         <div className="flex gap-8">
           <button
@@ -174,7 +174,7 @@ function ReviewLine(props: { kiosk: KioskData; line: CartLine; disabled: boolean
               +
             </button>
           </div>
-          <span className="k-text-48 font-display font-bold">{formatWon(line.unitPrice * line.qty, locale)}</span>
+          <span className="k-text-48 font-display font-bold">{formatPrice(line.unitPrice * line.qty, locale, kiosk.currency)}</span>
         </div>
       </div>
     </li>

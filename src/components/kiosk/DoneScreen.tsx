@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useNow } from "@/hooks/useNow";
 import { backInSeconds, kt, receiptInSeconds } from "@/lib/i18n/kiosk";
-import { formatWon, lineLabel } from "@/lib/kiosk/menu";
+import { formatPrice, lineLabel } from "@/lib/kiosk/menu";
 import { doneCountdown } from "@/lib/kiosk/timers";
 import type { KioskData } from "@/types/menu";
 import type { Session } from "@/types/session";
@@ -114,7 +114,7 @@ export function DoneScreen(props: {
                       </span>
                       {label.detail && <span className="k-text-40 text-[#4B463F]">{label.detail}</span>}
                     </div>
-                    <span className="k-text-48 flex-none font-display font-bold">{formatWon(line.unitPrice * line.qty, locale)}</span>
+                    <span className="k-text-48 flex-none font-display font-bold">{formatPrice(line.unitPrice * line.qty, locale, kiosk.currency)}</span>
                   </li>
                 );
               })}
@@ -122,7 +122,7 @@ export function DoneScreen(props: {
             <span aria-hidden className="h-0 w-full flex-none border-t-4 border-dashed border-[#E2DACB]" />
             <div className="flex flex-none items-baseline justify-between gap-6">
               <span className="k-text-48 font-bold">{kt("total", locale)}</span>
-              <span className="k-text-72 font-display font-bold text-(--k-primary)">{formatWon(session.total, locale)}</span>
+              <span className="k-text-72 font-display font-bold text-(--k-primary)">{formatPrice(session.total, locale, kiosk.currency)}</span>
             </div>
           </section>
           {!keepNumber && (

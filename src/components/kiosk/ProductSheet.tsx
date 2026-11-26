@@ -4,8 +4,8 @@ import { useState } from "react";
 import { localName, vocabularyOf } from "@/lib/adapters/catalog";
 import { MAX_QTY } from "@/lib/commands/cart";
 import { kt, stepLabel, variantWord } from "@/lib/i18n/kiosk";
-import { draftSelections, formatWon, sheetPrice, sheetSteps, WON_JA, type SheetDraft } from "@/lib/kiosk/menu";
-import type { KioskData, KioskLocale, MenuItem, MenuOption, Variant } from "@/types/menu";
+import { draftSelections, formatPrice, sheetPrice, sheetSteps, WON_JA, type SheetDraft } from "@/lib/kiosk/menu";
+import type { Currency, KioskData, KioskLocale, MenuItem, MenuOption, Variant } from "@/types/menu";
 import type { LineInput } from "@/types/session";
 import { ITEM_SIZES, KioskImage } from "./KioskImage";
 import { ModalLayer } from "./ModalLayer";
@@ -112,7 +112,7 @@ export function ProductSheet(props: {
                     key={v.variant}
                     selected={draft.variant === v.variant}
                     name={capitalized(variantWord(v.variant, locale))}
-                    sub={formatWon(v.price, locale)}
+                    sub={formatPrice(v.price, locale, kiosk.currency)}
                     locale={locale}
                     onPick={() => pickVariant(v.variant)}
                   />
@@ -144,7 +144,7 @@ export function ProductSheet(props: {
                       soldOut={o.soldOut}
                       image={o.image}
                       name={localName(o.name, locale)}
-                      sub={fullPrices ? formatWon(basePrice + o.priceDelta, locale) : signedDelta(o.priceDelta, locale)}
+                      sub={fullPrices ? formatPrice(basePrice + o.priceDelta, locale, kiosk.currency) : signedDelta(o.priceDelta, locale, kiosk.currency)}
                       locale={locale}
                       onPick={() => toggleOption(o)}
                     />
@@ -193,7 +193,7 @@ export function ProductSheet(props: {
               {kt("back", locale)}
             </button>
           )}
-          <span className="k-text-56 flex-1 text-right font-display font-bold text-(--k-primary)">{formatWon(price, locale)}</span>
+          <span className="k-text-56 flex-1 text-right font-display font-bold text-(--k-primary)">{formatPrice(price, locale, kiosk.currency)}</span>
           <button
             type="button"
             disabled={!canGoOn}
@@ -209,9 +209,9 @@ export function ProductSheet(props: {
 }
 
 /** "+500원" for a surcharge, nothing when the price stays. */
-function signedDelta(delta: number, locale: KioskLocale): string | undefined {
+function signedDelta(delta: number, locale: KioskLocale, currency: Currency): string | undefined {
   if (delta === 0) return undefined;
-  return `${delta > 0 ? "+" : "−"}${formatWon(Math.abs(delta), locale)}`;
+  return `${delta > 0 ? "+" : "−"}${formatPrice(Math.abs(delta), locale, currency)}`;
 }
 
 /** "Set" on the K4 button; line titles keep the lowercase word ("Cheeseburger set", I-120). Korean is unchanged. */

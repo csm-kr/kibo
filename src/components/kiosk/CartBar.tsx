@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { localName, vocabularyOf } from "@/lib/adapters/catalog";
 import { kt } from "@/lib/i18n/kiosk";
-import { formatWon, lineLabel } from "@/lib/kiosk/menu";
+import { formatPrice, lineLabel } from "@/lib/kiosk/menu";
 import type { KioskData } from "@/types/menu";
 import type { CartLine } from "@/types/session";
 import { FOCUS } from "./styles";
@@ -44,7 +44,7 @@ export function CartBar(props: {
           {count}
           {kt("cartCount", locale, domain)}
         </span>
-        <span className="k-text-72 font-display font-bold text-(--k-primary)">{formatWon(props.total, locale)}</span>
+        <span className="k-text-72 font-display font-bold text-(--k-primary)">{formatPrice(props.total, locale, kiosk.currency)}</span>
       </div>
       {/* Focusable: with three or more lines the row scrolls, and a keyboard must reach it too (WCAG 2.1.1). */}
       <div className="relative">
@@ -68,7 +68,7 @@ export function CartBar(props: {
               {/* Name ×qty over the line price, like a real kiosk's cart: the options stay on K6 and in KIBO's
                   subtitle, so two hero lines fit the row whole (owner decision, GitHub #1 item 1, I-244). */}
               <span className="k-text-40 truncate text-[#4B463F]">
-                {pending ? kt("pending", locale, domain) : formatWon(line.unitPrice * line.qty, locale)}
+                {pending ? kt("pending", locale, domain) : formatPrice(line.unitPrice * line.qty, locale, kiosk.currency)}
               </span>
             </li>
           );

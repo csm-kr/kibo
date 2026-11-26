@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getKiosk } from "@/lib/adapters/catalog";
-import { itemCount, learnedPayHint, payMethodHint, pt } from "./phone";
+import { cartAnnouncement, itemCount, learnedPayHint, payMethodHint, phonePrice, pt } from "./phone";
 
 const checkout = getKiosk("doughhouse").learned!.checkout;
 
@@ -26,17 +26,32 @@ describe("ticket machine copy (I-116, R-007)", () => {
 
 describe("P5 payment hint (I-118)", () => {
   it("names the kiosk's own Korean card button, glossed in English", () => {
-    const en = payMethodHint("en");
+    const en = payMethodHint("en", "ko");
     expect(`${en.pre}${en.label}${en.gloss}${en.post}`).toBe("On the kiosk, tap 카드 (Card), then insert your card.");
-    const ko = payMethodHint("ko");
+    const ko = payMethodHint("ko", "ko");
     expect(`${ko.pre}${ko.label}${ko.gloss}${ko.post}`).toBe("키오스크에서 '카드'를 누르고 카드를 넣어 주세요.");
   });
 
   it("after KIBO picked 카드 on the kiosk (the phone's yes), says only to insert the card (owner 10-18)", () => {
-    const en = payMethodHint("en", true);
+    const en = payMethodHint("en", "ko", true);
     expect(`${en.pre}${en.label}${en.gloss}${en.post}`).toBe("KIBO picked 카드 (Card) on the kiosk. Insert your card there.");
-    const ko = payMethodHint("ko", true);
+    const ko = payMethodHint("ko", "ko", true);
     expect(`${ko.pre}${ko.label}${ko.gloss}${ko.post}`).toBe("키오스크에서 '카드'를 골라 두었어요. 카드를 넣어 주세요.");
+  });
+});
+
+describe("P5 payment hint on a kiosk whose screen is Japanese (R-007)", () => {
+  const text = (h: ReturnType<typeof payMethodHint>) => `${h.pre}${h.label}${h.gloss}${h.post}`;
+
+  it("names the button as that kiosk shows it, カード, with its meaning in the phone's language", () => {
+    expect(text(payMethodHint("en", "ja"))).toBe("On the kiosk, tap カード (Card), then insert your card.");
+    expect(text(payMethodHint("ko", "ja"))).toBe("키오스크에서 'カード (카드)'를 누르고 카드를 넣어 주세요.");
+    expect(text(payMethodHint("en", "ja", true))).toBe("KIBO picked カード (Card) on the kiosk. Insert your card there.");
+    expect(text(payMethodHint("ko", "ja", true))).toBe("키오스크에서 'カード (카드)'를 골라 두었어요. 카드를 넣어 주세요.");
+  });
+
+  it("an English kiosk's own label needs no gloss in English", () => {
+    expect(text(payMethodHint("en", "en"))).toBe("On the kiosk, tap Card, then insert your card.");
   });
 });
 
@@ -62,5 +77,20 @@ describe("cart item count (phone design)", () => {
     expect(itemCount(2, "en")).toBe("2 items");
     expect(itemCount(0, "en")).toBe("0 items");
     expect(itemCount(3, "ko")).toBe("3개");
+  });
+});
+
+describe("prices for screen readers follow the kiosk's currency", () => {
+  it("won as before", () => {
+    expect(phonePrice(13800, "ko", "KRW")).toBe("13,800원");
+    expect(phonePrice(13800, "en", "KRW")).toBe("13,800 won");
+    expect(cartAnnouncement(2, 13800, "en", "KRW")).toBe("Your order: 2 items, total 13,800 won");
+  });
+
+  it("yen on a yen kiosk, never won", () => {
+    expect(phonePrice(520, "ko", "JPY")).toBe("520엔");
+    expect(phonePrice(520, "en", "JPY")).toBe("520 yen");
+    expect(cartAnnouncement(2, 520, "ko", "JPY")).toBe("내 주문: 2개, 합계 520엔");
+    expect(cartAnnouncement(1, 260, "en", "JPY")).toBe("Your order: 1 item, total 260 yen");
   });
 });
