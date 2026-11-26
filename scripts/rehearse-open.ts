@@ -124,6 +124,8 @@ interface Run {
   /** Babble conditions: when the customer's first line began (ms from the page's start), and lines said over a phone
    *  that was not "ready" (the neighbour kept it busy). */
   customerFirstAt: number | null;
+  /** When the under-bar hint to hold ("Can't hear you well") appeared, ms from the tap, each time it appeared. */
+  hints: number[];
   spokeOver: number;
   usd: number;
   error?: string;
@@ -175,6 +177,7 @@ async function one(condition: string, run: number, ip: string): Promise<Run> {
     greetingAsked: false,
     clipPlayed: false,
     customerFirstAt: null,
+    hints: [],
     spokeOver: 0,
     usd: 0,
   };
@@ -236,11 +239,21 @@ async function one(condition: string, run: number, ip: string): Promise<Run> {
     }
     const created = (await (await ctx.request.post(`${BASE}/api/session`, { data: { kioskId: "malo" } })).json()) as { claimUrl: string };
     await phone.goto(created.claimUrl.replace(/^https?:\/\/[^/]+/, BASE));
-    const state = () => phone.evaluate(() => document.querySelector("[data-voice-state]")?.getAttribute("data-voice-state") ?? "none");
+    // The mic's state, and whether the under-bar hint shows (it is read in the same poll, so it costs no extra call).
+    const state = () =>
+      phone.evaluate(() => [
+        document.querySelector("[data-voice-state]")?.getAttribute("data-voice-state") ?? "none",
+        document.body.innerText.includes("Can't hear you well") ? "hint" : "",
+      ]);
     let last = "";
+    let hintShown = false;
     const watch = setInterval(() => {
       void state()
-        .then((s) => {
+        .then(([s, hint]) => {
+          if (Boolean(hint) !== hintShown) {
+            hintShown = Boolean(hint);
+            if (hintShown) out.hints.push(Date.now() - t0);
+          }
           if (s !== last) {
             last = s;
             out.states.push(`${s}@${Date.now() - t0}`);

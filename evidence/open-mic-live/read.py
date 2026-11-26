@@ -5,7 +5,8 @@
 Per run: paid, whether the cart is the hero order (two cheeseburger sets, one without pickles, zero cola and cider,
 nothing else), how often Live spoke before the customer's first line other than the greeting clip (it answered the
 neighbour), the items that reached the cart before and after that line, transcripts after it that carry neighbour
-words, and the greeting clip's end (the microphone is deaf while it plays). Times are ms from the tap.
+words, the greeting clip's end (the microphone is deaf while it plays), and when the hint to hold showed before the
+customer's first line (rows that record `hints`). Times are ms from the tap.
 """
 
 import json
@@ -60,5 +61,6 @@ for r in rows:
         f"clipEnd {clip_end} neighbourHeardFirst {first_neighbour} customerFirst {first if first < float('inf') else 'never'} "
         f"liveSpokeBefore {len(spoke_before)} itemsBefore {[i for a, i in added if a < first]} "
         f"itemsAfter {[i for a, i in added if a >= first]} neighbourWordsAfter {len(after)} "
+        f'hintsBeforeCustomer {[h for h in r.get("hints", []) if h < first]} '
         f'lastWordToPaying {r.get("lastWordToPayingMs")} {(r.get("error") or "")[:50]}'
     )
