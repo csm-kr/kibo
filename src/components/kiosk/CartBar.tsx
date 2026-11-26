@@ -34,6 +34,12 @@ export function CartBar(props: {
   const hasPending = lines.some((l) => l.pending);
   const row = useRef<HTMLUListElement>(null);
   const more = useMoreBeside(row, lines.length);
+  // A machine that sells by destination (the metro, 11-27): one spoken order is three chips, and in English or with
+  // larger text they are wider than the row, so scrolling to the newest one put the first under the left fade and
+  // scrolling back would have cut the newest. There the chips wrap to a second row; past two rows the list scrolls down
+  // (max-h-82: two rows of larger text). A little less padding and gap keeps three Korean chips on one row with
+  // larger text, where a second row would push the last fare tab under the AI's two rows.
+  const wrap = Boolean(kiosk.station);
   // The line that just changed (the ring) is shown whole: with three or more chips it can sit past the row's edge,
   // under the fade. By hand, as the menu grid does: scrollIntoView would also move the /demo page, and the canvas
   // may be drawn scaled.
@@ -43,10 +49,15 @@ export function CartBar(props: {
     if (!el || !chip) return;
     const box = el.getBoundingClientRect();
     const scale = box.width / el.offsetWidth || 1;
-    const left = (chip.getBoundingClientRect().left - box.left) / scale + el.scrollLeft;
+    const at = chip.getBoundingClientRect();
+    const left = (at.left - box.left) / scale + el.scrollLeft;
     const right = left + chip.offsetWidth;
     if (left - 8 < el.scrollLeft) el.scrollLeft = left - 8;
     else if (right + 8 > el.scrollLeft + el.clientWidth) el.scrollLeft = right + 8 - el.clientWidth;
+    const top = (at.top - box.top) / scale + el.scrollTop;
+    const bottom = top + chip.offsetHeight;
+    if (top - 8 < el.scrollTop) el.scrollTop = top - 8;
+    else if (bottom + 8 > el.scrollTop + el.clientHeight) el.scrollTop = bottom + 8 - el.clientHeight;
   }, [props.ringLineId, props.ringKey, lines.length]);
   return (
     // A white panel lifted over the menu, like a real kiosk's cart drawer (14-final:2).
@@ -63,7 +74,11 @@ export function CartBar(props: {
       </div>
       {/* Focusable: with three or more lines the row scrolls, and a keyboard must reach it too (WCAG 2.1.1). */}
       <div className="relative">
-      <ul ref={row} tabIndex={0} className={`-mx-2 flex h-38 gap-6 overflow-x-auto px-2 py-2 ${FOCUS}`}>
+      <ul
+        ref={row}
+        tabIndex={0}
+        className={`-mx-2 flex px-2 py-2 ${wrap ? "max-h-82 min-h-38 flex-wrap content-start gap-x-4 gap-y-4 overflow-y-auto" : "h-38 gap-6 overflow-x-auto"} ${FOCUS}`}
+      >
         {lines.length === 0 && (
           <li className="k-text-40 flex items-center text-[#4B463F]">{kt("cartEmpty", locale, domain)}</li>
         )}
@@ -80,7 +95,7 @@ export function CartBar(props: {
             <li
               key={ring ? `${line.lineId}:${props.ringKey}` : line.lineId}
               data-ring={ring || undefined}
-              className={`flex max-w-full flex-none flex-col justify-center rounded-[32px] border-4 px-8 ${
+              className={`flex max-w-full flex-none flex-col justify-center rounded-[32px] border-4 ${wrap ? "min-h-34 px-7" : "px-8"} ${
                 pending ? "border-dashed border-[#4B463F] bg-(--k-panel)" : "border-transparent bg-(--k-panel)"
               } ${ring ? "k-ring" : ""}`}
             >
@@ -104,14 +119,20 @@ export function CartBar(props: {
       {more.left && (
         <div aria-hidden data-cart-before className="pointer-events-none absolute inset-y-0 left-0 w-40 bg-linear-to-l from-white/0 to-white" />
       )}
+      {wrap && more.down && (
+        <div aria-hidden data-cart-more className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-linear-to-b from-white/0 to-white" />
+      )}
+      {wrap && more.up && (
+        <div aria-hidden data-cart-before className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-linear-to-t from-white/0 to-white" />
+      )}
       </div>
-      <div className="flex gap-8">
+      <div className="flex gap-8 [[data-large]_&]:gap-4">
         {props.startOver}
         <button
           type="button"
           onClick={props.onClear}
           disabled={lines.length === 0}
-          className={`k-text-40 min-h-32 rounded-full border-4 border-[#1E1B18] bg-white px-10 font-bold disabled:border-[#E2DACB] disabled:text-[#4B463F] ${FOCUS}`}
+          className={`k-text-40 min-h-32 rounded-full border-4 border-[#1E1B18] bg-white px-10 font-bold disabled:border-[#E2DACB] disabled:text-[#4B463F] [[data-large]_&]:px-5 ${FOCUS}`}
         >
           {kt("clearAll", locale)}
         </button>
@@ -119,7 +140,10 @@ export function CartBar(props: {
           type="button"
           onClick={props.onOrder}
           disabled={lines.length === 0 || hasPending}
-          className={`k-text-56 flex min-h-32 flex-1 items-center justify-center gap-4 rounded-full bg-(--k-accent) font-bold text-[#1E1B18] disabled:bg-[#E2DACB] disabled:text-[#4B463F] ${FOCUS}`}
+          // One line always: with larger text 購入する broke after its third letter (11-27), so the row gives up space
+          // there instead ([data-large]: the two buttons beside it their padding, the row and the label their gaps),
+          // and the label keeps its inset from the button's round ends.
+          className={`k-text-56 flex min-h-32 flex-1 items-center justify-center gap-4 [[data-large]_&]:gap-2 rounded-full bg-(--k-accent) font-bold whitespace-nowrap text-[#1E1B18] disabled:bg-[#E2DACB] disabled:text-[#4B463F] ${FOCUS}`}
         >
           {kt("order", locale, domain)}
           <svg width="56" height="56" viewBox="0 0 24 24" aria-hidden fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
@@ -131,15 +155,20 @@ export function CartBar(props: {
   );
 }
 
-/** Whether the chip row holds more than it shows, to its right and (once it has scrolled) to its left. */
-function useMoreBeside(row: RefObject<HTMLUListElement | null>, count: number): { left: boolean; right: boolean } {
-  const [more, setMore] = useState({ left: false, right: false });
+/** Whether the chip row holds more than it shows: to its right and (once scrolled) its left, or below and above where it wraps. */
+function useMoreBeside(row: RefObject<HTMLUListElement | null>, count: number): { left: boolean; right: boolean; up: boolean; down: boolean } {
+  const [more, setMore] = useState({ left: false, right: false, up: false, down: false });
   useEffect(() => {
     const el = row.current;
     if (!el) return;
     const check = () => {
-      const next = { left: el.scrollLeft > 1, right: el.scrollWidth - el.scrollLeft - el.clientWidth > 1 };
-      setMore((m) => (m.left === next.left && m.right === next.right ? m : next));
+      const next = {
+        left: el.scrollLeft > 1,
+        right: el.scrollWidth - el.scrollLeft - el.clientWidth > 1,
+        up: el.scrollTop > 1,
+        down: el.scrollHeight - el.scrollTop - el.clientHeight > 1,
+      };
+      setMore((m) => (m.left === next.left && m.right === next.right && m.up === next.up && m.down === next.down ? m : next));
     };
     check();
     el.addEventListener("scroll", check, { passive: true });

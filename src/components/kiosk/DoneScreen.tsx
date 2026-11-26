@@ -83,7 +83,8 @@ export function DoneScreen(props: {
         // the screen (WCAG 1.4.12); the receipt's list gives way first.
         <div className="flex min-h-0 flex-1 flex-col items-center gap-10 overflow-y-auto px-12 pt-16 pb-12">
           {/* The number on a ticket-like card, the one thing to remember. */}
-          <div className={`flex w-full flex-none flex-col items-center gap-8 rounded-[48px] bg-white px-12 py-16 text-center ${CARD_SHADOW}`}>
+          {/* Less air with larger text: three lines of the receipt under it were cut by 43px (the metro's compound order, 11-27). */}
+          <div className={`flex w-full flex-none flex-col items-center gap-8 rounded-[48px] bg-white px-12 py-16 text-center [[data-large]_&]:gap-6 [[data-large]_&]:py-10 ${CARD_SHADOW}`}>
             <h1 className="k-text-56 flex items-center gap-4 font-bold text-[#4B463F]">
               <DoneIcon />
               {kt("orderNumber", locale, domain)}

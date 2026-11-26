@@ -54,9 +54,16 @@ function withCart(
   s: Session,
   source: Source,
   ctx: CommandContext,
-  change: { cart: CartLine[]; undoStack: CartLine[][]; lineId: string | null; kind: ChangeKind; itemId: string | null },
+  change: { cart: CartLine[]; undoStack: CartLine[][]; lineId: string | null; kind: ChangeKind; itemId: string | null; turn?: number },
 ): Session {
   const item = change.itemId ? findItem(ctx.kiosk, change.itemId) : undefined;
+  // The metro (11-27): one spoken order adds tickets to a place and then the day pass, which left the machine on the
+  // pass's tab, one tile and an empty screen. A destination (an item with `kana`) the AI adds marks the screen with
+  // its turn; another item the AI adds in that turn leaves the screen where it is. lastChange is still that item's line.
+  const ai = source === "voice" || source === "text";
+  const turn = ai ? change.turn : undefined;
+  const stays = turn !== undefined && s.screen.turn === turn && item !== undefined && !item.kana;
+  const shown = item && { category: item.category, itemId: item.itemId, ...(item.kana && turn !== undefined ? { turn } : {}) };
   return {
     ...s,
     status: "ordering",
@@ -65,7 +72,7 @@ function withCart(
     cartVersion: s.cartVersion + 1,
     undoStack: change.undoStack,
     lastChange: { lineId: change.lineId, kind: change.kind, source, at: ctx.now },
-    screen: item ? { category: item.category, itemId: item.itemId } : s.screen,
+    screen: shown && !stays ? shown : s.screen,
   };
 }
 
@@ -151,7 +158,7 @@ function transition(s: Session, cmd: Command, ctx: CommandContext): { next: Sess
     case "addToCart": {
       requireStatus(s, CART_EDITABLE, "Please start an order first.");
       const { cart, lineId } = addLine(k, s.cart, cmd.args, ctx.now, ctx.newLineId);
-      let next = withCart(s, cmd.source, ctx, { cart, undoStack: pushUndo(s), lineId, kind: "add", itemId: cmd.args.itemId });
+      let next = withCart(s, cmd.source, ctx, { cart, undoStack: pushUndo(s), lineId, kind: "add", itemId: cmd.args.itemId, turn: cmd.utteranceSeq });
       const result: CommandResult = { lineId };
       if (!s.upsellOffered) {
         const offer = upsellOffer(k, cmd.args.itemId, ctx.now);

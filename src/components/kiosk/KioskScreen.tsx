@@ -151,6 +151,7 @@ export function KioskScreen(props: Props) {
     <div
       className="relative flex h-full flex-col"
       style={style}
+      data-large={large || undefined}
       lang={locale}
       data-screen={screen}
       data-demo={demo || undefined}

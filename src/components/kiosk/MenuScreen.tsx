@@ -102,8 +102,11 @@ export function MenuScreen(props: {
     setSeenKey(changeKey);
     if (lc && changeKey) {
       const ai = lc.source === "voice" || lc.source === "text";
-      const itemId = lc.kind === "undo" || lc.kind === "clear" ? null : (session.screen.itemId ?? null);
       const line = session.cart.find((l) => l.lineId === lc.lineId);
+      // The changed line's own item: on the metro the screen can stay on a destination while the same turn adds the
+      // pass (machine.ts withCart), and the ring must not fall on that destination's sign. A removed line has gone
+      // from the cart, so its item is the one the screen shows.
+      const itemId = lc.kind === "undo" || lc.kind === "clear" ? null : (line?.itemId ?? session.screen.itemId ?? null);
       const found = itemId ? findItem(kiosk, itemId) : undefined;
       const name = line ? lineLabel(kiosk, line, locale).title : found ? localName(found.name, locale) : "";
       const text = kt(AI_TEXT[lc.kind], locale, domain);

@@ -1076,3 +1076,56 @@ describe("learned kiosk (doughhouse)", () => {
     }
   });
 });
+
+// Orchestrator 11-27, after the independent check: one spoken order added two tickets to Asakusa and then the day pass,
+// and the machine was left on the 1日券 tab, one tile and an empty screen. The pass says nothing about where the
+// customer is going, so the screen stays on the destination that the same turn showed.
+describe("the metro's screen after one spoken order (jp_metro)", () => {
+  const metro = getKiosk("jp_metro");
+  const start = (): Session => ({ ...newSession({ sessionId: SID, kioskId: "jp_metro", demo: false, now: T0 }), status: "ordering" });
+  const add = (args: object, turn: number, source = "voice") => cmd("addToCart", args, { source, utteranceSeq: turn });
+  const adults = { itemId: "asakusa", qty: 2, selections: { ticket: ["adult_round"] } };
+  const child = { itemId: "asakusa", qty: 1, selections: { ticket: ["child_round"] } };
+  const pass = { itemId: "day_pass", qty: 1, selections: { passenger: ["adult"] } };
+  const phone = (now: number): CommandContext => {
+    let line = 0;
+    return { actor: "phone", now, kiosk: metro, newLineId: () => `m${now}-${++line}`, newOrderNumber: () => 101 };
+  };
+  const steps = (list: [object, number, string?][]) =>
+    run(start(), list.map(([args, turn, source], i) => [add(args, turn, source), phone(T0 + 1000 + i)] as [Command, CommandContext]));
+
+  it("stays on the destination's fare band when the same turn then adds the pass", () => {
+    const s = steps([[adults, 3], [child, 3], [pass, 3]]);
+    expect(s.cart.map((l) => l.itemId)).toEqual(["asakusa", "asakusa", "day_pass"]);
+    expect(s.screen).toMatchObject({ category: "fare_180_200", itemId: "asakusa" });
+    // The change itself is still the pass: the kiosk rings its chip and names it.
+    expect(s.lastChange).toMatchObject({ kind: "add", source: "voice", lineId: s.cart[2].lineId });
+    // Typed turns the same.
+    expect(steps([[adults, 3, "text"], [pass, 3, "text"]]).screen).toMatchObject({ category: "fare_180_200", itemId: "asakusa" });
+  });
+
+  it("shows the pass when it is all the turn adds, or when it comes in a later turn", () => {
+    expect(steps([[pass, 3]]).screen).toMatchObject({ category: "pass", itemId: "day_pass" });
+    expect(steps([[adults, 3], [pass, 4]]).screen).toMatchObject({ category: "pass", itemId: "day_pass" });
+  });
+
+  it("shows the destination added last, also after the pass in the same turn", () => {
+    expect(steps([[pass, 3], [adults, 3]]).screen).toMatchObject({ category: "fare_180_200", itemId: "asakusa" });
+    const shinjuku = { itemId: "shinjuku", qty: 1 };
+    expect(steps([[adults, 3], [shinjuku, 3], [pass, 3]]).screen).toMatchObject({ category: "fare_280_300", itemId: "shinjuku" });
+  });
+
+  it("a pass chosen by touch on the kiosk shows the pass", () => {
+    const s = steps([[adults, 3]]);
+    const kiosk: CommandContext = { actor: "kiosk", now: T0 + 5000, kiosk: metro, newLineId: () => "touch-1", newOrderNumber: () => 101 };
+    expect(applyCommand(s, cmd("addToCart", pass), kiosk).session.screen).toEqual({ category: "pass", itemId: "day_pass" });
+  });
+
+  it("changes nothing on a kiosk without destinations: the screen follows every add", () => {
+    const s = run(ordering(), [
+      [cmd("addToCart", SET_ORDER, { source: "voice", utteranceSeq: 3 }), ctx("phone", T0 + 2000)],
+      [cmd("addToCart", { itemId: "cola", variant: "single" }, { source: "voice", utteranceSeq: 3 }), ctx("phone", T0 + 2001)],
+    ]);
+    expect(s.screen).toEqual({ category: "drink", itemId: "cola" });
+  });
+});
