@@ -1,0 +1,576 @@
+{
+ "url": "http://localhost:3200",
+ "date": "2026-11-26T15:52:15.281Z",
+ "results": [
+  {
+   "case": "connecting",
+   "lang": "ko",
+   "run": 0,
+   "ok": true,
+   "pressedIn": "ready",
+   "tapToTalkMs": 1097,
+   "releaseToKioskMs": 927,
+   "commands": [
+    "setDineOption:ok",
+    "addToCart:ok",
+    "addToCart:ok"
+   ],
+   "timeline": [
+    "starting@881",
+    "speaking@1097",
+    "ready@4804",
+    "FINGER-DOWN@6069",
+    "listening@6156",
+    "FINGER-UP@17848",
+    "thinking@17890",
+    "ready@18698"
+   ]
+  },
+  {
+   "case": "thinking",
+   "lang": "ko",
+   "run": 0,
+   "ok": true,
+   "pressedIn": "ready",
+   "tapToTalkMs": 1020,
+   "releaseToKioskMs": 832,
+   "commands": [
+    "setDineOption:ok",
+    "addToCart:ok",
+    "addToCart:ok"
+   ],
+   "timeline": [
+    "starting@818",
+    "speaking@1020",
+    "ready@4841",
+    "FINGER-DOWN@31022",
+    "listening@31075",
+    "FINGER-UP@44932",
+    "thinking@44980",
+    "ready@45545"
+   ]
+  },
+  {
+   "case": "greeting",
+   "lang": "ko",
+   "run": 0,
+   "ok": true,
+   "pressedIn": "speaking",
+   "tapToTalkMs": 875,
+   "releaseToKioskMs": 741,
+   "commands": [
+    "setDineOption:ok",
+    "addToCart:ok",
+    "addToCart:ok"
+   ],
+   "timeline": [
+    "starting@715",
+    "speaking@875",
+    "FINGER-DOWN@2145",
+    "listening@2167",
+    "FINGER-UP@17621",
+    "thinking@17662",
+    "ready@18243"
+   ]
+  },
+  {
+   "case": "ready",
+   "lang": "ko",
+   "run": 0,
+   "ok": true,
+   "pressedIn": "ready",
+   "tapToTalkMs": 1032,
+   "releaseToKioskMs": 777,
+   "commands": [
+    "setDineOption:ok",
+    "addToCart:ok",
+    "addToCart:ok"
+   ],
+   "timeline": [
+    "starting@840",
+    "speaking@1032",
+    "ready@4863",
+    "FINGER-DOWN@4940",
+    "listening@4984",
+    "FINGER-UP@17783",
+    "thinking@17817",
+    "ready@18421"
+   ]
+  },
+  {
+   "case": "connecting",
+   "lang": "en",
+   "run": 0,
+   "ok": true,
+   "pressedIn": "ready",
+   "tapToTalkMs": 831,
+   "releaseToKioskMs": 827,
+   "commands": [
+    "setDineOption:ok",
+    "addToCart:ok",
+    "addToCart:ok"
+   ],
+   "timeline": [
+    "starting@658",
+    "speaking@831",
+    "ready@4629",
+    "FINGER-DOWN@5884",
+    "listening@5913",
+    "FINGER-UP@16825",
+    "thinking@16883",
+    "ready@17613"
+   ]
+  },
+  {
+   "case": "thinking",
+   "lang": "en",
+   "run": 0,
+   "ok": true,
+   "pressedIn": "ready",
+   "tapToTalkMs": 1022,
+   "releaseToKioskMs": 586,
+   "commands": [
+    "setDineOption:ok",
+    "addToCart:ok",
+    "addToCart:ok"
+   ],
+   "timeline": [
+    "starting@861",
+    "speaking@1022",
+    "ready@4806",
+    "FINGER-DOWN@31059",
+    "listening@31088",
+    "FINGER-UP@43173",
+    "thinking@43200",
+    "ready@43755"
+   ]
+  },
+  {
+   "case": "greeting",
+   "lang": "en",
+   "run": 0,
+   "ok": true,
+   "pressedIn": "speaking",
+   "tapToTalkMs": 822,
+   "releaseToKioskMs": 861,
+   "commands": [
+    "setDineOption:ok",
+    "addToCart:ok",
+    "addToCart:ok"
+   ],
+   "timeline": [
+    "starting@678",
+    "speaking@822",
+    "FINGER-DOWN@2068",
+    "listening@2104",
+    "FINGER-UP@16815",
+    "thinking@16853",
+    "ready@17671"
+   ]
+  },
+  {
+   "case": "ready",
+   "lang": "en",
+   "run": 0,
+   "ok": true,
+   "pressedIn": "ready",
+   "tapToTalkMs": 714,
+   "releaseToKioskMs": 463,
+   "commands": [
+    "setDineOption:ok",
+    "addToCart:ok",
+    "addToCart:ok"
+   ],
+   "timeline": [
+    "starting@589",
+    "speaking@714",
+    "ready@4530",
+    "FINGER-DOWN@4581",
+    "listening@4636",
+    "FINGER-UP@16782",
+    "thinking@16822",
+    "ready@17263"
+   ]
+  },
+  {
+   "case": "connecting",
+   "lang": "ko",
+   "run": 1,
+   "ok": true,
+   "pressedIn": "ready",
+   "tapToTalkMs": 861,
+   "releaseToKioskMs": 565,
+   "commands": [
+    "setDineOption:ok",
+    "addToCart:ok",
+    "addToCart:ok"
+   ],
+   "timeline": [
+    "starting@679",
+    "speaking@861",
+    "ready@4817",
+    "FINGER-DOWN@5911",
+    "listening@5951",
+    "FINGER-UP@17713",
+    "thinking@17764",
+    "ready@18171"
+   ]
+  },
+  {
+   "case": "thinking",
+   "lang": "ko",
+   "run": 1,
+   "ok": true,
+   "pressedIn": "ready",
+   "tapToTalkMs": 966,
+   "releaseToKioskMs": 705,
+   "commands": [
+    "setDineOption:ok",
+    "addToCart:ok",
+    "addToCart:ok"
+   ],
+   "timeline": [
+    "starting@807",
+    "speaking@966",
+    "ready@4778",
+    "FINGER-DOWN@31023",
+    "listening@31056",
+    "FINGER-UP@44932",
+    "thinking@44963",
+    "ready@45530"
+   ]
+  },
+  {
+   "case": "greeting",
+   "lang": "ko",
+   "run": 1,
+   "ok": true,
+   "pressedIn": "speaking",
+   "tapToTalkMs": 739,
+   "releaseToKioskMs": 704,
+   "commands": [
+    "setDineOption:ok",
+    "addToCart:ok",
+    "addToCart:ok"
+   ],
+   "timeline": [
+    "starting@643",
+    "speaking@739",
+    "FINGER-DOWN@2105",
+    "listening@2131",
+    "FINGER-UP@17539",
+    "thinking@17574"
+   ]
+  },
+  {
+   "case": "ready",
+   "lang": "ko",
+   "run": 1,
+   "ok": true,
+   "pressedIn": "ready",
+   "tapToTalkMs": 853,
+   "releaseToKioskMs": 794,
+   "commands": [
+    "setDineOption:ok",
+    "addToCart:ok",
+    "addToCart:ok"
+   ],
+   "timeline": [
+    "starting@678",
+    "speaking@853",
+    "ready@4675",
+    "FINGER-DOWN@4763",
+    "listening@4795",
+    "FINGER-UP@17592",
+    "thinking@17622",
+    "ready@18327"
+   ]
+  },
+  {
+   "case": "connecting",
+   "lang": "en",
+   "run": 1,
+   "ok": true,
+   "pressedIn": "ready",
+   "tapToTalkMs": 890,
+   "releaseToKioskMs": 692,
+   "commands": [
+    "setDineOption:ok",
+    "addToCart:ok",
+    "addToCart:ok"
+   ],
+   "timeline": [
+    "starting@702",
+    "speaking@890",
+    "ready@4651",
+    "FINGER-DOWN@5940",
+    "listening@5972",
+    "FINGER-UP@16844",
+    "thinking@16879",
+    "ready@17507"
+   ]
+  },
+  {
+   "case": "thinking",
+   "lang": "en",
+   "run": 1,
+   "ok": true,
+   "pressedIn": "ready",
+   "tapToTalkMs": 852,
+   "releaseToKioskMs": 783,
+   "commands": [
+    "setDineOption:ok",
+    "addToCart:ok",
+    "addToCart:ok"
+   ],
+   "timeline": [
+    "starting@693",
+    "speaking@852",
+    "ready@4650",
+    "FINGER-DOWN@30946",
+    "listening@30986",
+    "FINGER-UP@43033",
+    "thinking@43063",
+    "ready@43733"
+   ]
+  },
+  {
+   "case": "greeting",
+   "lang": "en",
+   "run": 1,
+   "ok": true,
+   "pressedIn": "speaking",
+   "tapToTalkMs": 896,
+   "releaseToKioskMs": 914,
+   "commands": [
+    "setDineOption:ok",
+    "addToCart:ok",
+    "addToCart:ok"
+   ],
+   "timeline": [
+    "starting@732",
+    "speaking@896",
+    "FINGER-DOWN@2169",
+    "listening@2202",
+    "FINGER-UP@16905",
+    "thinking@16959",
+    "ready@17836"
+   ]
+  },
+  {
+   "case": "ready",
+   "lang": "en",
+   "run": 1,
+   "ok": true,
+   "pressedIn": "ready",
+   "tapToTalkMs": 1029,
+   "releaseToKioskMs": 612,
+   "commands": [
+    "setDineOption:ok",
+    "addToCart:ok"
+   ],
+   "timeline": [
+    "starting@826",
+    "speaking@1029",
+    "ready@5005",
+    "FINGER-DOWN@5056",
+    "listening@5088",
+    "FINGER-UP@17185",
+    "thinking@17236",
+    "ready@17739"
+   ]
+  },
+  {
+   "case": "connecting",
+   "lang": "ko",
+   "run": 2,
+   "ok": true,
+   "pressedIn": "ready",
+   "tapToTalkMs": 982,
+   "releaseToKioskMs": 836,
+   "commands": [
+    "setDineOption:ok",
+    "addToCart:ok",
+    "addToCart:ok"
+   ],
+   "timeline": [
+    "starting@832",
+    "speaking@982",
+    "ready@4788",
+    "FINGER-DOWN@6043",
+    "listening@6069",
+    "FINGER-UP@17690",
+    "thinking@17721",
+    "ready@18406"
+   ]
+  },
+  {
+   "case": "thinking",
+   "lang": "ko",
+   "run": 2,
+   "ok": true,
+   "pressedIn": "ready",
+   "tapToTalkMs": 990,
+   "releaseToKioskMs": 940,
+   "commands": [
+    "setDineOption:ok",
+    "addToCart:ok"
+   ],
+   "timeline": [
+    "starting@811",
+    "speaking@990",
+    "ready@4793",
+    "FINGER-DOWN@31022",
+    "listening@31054",
+    "FINGER-UP@44891",
+    "thinking@44935",
+    "ready@45744"
+   ]
+  },
+  {
+   "case": "greeting",
+   "lang": "ko",
+   "run": 2,
+   "ok": true,
+   "pressedIn": "speaking",
+   "tapToTalkMs": 1029,
+   "releaseToKioskMs": 923,
+   "commands": [
+    "setDineOption:ok",
+    "addToCart:ok",
+    "addToCart:ok"
+   ],
+   "timeline": [
+    "starting@842",
+    "speaking@1029",
+    "FINGER-DOWN@2304",
+    "listening@2354",
+    "FINGER-UP@17739",
+    "thinking@17780",
+    "ready@18550"
+   ]
+  },
+  {
+   "case": "ready",
+   "lang": "ko",
+   "run": 2,
+   "ok": true,
+   "pressedIn": "ready",
+   "tapToTalkMs": 972,
+   "releaseToKioskMs": 737,
+   "commands": [
+    "setDineOption:ok",
+    "addToCart:ok",
+    "addToCart:ok"
+   ],
+   "timeline": [
+    "starting@768",
+    "speaking@972",
+    "ready@4811",
+    "FINGER-DOWN@4887",
+    "listening@4923",
+    "FINGER-UP@17696",
+    "thinking@17766",
+    "ready@18289"
+   ]
+  },
+  {
+   "case": "connecting",
+   "lang": "en",
+   "run": 2,
+   "ok": true,
+   "pressedIn": "ready",
+   "tapToTalkMs": 899,
+   "releaseToKioskMs": 1110,
+   "commands": [
+    "setDineOption:ok",
+    "addToCart:ok",
+    "addToCart:ok"
+   ],
+   "timeline": [
+    "starting@698",
+    "speaking@899",
+    "ready@4649",
+    "FINGER-DOWN@5961",
+    "listening@6004",
+    "FINGER-UP@16865",
+    "thinking@16902",
+    "ready@17953"
+   ]
+  },
+  {
+   "case": "thinking",
+   "lang": "en",
+   "run": 2,
+   "ok": true,
+   "pressedIn": "ready",
+   "tapToTalkMs": 855,
+   "releaseToKioskMs": 2958,
+   "commands": [
+    "setDineOption:ok",
+    "addToCart:ok",
+    "addToCart:ok",
+    "removeFromCart:ok",
+    "addToCart:ok",
+    "addToCart:ok"
+   ],
+   "timeline": [
+    "starting@680",
+    "speaking@855",
+    "ready@4682",
+    "FINGER-DOWN@30965",
+    "listening@30989",
+    "FINGER-UP@43034",
+    "thinking@43071",
+    "ready@44941"
+   ]
+  },
+  {
+   "case": "greeting",
+   "lang": "en",
+   "run": 2,
+   "ok": true,
+   "pressedIn": "speaking",
+   "tapToTalkMs": 879,
+   "releaseToKioskMs": 482,
+   "commands": [
+    "setDineOption:ok",
+    "addToCart:ok",
+    "addToCart:ok"
+   ],
+   "timeline": [
+    "starting@721",
+    "speaking@879",
+    "FINGER-DOWN@2159",
+    "listening@2188",
+    "FINGER-UP@16921",
+    "thinking@16958",
+    "ready@17357"
+   ]
+  },
+  {
+   "case": "ready",
+   "lang": "en",
+   "run": 2,
+   "ok": true,
+   "pressedIn": "ready",
+   "tapToTalkMs": 859,
+   "releaseToKioskMs": 483,
+   "commands": [
+    "setDineOption:ok",
+    "addToCart:ok",
+    "addToCart:ok"
+   ],
+   "timeline": [
+    "starting@668",
+    "speaking@859",
+    "ready@4634",
+    "FINGER-DOWN@4735",
+    "listening@4771",
+    "FINGER-UP@16850",
+    "thinking@16914",
+    "ready@17358"
+   ]
+  }
+ ]
+}
