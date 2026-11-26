@@ -19,6 +19,7 @@ const HERO = [
 
 /** One adult express ticket, the airport rail's simplest order. */
 const RAIL_ORDER = [{ itemId: "express_city_center", variant: "single", qty: 1, selections: { passenger: ["adult"] } }];
+const METRO_ORDER = [{ itemId: "hotarusawa", variant: "single", qty: 2, selections: { passenger: ["adult"] } }];
 
 /** A claimed /kiosk with the hero order added by the AI, so K3 shows it with the KIBO subtitle. */
 async function kioskWithHero(page: Page, request: Parameters<typeof claim>[0]) {
@@ -140,7 +141,7 @@ test("K8: the order number sits in the top third, with a receipt of what was pai
 });
 
 /** /demo started at a place (MALO unless named), with the phone half's own session tokens. */
-async function startDemo(page: Page, kioskId: "malo" | "airport_rail" | "doughhouse" | "bunsik" = "malo") {
+async function startDemo(page: Page, kioskId: "malo" | "airport_rail" | "jp_metro" | "doughhouse" | "bunsik" = "malo") {
   await page.goto(kioskId === "malo" ? "/demo" : `/demo?k=${kioskId}`);
   await expect(page.getByRole("button", { name: "Try it on this screen" })).toBeVisible({ timeout: 60_000 });
   const created = page.waitForResponse((r) => r.url().endsWith("/api/session") && r.request().method() === "POST");
@@ -237,14 +238,16 @@ for (const viewport of [
       await expect(page.getByRole("region", { name: "장바구니" }).locator("ul")).toBeInViewport({ ratio: 0.999 });
     });
 
-    for (const kioskId of ["malo", "airport_rail", "doughhouse", "bunsik"] as const) {
+    for (const kioskId of ["malo", "airport_rail", "jp_metro", "doughhouse", "bunsik"] as const) {
       test.describe(() => {
         // Each place its own address, so the four sizes' sessions stay under the per-IP limit (R-005).
-        test.use({ extraHTTPHeaders: { "X-Forwarded-For": { malo: "192.0.2.83", airport_rail: "192.0.2.94", doughhouse: "192.0.2.95", bunsik: "192.0.2.156" }[kioskId] } });
+        test.use({ extraHTTPHeaders: { "X-Forwarded-For": { malo: "192.0.2.83", airport_rail: "192.0.2.94", jp_metro: "192.0.2.216", doughhouse: "192.0.2.95", bunsik: "192.0.2.156" }[kioskId] } });
 
         test(`${kioskId}: the kiosk keeps one size and place from D2 to D3; its English step sits in its caption row, two lines at most (#1 E, #1 items 19, 24)`, async ({ page, request }) => {
           const learned = kioskId === "doughhouse" || kioskId === "bunsik";
-          const ticket = kioskId === "airport_rail";
+          const ticket = kioskId === "airport_rail" || kioskId === "jp_metro";
+          // The metro ticket machine's screen is Japanese, so its own labels are (the step line quotes one).
+          const ja = kioskId === "jp_metro";
           const s = await startDemo(page, kioskId);
           let seq = 0;
           const ai = (type: string, args: object) =>
@@ -310,7 +313,7 @@ for (const viewport of [
             }
             await expect(step).toHaveText(ticket ? "Tickets: yours show at the bottom." : "Menu: your order shows at the bottom.");
             await record("menu");
-            for (const args of ticket ? RAIL_ORDER : HERO) await ai("addToCart", args);
+            for (const args of ja ? METRO_ORDER : ticket ? RAIL_ORDER : HERO) await ai("addToCart", args);
             await expect(page.locator("[data-kiosk-subtitle]")).toBeVisible();
             await record("menu with the subtitle");
             await ai("requestCheckout", {});
@@ -326,7 +329,7 @@ for (const viewport of [
             const strip = await page.locator("[data-card-reader]").boundingBox();
             expect(Math.abs(strip!.y - (canvas!.y + canvas!.height)), "reader top vs kiosk bottom").toBeLessThanOrEqual(1);
             expect(Math.abs(strip!.width - canvas!.width), "reader width vs kiosk width").toBeLessThanOrEqual(1);
-            await expect(step).toHaveText("Payment: insert your card, 카드 넣기 (Insert card).");
+            await expect(step).toHaveText(`Payment: insert your card, ${ja ? "カードを入れる" : "카드 넣기"} (Insert card).`);
             // Its label stays on one line in the narrower column (U8).
             const labelLines = await reader.evaluate((button) => {
               const text = [...button.childNodes].find((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim());
@@ -340,8 +343,8 @@ for (const viewport of [
             await expect(kioskRoot(page)).toHaveAttribute("data-screen", "done");
             await expect(step).toHaveText(`Receipt question: the ${ticket ? "reference" : "order"} number is next.`);
             await record("receipt question");
-            await page.getByRole("button", { name: "출력 안 함" }).click();
-            await expect(page.getByRole("heading", { name: ticket ? "참조 번호" : "주문 번호" })).toBeVisible();
+            await page.getByRole("button", { name: ja ? "発行しない" : "출력 안 함" }).click();
+            await expect(page.getByRole("heading", { name: ja ? "受付番号" : ticket ? "참조 번호" : "주문 번호" })).toBeVisible();
             await expect(step).toHaveText(`${ticket ? "Reference" : "Order"} number: done, no money was charged.`);
             await record("order number");
           }

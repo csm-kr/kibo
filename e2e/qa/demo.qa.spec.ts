@@ -404,6 +404,60 @@ test.describe(() => {
 });
 
 test.describe(() => {
+  // Its own address (R-005).
+  test.use({ extraHTTPHeaders: { "X-Forwarded-For": "192.0.2.217" } });
+
+  test("D1 to D3 with the metro ticket machine: a Japanese kiosk in yen beside an English phone", async ({ page, request }, info) => {
+    await page.goto("/demo?k=jp_metro");
+    await expect(page.getByRole("link", { name: /KOHAKU METRO/ })).toHaveAttribute("aria-current", "true", { timeout: 60_000 });
+    await check(page, info, "D1-intro-metro");
+
+    const created = page.waitForResponse((r) => r.url().endsWith("/api/session") && r.request().method() === "POST");
+    await page.getByRole("button", { name: "Try it on this screen" }).click();
+    const s = (await (await created).json()) as { sessionId: string; deviceToken: string };
+    await expect(phoneScreen(page)).toHaveAttribute("data-phone-screen", "talk");
+    await expect(kioskRoot(page)).toHaveAttribute("lang", "ja");
+    await check(page, info, "D2-metro-empty", firstExampleInView(page));
+
+    // A new line per viewport, so each screenshot falls inside its own 2 s highlight.
+    const lines = [
+      { itemId: "hotarusawa", passenger: "adult", qty: 2 },
+      { itemId: "hotarusawa", passenger: "child", qty: 1 },
+      { itemId: "day_pass", passenger: "adult", qty: 1 },
+    ];
+    let seq = 0;
+    await check(page, info, "D2-metro-added", async () => {
+      const { itemId, passenger, qty } = lines[seq];
+      await command(request, s.deviceToken, {
+        sessionId: s.sessionId,
+        type: "addToCart",
+        args: { itemId, variant: "single", qty, selections: { passenger: [passenger] } },
+        source: "voice",
+        utteranceSeq: ++seq,
+      });
+      await expect(page.getByRole("region", { name: "Your tickets" }).locator("li")).toHaveCount(seq);
+    });
+
+    await command(request, s.deviceToken, { sessionId: s.sessionId, type: "requestCheckout", args: {}, source: "voice", utteranceSeq: ++seq });
+    await expect(page.getByRole("heading", { name: "Please check your tickets" })).toBeVisible();
+    await expect(kioskRoot(page)).toHaveAttribute("data-screen", "review");
+    await check(page, info, "D2-metro-confirm", payInView(page));
+
+    await page.getByRole("button", { name: "Yes, pay now" }).click();
+    await expect(phoneScreen(page)).toHaveAttribute("data-phone-screen", "pay");
+    await expect(page.locator("[data-kiosk-step]")).toHaveText("Payment: insert your card, カードを入れる (Insert card).");
+    await check(page, info, "D2-metro-payment");
+
+    await page.getByRole("button", { name: "Kiosk: insert card (demo)" }).click();
+    await expect(phoneScreen(page)).toHaveAttribute("data-phone-screen", "done");
+    await page.getByRole("button", { name: "発行しない" }).click();
+    await expect(page.locator("[data-demo-end]")).toBeVisible();
+    await check(page, info, "D3-metro-done");
+    expect(await page.locator("body").innerText()).not.toMatch(/[\d,]\s?원|₩|ウォン|\bwon\b/i);
+  });
+});
+
+test.describe(() => {
   test.use({ extraHTTPHeaders: { "X-Forwarded-For": "192.0.2.88" } });
 
   // #1 8 (I-133): the rail hint read "e.g. Two adults to City Cente" at 1280×720. Every kiosk's hint (MALO, the rail

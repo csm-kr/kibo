@@ -200,8 +200,8 @@
       ]
     },
     {
-      "itemId": "kaigarahama",
-      "name": { "ko": "카이가라하마", "en": "Kaigarahama", "ja": "貝がら浜" },
+      "itemId": "kaigara",
+      "name": { "ko": "카이가라", "en": "Kaigara", "ja": "貝がら" },
       "subtitle": { "ko": "7개 역 · 17분", "en": "7 stops · 17 min", "ja": "7駅 · 17分" },
       "category": "umikaze",
       "image": "/kiosks/jp_metro/stops_7.svg",
@@ -396,8 +396,8 @@
       ]
     },
     {
-      "itemId": "donguriyama",
-      "name": { "ko": "돈구리야마", "en": "Donguriyama", "ja": "団栗山" },
+      "itemId": "donguri",
+      "name": { "ko": "돈구리", "en": "Donguri", "ja": "団栗" },
       "subtitle": { "ko": "6개 역 · 15분", "en": "6 stops · 15 min", "ja": "6駅 · 15分" },
       "category": "komorebi",
       "image": "/kiosks/jp_metro/stops_6.svg",

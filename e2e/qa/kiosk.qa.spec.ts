@@ -373,6 +373,118 @@ test.describe("other kiosk data", () => {
     });
   });
 
+  test.describe("metro ticket machine (jp_metro): yen, and a screen that starts in 日本語", () => {
+    // Its own address: three more sessions (R-005).
+    test.use({ extraHTTPHeaders: { "X-Forwarded-For": "192.0.2.214" } });
+
+    const METRO_ORDER = { itemId: "hotarusawa", variant: "single", qty: 2, selections: { passenger: ["adult"] } };
+
+    test("K1 to K8 in Japanese, its default: both lines, the pass, larger text, the AI highlight and staff", async ({ page, request }, info) => {
+      await page.clock.install();
+      await page.goto("/kiosk?k=jp_metro");
+      const root = kioskRoot(page);
+      const { sessionId, claimToken } = await readClaim(page);
+      await expect(page.getByRole("button", { name: /画面をタッチして購入/ })).toBeEnabled();
+      await expect(root).toHaveAttribute("lang", "ja");
+      // The store's offer stays on the hero (shown only while the hero is 240px or taller), in yen.
+      await expect(root.getByText("800円")).toBeVisible();
+      await check(page, info, "K1-metro-attract");
+      await page.getByRole("button", { name: "大きな文字・低い画面" }).click();
+      await check(page, info, "K1-metro-attract-large");
+      await page.getByRole("button", { name: "大きな文字・低い画面" }).click();
+
+      await page.getByRole("button", { name: /画面をタッチして購入/ }).click();
+      await expect(root).toHaveAttribute("data-screen", "menu");
+      await expect(buttonWithText(page, "錨町")).toBeVisible();
+      await check(page, info, "K3-metro-umikaze");
+      await page.getByRole("button", { name: "こもれび線", exact: true }).click();
+      await expect(buttonWithText(page, "蛍沢")).toBeVisible();
+      await check(page, info, "K3-metro-komorebi");
+      await page.getByRole("button", { name: "1日券", exact: true }).click();
+      await expect(buttonWithText(page, "1日乗車券")).toBeVisible();
+      await check(page, info, "K3-metro-pass");
+
+      await page.getByRole("button", { name: "こもれび線", exact: true }).click();
+      await buttonWithText(page, "蛍沢").click();
+      const sheet = page.getByRole("dialog", { name: "蛍沢" });
+      await buttonWithText(sheet, "こども (6〜11歳)").click();
+      await check(page, info, "K4-metro-passenger");
+      await sheet.getByRole("button", { name: "選択", exact: true }).click();
+      await expect(page.getByText("1枚選択")).toBeVisible();
+
+      // The phone joins and the AI adds two adults to the same station: the Japanese banner, KIBO's English line.
+      const { deviceToken } = await (await claim(request, sessionId, claimToken)).json();
+      await command(request, deviceToken, { sessionId, type: "addToCart", args: METRO_ORDER, source: "voice", utteranceSeq: 1 });
+      await expect(page.locator("[data-kiosk-subtitle]")).toContainText("AI chose: Hotarusawa · Adult");
+      await expect(root.getByText("AIが選びました: 蛍沢")).toBeVisible();
+      await check(page, info, "K3-metro-ai-highlight");
+      await command(request, deviceToken, { sessionId, type: "callStaff", args: { reasonCode: "user_request" }, source: "button" });
+      await expect(page.getByText("係員を呼びました。少々お待ちください。")).toBeVisible();
+      await check(page, info, "KX-metro-staff");
+
+      await page.getByRole("button", { name: "購入する", exact: true }).click();
+      await expect(root).toHaveAttribute("data-screen", "review");
+      // A child 130 + two adults 520 (data/kiosks/jp_metro.json).
+      await expect(root.getByText("650円", { exact: true }).last()).toBeVisible();
+      await check(page, info, "K6-metro-review");
+
+      await page.getByRole("button", { name: "お支払い", exact: true }).click();
+      await expect(page.getByRole("heading", { name: "お支払い方法を選んでください" })).toBeVisible();
+      await check(page, info, "K7-metro-pay-method");
+      await page.getByRole("button", { name: "カード", exact: true }).click();
+      await expect(page.getByRole("heading", { name: "カードを下の挿入口に入れてください" })).toBeVisible();
+      await check(page, info, "K7-metro-card-insert");
+
+      await page.getByRole("button", { name: "カードを入れる" }).click();
+      await expect(root).toHaveAttribute("data-screen", "done");
+      await check(page, info, "K8-metro-receipt");
+      await page.getByRole("button", { name: "発行しない" }).click();
+      await expect(page.getByRole("heading", { name: "受付番号" })).toBeVisible();
+      await check(page, info, "K8-metro-reference-number", async () =>
+        page.clock.setSystemTime((await page.evaluate(() => Date.now())) - 60_000),
+      );
+    });
+
+    // Every language its screen offers (R-033): the same order in English (¥) and in Korean (엔).
+    for (const lang of [
+      { id: "en", pick: "English", touch: /Buy by touch/, line: "Komorebi Line", station: "Hotarusawa", child: "Child (6–11)", add: "Select", buy: "Buy", offer: "¥800", total: "¥390" },
+      { id: "ko", pick: "한국어", touch: /화면을 눌러서 구매/, line: "코모레비선", station: "호타루사와", child: "어린이 (6–11세)", add: "선택", buy: "구매하기", offer: "800엔", total: "390엔" },
+    ]) {
+      test(`K1, K3, K4 and K6 in ${lang.pick}`, async ({ page }, info) => {
+        await page.goto("/kiosk?k=jp_metro");
+        const root = kioskRoot(page);
+        await readClaim(page);
+        await page.getByRole("button", { name: lang.pick }).click();
+        await expect(root).toHaveAttribute("lang", lang.id);
+        await expect(page.getByRole("button", { name: lang.touch })).toBeEnabled();
+        await expect(root.getByText(lang.offer)).toBeVisible();
+        await check(page, info, `K1-metro-attract-${lang.id}`);
+
+        await page.getByRole("button", { name: lang.touch }).click();
+        await expect(root).toHaveAttribute("data-screen", "menu");
+        await check(page, info, `K3-metro-umikaze-${lang.id}`);
+        await page.getByRole("button", { name: lang.line, exact: true }).click();
+        await expect(buttonWithText(page, lang.station)).toBeVisible();
+        await check(page, info, `K3-metro-komorebi-${lang.id}`);
+
+        await buttonWithText(page, lang.station).click();
+        const sheet = page.getByRole("dialog", { name: lang.station });
+        await expect(buttonWithText(sheet, lang.child)).toBeVisible();
+        await check(page, info, `K4-metro-passenger-${lang.id}`);
+        await sheet.getByRole("button", { name: lang.add, exact: true }).click();
+        await buttonWithText(page, lang.station).click();
+        await buttonWithText(sheet, lang.child).click();
+        await sheet.getByRole("button", { name: lang.add, exact: true }).click();
+        await expect(sheet).toBeHidden();
+        await page.getByRole("button", { name: lang.buy, exact: true }).click();
+        await expect(root).toHaveAttribute("data-screen", "review");
+        // An adult 260 + a child 130.
+        await expect(root.getByText(lang.total, { exact: true }).last()).toBeVisible();
+        await check(page, info, `K6-metro-review-${lang.id}`);
+      });
+    }
+  });
+
   test("MALO in English: K1 to K8", async ({ page }, info) => {
     await page.clock.install();
     await page.goto("/kiosk?k=malo");
