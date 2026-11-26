@@ -1,0 +1,379 @@
+{
+  "about": "Tap on [Turn on the microphone] -> KIBO's first hello on a LOCAL server (not production, not a phone): next start on a production build, STORE=memory, port 3200, Gemini API key path (no relay address, so no key probe); headless Chromium on a laptop in Seoul with a fake microphone; /kiosk?k=malo makes the session, a 390x844 touch page opens the QR's claim link, waits 1000 ms and taps (finger down 100 ms). Real Gemini Live, one session per run. ms from the tap's click event, timed in the page (performance.now()). micOpenMs = first mic state after 'starting' (a hold counts from here); tokenMs = /api/live-token answered; wsOpenMs = Live WebSocket open; setupCompleteMs = its first message (Live is ready); firstSoundMs = first sound the page starts (the hello: Live's, or the phone's prepared greeting); helloAudioMs = first audio chunk from Live played (none when the phone said the greeting itself). liveAudioS / ownAudioS = seconds of audio from Live / played by the page itself until 9000 ms after the hello began and Live was connected. pauseBeforeS = idle seconds before the run. A negative ms happened before the tap ended. scripts/tap-to-hello.ts.",
+  "label": "final: the connection and the phone's prepared greeting at the tap when the microphone is already allowed (feat/fast-hello 3d5ef26)",
+  "url": "http://localhost:3200",
+  "commit": "3d5ef26",
+  "at": "2026-11-26T15:40:15.587Z",
+  "liveSessions": 10,
+  "runs": [
+    {
+      "run": 1,
+      "pauseBeforeS": 0,
+      "ok": true,
+      "pressMs": 164,
+      "micOpenMs": 738,
+      "tokenSentMs": 517,
+      "tokenMs": 1800,
+      "wsNewMs": 1807,
+      "wsOpenMs": 2128,
+      "setupCompleteMs": 4094,
+      "firstSoundMs": 526,
+      "helloAudioMs": null,
+      "liveAudioS": 0,
+      "ownAudioS": 3.83,
+      "tokenCallsBeforeTap": 0,
+      "socketsBeforeTap": 0,
+      "tokenCalls": 1,
+      "sockets": 1,
+      "states": [
+        "starting@508",
+        "speaking@738",
+        "ready@4421"
+      ]
+    },
+    {
+      "run": 2,
+      "pauseBeforeS": 0,
+      "ok": true,
+      "pressMs": 181,
+      "micOpenMs": 131,
+      "tokenSentMs": 29,
+      "tokenMs": 685,
+      "wsNewMs": 690,
+      "wsOpenMs": 880,
+      "setupCompleteMs": 2062,
+      "firstSoundMs": 31,
+      "helloAudioMs": null,
+      "liveAudioS": 0,
+      "ownAudioS": 3.83,
+      "tokenCallsBeforeTap": 0,
+      "socketsBeforeTap": 0,
+      "tokenCalls": 1,
+      "sockets": 1,
+      "states": [
+        "starting@16",
+        "speaking@131",
+        "ready@3932"
+      ]
+    },
+    {
+      "run": 3,
+      "pauseBeforeS": 0,
+      "ok": true,
+      "pressMs": 110,
+      "micOpenMs": 120,
+      "tokenSentMs": 24,
+      "tokenMs": 1104,
+      "wsNewMs": 1107,
+      "wsOpenMs": 1334,
+      "setupCompleteMs": 2836,
+      "firstSoundMs": 25,
+      "helloAudioMs": null,
+      "liveAudioS": 0,
+      "ownAudioS": 3.83,
+      "tokenCallsBeforeTap": 0,
+      "socketsBeforeTap": 0,
+      "tokenCalls": 1,
+      "sockets": 1,
+      "states": [
+        "starting@16",
+        "speaking@120",
+        "ready@3937"
+      ]
+    },
+    {
+      "run": 4,
+      "pauseBeforeS": 0,
+      "ok": true,
+      "pressMs": 103,
+      "micOpenMs": 124,
+      "tokenSentMs": 21,
+      "tokenMs": 663,
+      "wsNewMs": 668,
+      "wsOpenMs": 918,
+      "setupCompleteMs": 3069,
+      "firstSoundMs": 23,
+      "helloAudioMs": null,
+      "liveAudioS": 0,
+      "ownAudioS": 3.83,
+      "tokenCallsBeforeTap": 0,
+      "socketsBeforeTap": 0,
+      "tokenCalls": 1,
+      "sockets": 1,
+      "states": [
+        "starting@15",
+        "speaking@124",
+        "ready@3926"
+      ]
+    },
+    {
+      "run": 5,
+      "pauseBeforeS": 0,
+      "ok": true,
+      "pressMs": 109,
+      "micOpenMs": 122,
+      "tokenSentMs": 20,
+      "tokenMs": 576,
+      "wsNewMs": 580,
+      "wsOpenMs": 758,
+      "setupCompleteMs": 2189,
+      "firstSoundMs": 21,
+      "helloAudioMs": null,
+      "liveAudioS": 0,
+      "ownAudioS": 3.83,
+      "tokenCallsBeforeTap": 0,
+      "socketsBeforeTap": 0,
+      "tokenCalls": 1,
+      "sockets": 1,
+      "states": [
+        "starting@15",
+        "speaking@122",
+        "ready@3937"
+      ]
+    },
+    {
+      "run": 6,
+      "pauseBeforeS": 70,
+      "ok": true,
+      "pressMs": 108,
+      "micOpenMs": 143,
+      "tokenSentMs": 22,
+      "tokenMs": 624,
+      "wsNewMs": 629,
+      "wsOpenMs": 882,
+      "setupCompleteMs": 2127,
+      "firstSoundMs": 24,
+      "helloAudioMs": null,
+      "liveAudioS": 0,
+      "ownAudioS": 3.83,
+      "tokenCallsBeforeTap": 0,
+      "socketsBeforeTap": 0,
+      "tokenCalls": 1,
+      "sockets": 1,
+      "states": [
+        "starting@15",
+        "speaking@143",
+        "ready@3978"
+      ]
+    },
+    {
+      "run": 7,
+      "pauseBeforeS": 70,
+      "ok": true,
+      "pressMs": 106,
+      "micOpenMs": 174,
+      "tokenSentMs": 62,
+      "tokenMs": 590,
+      "wsNewMs": 599,
+      "wsOpenMs": 766,
+      "setupCompleteMs": 2207,
+      "firstSoundMs": 63,
+      "helloAudioMs": null,
+      "liveAudioS": 0,
+      "ownAudioS": 3.83,
+      "tokenCallsBeforeTap": 0,
+      "socketsBeforeTap": 0,
+      "tokenCalls": 1,
+      "sockets": 1,
+      "states": [
+        "starting@57",
+        "speaking@174",
+        "ready@3991"
+      ]
+    },
+    {
+      "run": 8,
+      "pauseBeforeS": 70,
+      "ok": true,
+      "pressMs": 107,
+      "micOpenMs": 101,
+      "tokenSentMs": 27,
+      "tokenMs": 611,
+      "wsNewMs": 620,
+      "wsOpenMs": 791,
+      "setupCompleteMs": 2244,
+      "firstSoundMs": 29,
+      "helloAudioMs": null,
+      "liveAudioS": 0,
+      "ownAudioS": 3.83,
+      "tokenCallsBeforeTap": 0,
+      "socketsBeforeTap": 0,
+      "tokenCalls": 1,
+      "sockets": 1,
+      "states": [
+        "starting@22",
+        "speaking@101",
+        "ready@3954"
+      ]
+    },
+    {
+      "run": 9,
+      "pauseBeforeS": 70,
+      "ok": true,
+      "pressMs": 108,
+      "micOpenMs": 155,
+      "tokenSentMs": 23,
+      "tokenMs": 672,
+      "wsNewMs": 678,
+      "wsOpenMs": 866,
+      "setupCompleteMs": 2124,
+      "firstSoundMs": 25,
+      "helloAudioMs": null,
+      "liveAudioS": 0,
+      "ownAudioS": 3.83,
+      "tokenCallsBeforeTap": 0,
+      "socketsBeforeTap": 0,
+      "tokenCalls": 1,
+      "sockets": 1,
+      "states": [
+        "starting@18",
+        "speaking@155",
+        "ready@3989"
+      ]
+    },
+    {
+      "run": 10,
+      "pauseBeforeS": 70,
+      "ok": true,
+      "pressMs": 112,
+      "micOpenMs": 154,
+      "tokenSentMs": 29,
+      "tokenMs": 717,
+      "wsNewMs": 723,
+      "wsOpenMs": 899,
+      "setupCompleteMs": 2040,
+      "firstSoundMs": 31,
+      "helloAudioMs": null,
+      "liveAudioS": 0,
+      "ownAudioS": 3.83,
+      "tokenCallsBeforeTap": 0,
+      "socketsBeforeTap": 0,
+      "tokenCalls": 1,
+      "sockets": 1,
+      "states": [
+        "starting@23",
+        "speaking@154",
+        "ready@4003"
+      ]
+    }
+  ],
+  "summary": {
+    "all": {
+      "micOpenMs": {
+        "n": 10,
+        "medianMs": 137,
+        "minMs": 101,
+        "maxMs": 738
+      },
+      "tokenSentMs": {
+        "n": 10,
+        "medianMs": 26,
+        "minMs": 20,
+        "maxMs": 517
+      },
+      "tokenMs": {
+        "n": 10,
+        "medianMs": 668,
+        "minMs": 576,
+        "maxMs": 1800
+      },
+      "wsOpenMs": {
+        "n": 10,
+        "medianMs": 881,
+        "minMs": 758,
+        "maxMs": 2128
+      },
+      "setupCompleteMs": {
+        "n": 10,
+        "medianMs": 2198,
+        "minMs": 2040,
+        "maxMs": 4094
+      },
+      "firstSoundMs": {
+        "n": 10,
+        "medianMs": 27,
+        "minMs": 21,
+        "maxMs": 526
+      },
+      "helloAudioMs": null
+    },
+    "warm": {
+      "micOpenMs": {
+        "n": 4,
+        "medianMs": 123,
+        "minMs": 120,
+        "maxMs": 131
+      },
+      "tokenSentMs": {
+        "n": 4,
+        "medianMs": 23,
+        "minMs": 20,
+        "maxMs": 29
+      },
+      "tokenMs": {
+        "n": 4,
+        "medianMs": 674,
+        "minMs": 576,
+        "maxMs": 1104
+      },
+      "wsOpenMs": {
+        "n": 4,
+        "medianMs": 899,
+        "minMs": 758,
+        "maxMs": 1334
+      },
+      "setupCompleteMs": {
+        "n": 4,
+        "medianMs": 2513,
+        "minMs": 2062,
+        "maxMs": 3069
+      },
+      "firstSoundMs": {
+        "n": 4,
+        "medianMs": 24,
+        "minMs": 21,
+        "maxMs": 31
+      },
+      "helloAudioMs": null
+    },
+    "afterPause": {
+      "micOpenMs": {
+        "n": 5,
+        "medianMs": 154,
+        "minMs": 101,
+        "maxMs": 174
+      },
+      "tokenSentMs": {
+        "n": 5,
+        "medianMs": 27,
+        "minMs": 22,
+        "maxMs": 62
+      },
+      "tokenMs": {
+        "n": 5,
+        "medianMs": 624,
+        "minMs": 590,
+        "maxMs": 717
+      },
+      "wsOpenMs": {
+        "n": 5,
+        "medianMs": 866,
+        "minMs": 766,
+        "maxMs": 899
+      },
+      "setupCompleteMs": {
+        "n": 5,
+        "medianMs": 2127,
+        "minMs": 2040,
+        "maxMs": 2244
+      },
+      "firstSoundMs": {
+        "n": 5,
+        "medianMs": 29,
+        "minMs": 24,
+        "maxMs": 63
+      },
+      "helloAudioMs": null
+    }
+  }
+}
