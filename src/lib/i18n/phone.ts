@@ -195,11 +195,16 @@ const PHONE_TEXT = {
   // while the button is held (hold to talk, I-431), also while voice still connects (I-439).
   micHold: { ko: "꾹 누르고 말하기", en: "Hold to talk" },
   micRelease: { ko: "손 떼면 보내요", en: "Release to send" },
+  // VOICE_INPUT=open: under the connected mic, since nothing needs a press (owner 11-27, I-481).
+  micJustTalk: { ko: "바로 말씀하세요", en: "Just talk" },
   // In the dock after a tap on the connected mic.
   micHoldHint: { ko: "버튼을 누르고 있는 동안 말해 주세요.", en: "Keep holding the button while you talk." },
+  // VOICE_INPUT=open: the same short tap, where no press is needed.
+  micOpenTap: { ko: "누르지 않아도 돼요. 바로 말씀하세요.", en: "No need to press. Just talk." },
   // VOICE_INPUT=open: about 3 s of speech under the gate's bar (a quiet voice, or a neighbour): offer the hold.
   micOpenQuiet: { ko: "잘 안 들려요. 버튼을 누른 채로 말씀해 주세요.", en: "Can't hear you well. Hold the button while you talk." },
   micAgain: { ko: "방금 말을 못 들었어요. 다시 누르고 말해 주세요.", en: "I missed that. Hold the button and say it again." },
+  micOpenAgain: { ko: "방금 말을 못 들었어요. 다시 말씀해 주세요.", en: "I missed that. Please say it again." },
   aiVoice: { ko: "AI 목소리", en: "AI voice" },
   voiceOn: { ko: "음성 켜짐", en: "Voice on" },
   voiceOff: { ko: "음성 꺼짐", en: "Voice off" },

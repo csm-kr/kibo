@@ -218,10 +218,10 @@ export function AssistantPanel(props: Props) {
       focusText();
     },
     onNoise: () => setVoiceNote(pt("voiceNoise", locale)),
-    onShortHold: () => setVoiceNote(pt("micHoldHint", locale)),
+    onShortHold: () => setVoiceNote(pt(open ? "micOpenTap" : "micHoldHint", locale)),
     input: open ? "open" : "hold",
     onQuiet: () => setVoiceNote(pt("micOpenQuiet", locale)),
-    onMissed: () => setVoiceNote(pt("micAgain", locale)),
+    onMissed: () => setVoiceNote(pt(open ? "micOpenAgain" : "micAgain", locale)),
     voiceOutput,
     utterances,
     getCart: () => session?.cart ?? [],

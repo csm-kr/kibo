@@ -119,7 +119,7 @@ const mic = (page: Page) => page.locator("[data-voice-state]");
 test.describe("open microphone (VOICE_INPUT=open)", () => {
   test.use({ locale: "ko-KR", viewport: SMALL[0], isMobile: true, hasTouch: true });
 
-  test("P2: listening without a press; the customer's words open a turn that goes up with its end, and the button still offers the hold", async ({ page, request }, info) => {
+  test("P2: listening without a press; the customer's words open a turn that goes up with its end, and the words under the mic never ask for a hold", async ({ page, request }, info) => {
     const live = await fakeLive(page);
     await openPhone(page, request);
     await page.getByRole("button", { name: "마이크 켜기" }).click();
@@ -127,12 +127,15 @@ test.describe("open microphone (VOICE_INPUT=open)", () => {
     // No greeting line about holding the mic, and the pill says the phone already listens.
     await expect(page.getByText("듣고 있어요…", { exact: true })).toBeVisible();
     await expect(page.getByText("마이크 버튼을 누른 채로 말씀해 주세요.")).toHaveCount(0);
+    // No press is needed, so nothing on screen asks for one (owner 11-27, I-481).
+    await expect(mic(page)).toHaveAccessibleName(/바로 말씀하세요/);
+    await expect(page.getByText("꾹 누르고 말하기")).toHaveCount(0);
     await check(page, info, "P2-open-listening-ko-large");
 
     const said = say(page, "enrol-ko");
     await expect(mic(page)).toHaveAttribute("data-voice-state", "listening");
     await expect(page.getByText("말씀 듣고 있어요…", { exact: true })).toBeVisible();
-    await expect(mic(page)).toHaveAccessibleName(/꾹 누르고 말하기/);
+    await expect(mic(page)).toHaveAccessibleName(/바로 말씀하세요/);
     // The mic loses focus mid-sentence (or the dock re-renders): no finger was down, so the gate's turn goes on.
     await mic(page).dispatchEvent("focusout");
     await page.waitForTimeout(300);
@@ -143,6 +146,17 @@ test.describe("open microphone (VOICE_INPUT=open)", () => {
     await said;
     // About 1 s after the last word the gate closes: the turn's audio ends, with nothing pressed.
     await expect.poll(() => live.sent(), { timeout: 5000 }).toEqual(["audio", "end"]);
+  });
+
+  test("P2: a short tap on the listening mic says no press is needed, not to keep holding", async ({ page, request }, info) => {
+    await fakeLive(page);
+    await openPhone(page, request);
+    await page.getByRole("button", { name: "마이크 켜기" }).click();
+    await expect(mic(page)).toHaveAttribute("data-voice-state", "ready");
+    await mic(page).click();
+    await expect(page.getByText("누르지 않아도 돼요. 바로 말씀하세요.")).toBeVisible();
+    await expect(page.getByText("버튼을 누르고 있는 동안 말해 주세요.")).toHaveCount(0);
+    await check(page, info, "P2-open-short-tap-ko-large");
   });
 
   test("P3: speech under the customer's level for about 3 s shows the hint to hold", async ({ page, request }, info) => {

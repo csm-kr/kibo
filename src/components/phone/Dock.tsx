@@ -26,8 +26,8 @@ const STATUS: Partial<Record<VoiceState, PhoneTextKey>> = {
 
 /**
  * VOICE_INPUT=open (no press needed): `finger` is whether the mic is held now. While voice is ready the phone is
- * already listening, and a turn the loudness gate opened shows that it heard; the button keeps offering the hold,
- * which always wins (src/lib/voice/openMic.ts). Undefined: hold to talk, where listening means the finger is down.
+ * already listening, and a turn the loudness gate opened shows that it heard; the words under the button say to just
+ * talk, and a hold still wins (src/lib/voice/openMic.ts). Undefined: hold to talk, where listening means the finger is down.
  */
 export type OpenMicView = { finger: boolean } | undefined;
 
@@ -53,7 +53,10 @@ export function micAction(state: VoiceState, open?: OpenMicView): PhoneTextKey {
   if (!voiceActive(state)) return "micTap";
   // The microphone is not open yet: a hold could not be kept.
   if (state === "starting") return "micWait";
-  return state === "listening" && (!open || open.finger) ? "micRelease" : "micHold";
+  if (state === "listening" && (!open || open.finger)) return "micRelease";
+  if (!open) return "micHold";
+  // Open: no press is needed, so the words never ask for one (owner 11-27, I-481); a press still wins (micRelease).
+  return voiceConnected(state) ? "micJustTalk" : "micWait";
 }
 
 /** No scrolling, text selection or long-press menu starts on a held mic. */
