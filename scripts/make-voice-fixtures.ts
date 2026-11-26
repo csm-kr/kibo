@@ -1,4 +1,4 @@
-// Synthetic voice fixtures for e2e/voice.live.spec.ts: Gemini TTS speaks fixed order sentences, saved as WAV
+// Synthetic voice fixtures for e2e/voice.live.spec.ts and e2e/demo-metro.spec.ts: Gemini TTS speaks fixed order sentences, saved as WAV
 // (16-bit PCM mono at the TTS rate, 24 kHz, not resampled) with 1 s of silence before and 2 s after; the sentence is
 // trimmed to 150 ms of quiet around the speech and faded in and out over 10 ms (`fixtureWav`, `scripts/wav.ts`).
 // No real person's voice. Run with `npm run fixtures:voice` (reads GEMINI_API_KEY from .env). The key is never printed.
@@ -17,6 +17,10 @@ export const FIXTURES: { file: string; text: string }[] = [
   { file: "hero-en.wav", text: "Two cheeseburger sets. One without pickles. Drinks zero cola and cider." },
   { file: "fries-en.wav", text: "Make both fries large." },
   { file: "hero-ko.wav", text: "치즈버거 세트 두 개 주세요. 하나는 피클 빼고, 음료는 제로콜라랑 사이다로요." },
+  // The metro ticket machine's one sentence (e2e/demo-metro.spec.ts): a station name and the passengers. No Korean
+  // one yet: on 11-26 every TTS reply for "호타루사와까지 어른 두 장 주세요." began speaking within 60 ms of its start
+  // (0 of 63 passed the quiet-start check in scripts/fixtures.test.ts).
+  { file: "metro-en.wav", text: "Two adults to Hotarusawa, please." },
 ];
 
 async function main() {

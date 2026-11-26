@@ -1,14 +1,15 @@
 import type { Locale } from "@/types/menu";
 
 // The places a judge can try on /demo (D1 cards, D3 "Try another place") and on the landing page. Each opens a
-// working kiosk: two direct-adapter kiosks and two learned kiosks. Only the two direct ones are offered (owner 10-18:
-// they are the most finished, voice and kiosk stay in step from the first word); a learned kiosk is still reached by
+// working kiosk: three direct-adapter kiosks and two learned kiosks. Only the direct ones are offered (owner 10-18:
+// they are the most finished, voice and kiosk stay in step from the first word; the metro ticket machine, whose screen
+// starts in Japanese, joined them on 11-26); a learned kiosk is still reached by
 // its own link (/learn, the deck) and then shown as the selected place (I-426). Pictures are captures of the running
 // app (`npm run shots:landing`, 800x600, the top of each kiosk's first menu screen).
 
 /** A /demo place: what the top bar, the kiosk column's caption and the D1 note say about it. */
 export interface DemoPlace {
-  kioskId: "malo" | "airport_rail" | "doughhouse" | "bunsik";
+  kioskId: "malo" | "airport_rail" | "jp_metro" | "doughhouse" | "bunsik";
   /** The kind of place, the card title. */
   place: Record<Locale, string>;
   /** For link text: "Try the burger shop". */
@@ -51,6 +52,17 @@ export const DEMO_ENVIRONMENTS: DemoEnvironment[] = [
     image: "/landing/place-airport_rail.webp",
   },
   {
+    // A fictional metro (data/kiosks/jp_metro.json): many stations, the fare depends on the station, and the screen
+    // starts in Japanese. One sentence in the visitor's own language picks the ticket.
+    kioskId: "jp_metro",
+    place: { en: "Japan metro", ko: "일본 지하철" },
+    short: "Japan metro",
+    how: "KOHAKU METRO · ticket machine",
+    persona: "Jiho, a visitor, buys tickets in Korean while the machine shows Japanese.",
+    caption: { name: "Ticket machine", note: "unchanged", noteWide: true },
+    image: "/landing/place-jp_metro.webp",
+  },
+  {
     kioskId: "doughhouse",
     // One-line titles keep the cards' lines level (I-123); "no integration" moves to the second line.
     place: { en: "Pizza shop", ko: "피자 가게" },
@@ -77,7 +89,7 @@ export const DEMO_ENVIRONMENTS: DemoEnvironment[] = [
 
 export const DEFAULT_ENVIRONMENT = DEMO_ENVIRONMENTS[0];
 
-/** The places offered: the two direct kiosks, and a learned kiosk only while it is the selected one (I-426). */
+/** The places offered: the direct kiosks, and a learned kiosk only while it is the selected one (I-426). */
 export function offeredPlaces(kioskId?: string): DemoEnvironment[] {
   return DEMO_ENVIRONMENTS.filter((e) => !e.learned || e.kioskId === kioskId);
 }

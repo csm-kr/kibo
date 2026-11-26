@@ -39,10 +39,11 @@ const places = (page: Page) => bar(page).getByRole("navigation", { name: "Places
 async function expectBar(page: Page, current: string, at: string) {
   await expect(bar(page).getByRole("img", { name: "KIBO" }), at).toBeVisible();
   await expect(bar(page).getByText("Live demo", { exact: true }), at).toBeVisible();
-  // The two direct kiosks only; a learned kiosk gets a tab only while it is the current place (I-426).
+  // The three direct kiosks only; a learned kiosk gets a tab only while it is the current place (I-426).
   const hrefs = {
     "Burger shop": "/demo?k=malo",
     "Airport rail": "/demo?k=airport_rail",
+    "Japan metro": "/demo?k=jp_metro",
   };
   await expect(places(page).getByRole("link"), at).toHaveText(Object.keys(hrefs));
   for (const [name, href] of Object.entries(hrefs)) {
@@ -67,7 +68,7 @@ test("D1, D2 and D3 share one top bar: KIBO, Live demo, the place tabs with the 
     await page.keyboard.press("Tab");
     reached.push(await page.evaluate(() => document.activeElement?.textContent?.trim() ?? ""));
   }
-  expect(reached).toEqual(expect.arrayContaining(["Burger shop", "Airport rail"]));
+  expect(reached).toEqual(expect.arrayContaining(["Burger shop", "Airport rail", "Japan metro"]));
 
   const created = page.waitForResponse((r) => r.url().endsWith("/api/session") && r.request().method() === "POST");
   await page.getByRole("button", { name: "Try it on this screen" }).click();
@@ -369,7 +370,7 @@ test.describe(() => {
   });
 });
 
-test("D1: two equal place cards side by side, the direct kiosks only, descriptions on one line, no dark outlines, a balanced headline (#1 6, I-414, I-426)", async ({ page }) => {
+test("D1: three equal place cards two to a row, the direct kiosks only, descriptions on one line, no dark outlines, a balanced headline (#1 6, I-414, I-426)", async ({ page }) => {
   await page.goto("/demo");
   await expect(page.getByRole("button", { name: "Try it on this screen" })).toBeVisible({ timeout: 60_000 });
   for (const vp of SIZES) {
@@ -434,14 +435,15 @@ test("D1: two equal place cards side by side, the direct kiosks only, descriptio
         lone,
       };
     });
-    expect(m.cards, at).toBe(2);
-    expect(m.names, at).toEqual(["Burger shop", "Airport rail"]);
+    expect(m.cards, at).toBe(3);
+    expect(m.names, at).toEqual(["Burger shop", "Airport rail", "Japan metro"]);
     expect(m.learnedLinks, `${at}: links to learned kiosks`).toEqual([]);
     expect(m.hidden, `${at}: D1 cut under the fold`).toBeLessThanOrEqual(0);
     if (vp.width >= 900) {
-      const [a, b] = m.each;
-      // Side by side: one row of two cards.
+      const [a, b, c] = m.each;
+      // Side by side: a row of two cards, and the third under the first.
       expect(a.top === b.top, `${at}: card tops ${m.each.map((e) => e.top).join(", ")}`).toBe(true);
+      expect(c.top, `${at}: the third card starts a second row`).toBeGreaterThan(a.top + a.h);
       expect(Math.abs(a.persona - b.persona), `${at}: description tops of the row ${a.persona}, ${b.persona}`).toBeLessThanOrEqual(1);
       for (const e of m.each) {
         expect(Math.abs(e.w - a.w), `${at}: card widths ${m.each.map((x) => x.w).join(", ")}`).toBeLessThanOrEqual(1);

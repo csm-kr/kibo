@@ -212,7 +212,7 @@ test.describe(() => {
       await page.setViewportSize(vp);
       await expect(page.locator("[data-demo-check] [data-action-strip]"), `${vp.width}: strip under the phone`).toHaveCount(0);
       const places = page.getByRole("navigation", { name: "Try another place" });
-      await expect(places.getByRole("link", { name: "Airport rail" }), `${vp.width}: [Airport rail]`).toBeInViewport({ ratio: 1 });
+      for (const name of ["Airport rail", "Japan metro"]) await expect(places.getByRole("link", { name }), `${vp.width}: [${name}]`).toBeInViewport({ ratio: 1 });
     }
   });
 });

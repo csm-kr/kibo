@@ -10,7 +10,7 @@ const files = readdirSync(DIR).filter((f) => f.endsWith(".wav"));
 
 describe("e2e voice fixtures", () => {
   it("are all there", () => {
-    expect(files.sort()).toEqual(["fries-en.wav", "hero-en.wav", "hero-ko.wav"]);
+    expect(files.sort()).toEqual(["fries-en.wav", "hero-en.wav", "hero-ko.wav", "metro-en.wav"]);
   });
 
   it.each(files)("%s: valid header, no flat tops, quiet edges, no click", (f) => {

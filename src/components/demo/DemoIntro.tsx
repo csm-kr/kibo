@@ -8,7 +8,7 @@ import { errorCopy, type ScreenErrorCode } from "@/lib/i18n/errors";
 import { demoHref, offeredPlaces } from "./environments";
 
 // D1 (docs/UX.md Flow C1): one sentence, three steps, one [Start]. Nothing else competes (V1). English: judges.
-// Two equal place cards side by side, the two direct kiosks (owner 10-18, I-426), pick the kiosk; the choice lives in
+// Equal place cards two to a row, the direct kiosks (owner 10-18, I-426; three since 11-26), pick the kiosk; the choice lives in
 // the URL (`/demo?k=airport_rail`) so it can be linked, and [Start] opens the selected one. A learned kiosk's own link
 // (/learn, the deck) adds its card, selected. Cards and buttons follow the phone design: white cards with the soft
 // shadow, tinted secondary buttons, no dark outlines (I-165, #1 6).
@@ -119,7 +119,7 @@ export function DemoIntro(props: {
               </button>
             </div>
             <p className="text-base text-[#4B463F]">
-              Screens in English and Korean; the AI talks in 9 languages (tested by typing). No phone at hand? Try it on
+              Phone screens in English and Korean; the AI talks in 9 languages (tested by typing). No phone at hand? Try it on
               this screen, with a phone beside the kiosk that you can type to.
             </p>
           </div>

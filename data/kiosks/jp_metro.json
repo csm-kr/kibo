@@ -4,7 +4,7 @@
   "domain": "ticket",
   "brand": {
     "name": { "ko": "코하쿠 메트로", "en": "KOHAKU METRO", "ja": "こはくメトロ" },
-    "tagline": { "ko": "코하쿠 중앙역 승차권", "en": "Tickets from Kohaku Central", "ja": "こはく中央駅 きっぷうりば" }
+    "tagline": { "ko": "코하쿠 중앙역 승차권", "en": "Kohaku Central tickets", "ja": "こはく中央駅 きっぷうりば" }
   },
   "hero": "/kiosks/jp_metro/hero.svg",
   "theme": {
