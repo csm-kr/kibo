@@ -71,7 +71,9 @@ export function CartBar(props: {
           const label = lineLabel(kiosk, line, locale);
           const ring = line.lineId === props.ringLineId;
           // Tickets to one place differ only by their kind (adult or child, one way or round trip), so a
-          // destination's chip says it; other chips keep the name alone.
+          // destination's chip says it where the others show the line price: with the kind beside the name, or with
+          // both the kind and the price, the compound order's three chips did not fit the row and the first one sat
+          // cut under the fade. The total is above, and each line's price is on K6.
           const item = findItem(kiosk, line.itemId);
           const kind = item && isSign(item) ? label.detail : null;
           return (
@@ -83,13 +85,12 @@ export function CartBar(props: {
               } ${ring ? "k-ring" : ""}`}
             >
               <span className="k-text-40 truncate font-bold">
-                {label.title}
-                {kind ? ` ${kind}` : ""} ×{line.qty}
+                {label.title} ×{line.qty}
               </span>
               {/* Name ×qty over the line price, like a real kiosk's cart: the options stay on K6 and in KIBO's
                   subtitle, so two hero lines fit the row whole (owner decision, GitHub #1 item 1, I-244). */}
               <span className="k-text-40 truncate text-[#4B463F]">
-                {pending ? kt("pending", locale, domain) : formatPrice(line.unitPrice * line.qty, locale, kiosk.currency)}
+                {pending ? kt("pending", locale, domain) : (kind ?? formatPrice(line.unitPrice * line.qty, locale, kiosk.currency))}
               </span>
             </li>
           );

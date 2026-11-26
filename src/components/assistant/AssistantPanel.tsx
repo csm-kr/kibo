@@ -617,10 +617,14 @@ export function AssistantPanel(props: Props) {
                 {/* One line (#1 9): it wrapped to two at 360px with larger text. The title gives way, to screen readers
                     only, with larger text or when the pill is too narrow for it; the count and total stay. Never
                     clipped: text spacing a user sets may still wrap it (WCAG 1.4.12). */}
+                {/* On a ticket machine in English the count names the thing already ("3 tickets"): with the title
+                    before it the pill read "Your tickets 3 tickets". */}
                 <span className="min-w-0 text-left">
-                  <span className={props.largeText ? "sr-only" : "@max-[19rem]:sr-only"}>
-                    {pt("cartTitle", locale, kiosk.domain)}{" "}
-                  </span>
+                  {!(locale === "en" && kiosk.domain === "ticket") && (
+                    <span className={props.largeText ? "sr-only" : "@max-[19rem]:sr-only"}>
+                      {pt("cartTitle", locale, kiosk.domain)}{" "}
+                    </span>
+                  )}
                   {itemCount(itemsInCart, locale, kiosk.domain)} · {formatPrice(session.total, locale, kiosk.currency)}
                 </span>
                 <ChevronRight {...ICON} />
