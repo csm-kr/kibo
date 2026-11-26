@@ -41,13 +41,24 @@ export default defineConfig({
       },
     },
   ],
-  webServer: {
-    command: "npm run dev -- --port 3200",
-    url: "http://localhost:3200/api/health",
-    // SHORT_APP_URL: the kiosk shows the short production host, as it will once deployed (12-phone-app:6). The E2E
-    // config leaves it unset, so `npm run test:e2e` covers the "<host>/app" fallback.
-    env: { STORE: "memory", KIBO_DEV_CACHE: "off", SHORT_APP_URL: "kibo-2026.web.app" },
-    reuseExistingServer: false,
-    timeout: 120_000,
-  },
+  webServer: [
+    {
+      command: "npm run dev -- --port 3200",
+      url: "http://localhost:3200/api/health",
+      // SHORT_APP_URL: the kiosk shows the short production host, as it will once deployed (12-phone-app:6). The E2E
+      // config leaves it unset, so `npm run test:e2e` covers the "<host>/app" fallback.
+      env: { STORE: "memory", KIBO_DEV_CACHE: "off", SHORT_APP_URL: "kibo-2026.web.app" },
+      reuseExistingServer: false,
+      timeout: 120_000,
+    },
+    {
+      // VOICE_INPUT=open, for e2e/qa/open-mic.qa.spec.ts: the phone listens without a press. Its own build folder, so
+      // the two dev servers never share one.
+      command: "npm run dev -- --port 3201",
+      url: "http://localhost:3201/api/health",
+      env: { STORE: "memory", KIBO_DEV_CACHE: "off", VOICE_INPUT: "open", KIBO_DIST_DIR: ".next-qa-open" },
+      reuseExistingServer: false,
+      timeout: 120_000,
+    },
+  ],
 });

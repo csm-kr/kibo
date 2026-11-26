@@ -1,0 +1,186 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { expect, test, type Page, type TestInfo } from "@playwright/test";
+import { command } from "../helpers";
+import { PHONE, qaState, type Findings } from "./checks";
+
+// VOICE_INPUT=open (ADR-014, docs/ARCHITECTURE.md "Speaker-aware listening"): the phone listens without a press. The
+// QA config runs a second dev server with it on port 3201. The microphone is a stream these tests play clips into
+// (the speaker-gate bench's synthetic customer, e2e/fixtures/open/), and Live is a fake that records what the phone
+// sent, so the gate's turns, the dock's words and the `heard` a spoken confirm carries are checked without a model.
+
+test.use({ baseURL: "http://localhost:3201", extraHTTPHeaders: { "X-Forwarded-For": "192.0.2.160" } });
+
+const SMALL = [
+  { width: 360, height: 800 },
+  { width: 320, height: 700 },
+];
+const clip = (name: string) => readFileSync(join(process.cwd(), "e2e/fixtures/open", `${name}.wav`)).toString("base64");
+
+// A string, not a function: the page has no tsx helpers.
+const FAKE_MIC = `(() => {
+  const ctx = new AudioContext({ sampleRate: 48000 });
+  const dest = ctx.createMediaStreamDestination();
+  const speechDb = (b) => {
+    const x = b.getChannelData(0);
+    let s = 0, n = 0;
+    for (let i = 0; i < x.length; i++) if (Math.abs(x[i]) > 1e-4) { s += x[i] * x[i]; n++; }
+    return 10 * Math.log10(s / Math.max(n, 1) + 1e-12);
+  };
+  window.__say = async (data, db) => {
+    const bin = atob(data);
+    const u = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    const buf = await ctx.decodeAudioData(u.buffer);
+    const g = ctx.createGain();
+    g.gain.value = Math.pow(10, (db - speechDb(buf)) / 20);
+    g.connect(dest);
+    const s = ctx.createBufferSource();
+    s.buffer = buf;
+    s.connect(g);
+    s.start();
+    return new Promise((r) => (s.onended = () => r(true)));
+  };
+  navigator.mediaDevices.getUserMedia = async () => { await ctx.resume(); return dest.stream; };
+})()`;
+
+const say = (page: Page, name: string, db = -26) =>
+  page.evaluate(([c, d]) => (window as unknown as { __say(c: string, d: number): Promise<boolean> }).__say(c, d), [clip(name), db] as const);
+
+/** A fake Live that records "audio" and "end" from the phone and can answer: a reply, a transcript, a tool call. */
+async function fakeLive(page: Page) {
+  let socket: { send(m: string): void } | null = null;
+  const sent: string[] = [];
+  const note = (what: string) => {
+    if (sent.at(-1) !== what) sent.push(what);
+  };
+  await page.route("**/audio/greeting/**", (route) => route.fulfill({ status: 404 }));
+  await page.route("**/api/live-token", (route) =>
+    route.fulfill({ json: { ok: true, token: "fake", model: "gemini-3.8-live", expiresAt: Date.now() + 180_000, voiceSeconds: 600 } }),
+  );
+  await page.routeWebSocket(/generativelanguage\.googleapis\.com/, (ws) => {
+    let setup = false;
+    ws.onMessage((m) => {
+      const text = String(m);
+      if (!setup) {
+        setup = true;
+        socket = ws;
+        return ws.send(JSON.stringify({ setupComplete: {} }));
+      }
+      if (text.includes("audioStreamEnd")) note("end");
+      else if (text.includes("realtimeInput")) note("audio");
+      // Asked to greet (no clip here): Live says it and ends its turn.
+      else if (text.includes("Greeting from the phone")) {
+        ws.send(JSON.stringify({ serverContent: { modelTurn: { parts: [{ text: "Hi!" }] } } }));
+        ws.send(JSON.stringify({ serverContent: { turnComplete: true } }));
+      }
+    });
+  });
+  const send = (m: object) => socket!.send(JSON.stringify(m));
+  return {
+    sent: () => sent,
+    /** Live heard the words and answers in text, then ends its turn. */
+    answer: (heard: string) => {
+      send({ serverContent: { inputTranscription: { text: heard } } });
+      send({ serverContent: { outputTranscription: { text: "Okay." }, modelTurn: { parts: [{ text: "Okay." }] } } });
+      send({ serverContent: { turnComplete: true } });
+    },
+    /** Live heard the words and calls a tool for them. */
+    call: (heard: string, name: string) => {
+      send({ serverContent: { inputTranscription: { text: heard } } });
+      send({ toolCall: { functionCalls: [{ id: "c1", name, args: {} }] } });
+    },
+  };
+}
+
+async function openPhone(page: Page, request: import("@playwright/test").APIRequestContext) {
+  await page.addInitScript(FAKE_MIC);
+  await page.addInitScript(() => localStorage.setItem("kibo.phone.largeText", "on"));
+  const created = (await (await request.post("/api/session", { data: { kioskId: "malo" } })).json()) as { sessionId: string; claimUrl: string };
+  await page.goto(created.claimUrl.replace(/^https?:\/\/[^/]+/, "http://localhost:3201"));
+  const key = `kibo.phone.${created.sessionId}`;
+  await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), key)).not.toBeNull();
+  const deviceToken = (await page.evaluate((k) => localStorage.getItem(k), key)) ?? "";
+  const phone = (type: string, args: object, extra: object = {}) =>
+    command(request, deviceToken, { sessionId: created.sessionId, type, args, source: "voice", utteranceSeq: 1, ...extra });
+  return { phone };
+}
+
+async function check(page: Page, info: TestInfo, state: string) {
+  for (const vp of SMALL) {
+    await page.setViewportSize(vp);
+    const f: Findings = await qaState(page, info, PHONE, state, { reflow: true });
+    expect.soft(f.h, `${state} ${vp.width}x${vp.height}: H failures`).toEqual([]);
+  }
+}
+
+const mic = (page: Page) => page.locator("[data-voice-state]");
+
+test.describe("open microphone (VOICE_INPUT=open)", () => {
+  test.use({ locale: "ko-KR", viewport: SMALL[0], isMobile: true, hasTouch: true });
+
+  test("P2: listening without a press; the customer's words open a turn that goes up with its end, and the button still offers the hold", async ({ page, request }, info) => {
+    const live = await fakeLive(page);
+    await openPhone(page, request);
+    await page.getByRole("button", { name: "마이크 켜기" }).click();
+    await expect(mic(page)).toHaveAttribute("data-voice-state", "ready");
+    // No greeting line about holding the mic, and the pill says the phone already listens.
+    await expect(page.getByText("듣고 있어요…", { exact: true })).toBeVisible();
+    await expect(page.getByText("마이크 버튼을 누른 채로 말씀해 주세요.")).toHaveCount(0);
+    await check(page, info, "P2-open-listening-ko-large");
+
+    const said = say(page, "enrol-ko");
+    await expect(mic(page)).toHaveAttribute("data-voice-state", "listening");
+    await expect(page.getByText("말씀 듣고 있어요…", { exact: true })).toBeVisible();
+    await expect(mic(page)).toHaveAccessibleName(/꾹 누르고 말하기/);
+    // The mic loses focus mid-sentence (or the dock re-renders): no finger was down, so the gate's turn goes on.
+    await mic(page).dispatchEvent("focusout");
+    await page.waitForTimeout(300);
+    expect(live.sent()).toEqual(["audio"]);
+    await expect(page.getByText("버튼을 누르고 있는 동안 말해 주세요.")).toHaveCount(0);
+    await check(page, info, "P2-open-heard-ko-large");
+    await expect(page.getByText("말씀 듣고 있어요…", { exact: true })).toBeVisible();
+    await said;
+    // About 1 s after the last word the gate closes: the turn's audio ends, with nothing pressed.
+    await expect.poll(() => live.sent(), { timeout: 5000 }).toEqual(["audio", "end"]);
+  });
+
+  test("P3: speech under the customer's level for about 3 s shows the hint to hold", async ({ page, request }, info) => {
+    const live = await fakeLive(page);
+    await openPhone(page, request);
+    await page.getByRole("button", { name: "마이크 켜기" }).click();
+    await expect(mic(page)).toHaveAttribute("data-voice-state", "ready");
+    await say(page, "enrol-ko");
+    await expect.poll(() => live.sent(), { timeout: 5000 }).toEqual(["audio", "end"]);
+    // Korean words: the phone follows the language the person speaks.
+    live.answer("안녕하세요, 오늘은 여기서 먹고 갈게요.");
+    // A voice 18 dB under the customer's (speech peaks run several dB over its mean): kept out, and after about 3 s of it the hint.
+    await say(page, "hero-ko", -44);
+    await expect(page.getByText("잘 안 들려요. 버튼을 누른 채로 말씀해 주세요.")).toBeVisible();
+    expect(live.sent()).toEqual(["audio", "end"]);
+    await check(page, info, "P3-open-quiet-hint-ko-large");
+  });
+
+  test("P4: a spoken confirm carries what was heard: the customer's own words and Live's transcript", async ({ page, request }, info) => {
+    const live = await fakeLive(page);
+    const { phone } = await openPhone(page, request);
+    await page.getByRole("button", { name: "마이크 켜기" }).click();
+    await expect(mic(page)).toHaveAttribute("data-voice-state", "ready");
+    // The first turn sets the customer's level; it is not yet "own" (nothing was anchored when it opened).
+    await say(page, "enrol-ko");
+    await expect.poll(() => live.sent(), { timeout: 5000 }).toEqual(["audio", "end"]);
+    live.answer("안녕하세요, 오늘은 여기서 먹고 갈게요.");
+    await phone("setDineOption", { option: "eat_in" }, { source: "button" });
+    await phone("addToCart", { itemId: "cheese_burger", variant: "set", qty: 1, selections: { drink: ["zero_cola"] } });
+    await phone("requestCheckout", {});
+    await expect(page.locator("[data-phone-screen]")).toHaveAttribute("data-phone-screen", "confirm");
+    await expect(mic(page)).toHaveAttribute("data-voice-state", "ready", { timeout: 8000 });
+    await check(page, info, "P4-open-confirm-ko-large");
+
+    await say(page, "yes-ko");
+    await expect.poll(() => live.sent(), { timeout: 5000 }).toEqual(["audio", "end", "audio", "end"]);
+    const confirm = page.waitForRequest((r) => r.url().endsWith("/api/command") && r.postDataJSON()?.type === "confirmCheckout");
+    live.call("네.", "confirmCheckout");
+    expect((await confirm).postDataJSON().heard).toEqual({ own: true, text: "네." });
+  });
+});
