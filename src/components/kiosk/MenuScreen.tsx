@@ -227,13 +227,17 @@ export function MenuScreen(props: {
                 type="button"
                 aria-current={current || undefined}
                 onClick={() => setCategory(c.categoryId)}
-                className={`flex flex-none flex-col items-center gap-2 border-l-8 px-4 py-4 ${
+                // A tab without a picture (the metro's fare bands) is its label alone, in a box tall enough to tap and
+                // short enough that six stay in view under the AI's two rows.
+                className={`flex flex-none flex-col items-center justify-center gap-2 border-l-8 px-4 py-4 ${c.icon ? "" : "min-h-36"} ${
                   current ? "border-(--k-primary) bg-white font-bold text-(--k-primary-dark)" : "border-transparent text-[#33302B]"
                 } ${FOCUS_INSIDE}`}
               >
-                <span className={`relative size-20 overflow-hidden rounded-full bg-white ${current ? "ring-4 ring-(--k-primary)" : ""}`}>
-                  <KioskImage src={c.icon} sizes={ICON_SIZES} inset="p-3" />
-                </span>
+                {c.icon && (
+                  <span className={`relative size-20 overflow-hidden rounded-full bg-white ${current ? "ring-4 ring-(--k-primary)" : ""}`}>
+                    <KioskImage src={c.icon} sizes={ICON_SIZES} inset="p-3" />
+                  </span>
+                )}
                 <span className="k-text-40">{localName(c.name, locale)}</span>
               </button>
             );

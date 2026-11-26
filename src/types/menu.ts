@@ -62,7 +62,8 @@ export interface MenuItem {
 export interface Category {
   categoryId: string;
   name: LocalizedName;
-  icon: string;
+  /** Absent on a tab whose label says it all (the metro's fare bands, "180〜200円"). */
+  icon?: string;
 }
 
 export interface UpsellRule {

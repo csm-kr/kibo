@@ -35,7 +35,7 @@ export function preloadKioskImages(kiosk: KioskData): void {
     jobs.push([item.image, ITEM_SIZES]);
     for (const g of item.optionGroups) for (const o of g.options) if (o.image) jobs.push([o.image, ITEM_SIZES]);
   }
-  for (const c of kiosk.categories) jobs.push([c.icon, ICON_SIZES]);
+  for (const c of kiosk.categories) if (c.icon) jobs.push([c.icon, ICON_SIZES]);
   if (kiosk.dineOptions) for (const d of Object.values(kiosk.dineOptions)) jobs.push([d.image, DINE_SIZES]);
   const seen = new Set<string>();
   for (const [src, sizes] of jobs) {

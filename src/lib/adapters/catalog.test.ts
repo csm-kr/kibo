@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import raw from "../../../data/kiosks/malo.json";
@@ -94,7 +94,9 @@ describe.each(allKioskIds())("kiosk %s (generic checks)", (id) => {
   });
 
   it("points every image at a file under public/", () => {
-    const paths = [...k.categories.map((c) => c.icon)];
+    // A tab has a picture, except the metro's fare bands: their label is the yen range.
+    if (id !== "jp_metro") for (const c of k.categories) expect(c.icon, c.categoryId).toBeDefined();
+    const paths = k.categories.flatMap((c) => (c.icon ? [c.icon] : []));
     if (k.dineOptions) paths.push(k.dineOptions.eat_in.image, k.dineOptions.take_out.image);
     if (k.hero) paths.push(k.hero);
     for (const item of k.items) {
@@ -540,7 +542,15 @@ describe("airport_rail.json", () => {
 
 describe("jp_metro.json", () => {
   const metro = getKiosk("jp_metro");
-  const LINES = ["hana", "hoshi", "mori", "yuhi", "nami"];
+  // Owner 11-27 (round 3): no lines at all. A line whose places follow a real corridor is a renamed real line, so the
+  // tabs are fare bands, as on a real ticket machine: the visitor finds the fare first.
+  const BANDS = [
+    { id: "fare_180_200", lo: 180, hi: 200 },
+    { id: "fare_220_260", lo: 220, hi: 260 },
+    { id: "fare_280_300", lo: 280, hi: 300 },
+    { id: "fare_340_400", lo: 340, hi: 400 },
+    { id: "fare_480_600", lo: 480, hi: 600 },
+  ];
   const places = metro.items.filter((i) => i.category !== "pass");
   const price = (id: string) => findItem(metro, id)!.variants[0].price;
   const fare = (id: string, optionId: string) => price(id) + findOption(findItem(metro, id)!.optionGroups[0], optionId)!.priceDelta;
@@ -568,27 +578,38 @@ describe("jp_metro.json", () => {
     }
   });
 
-  it("sells 40 to 60 destinations on five lines with invented names, and a one-day pass", () => {
-    expect(metro.categories.map((c) => c.categoryId)).toEqual([...LINES, "pass"]);
+  it("sells 40 to 60 destinations in five fare bands, each tab labelled with its yen range, and a one-day pass", () => {
+    expect(metro.categories.map((c) => c.categoryId)).toEqual([...BANDS.map((b) => b.id), "pass"]);
     expect(places.length).toBeGreaterThanOrEqual(40);
     expect(places.length).toBeLessThanOrEqual(60);
-    for (const line of LINES) {
-      const n = places.filter((i) => i.category === line).length;
-      expect(n, line).toBeGreaterThanOrEqual(8);
-      expect(n, line).toBeLessThanOrEqual(10);
+    for (const { id, lo, hi } of BANDS) {
+      const here = places.filter((i) => i.category === id);
+      expect(here.length, id).toBeGreaterThanOrEqual(7);
+      expect(here.length, id).toBeLessThanOrEqual(11);
+      for (const i of here) {
+        expect(i.variants[0].price, i.itemId).toBeGreaterThanOrEqual(lo);
+        expect(i.variants[0].price, i.itemId).toBeLessThanOrEqual(hi);
+      }
+      expect(metro.categories.find((c) => c.categoryId === id)?.name).toEqual({ ja: `${lo}〜${hi}円`, en: `¥${lo}–${hi}`, ko: `${lo}–${hi}엔` });
     }
+    // A fare tab is its yen range alone: no picture stands for a group of real places.
+    for (const c of metro.categories) expect(c.icon, c.categoryId).toBeUndefined();
     expect(metro.items.filter((i) => i.category === "pass").map((i) => i.itemId)).toEqual(["day_pass"]);
     expect(price("day_pass")).toBe(800);
     expect(findItem(metro, "day_pass")?.badge).toBe("best");
   });
 
-  it("reads like a fare table: each line lists its destinations by fare, in steps from 180 to 600 yen", () => {
+  it("reads like a fare table: each band lists its destinations by fare, then in kana order, never by geography", () => {
     const steps = [180, 200, 220, 260, 280, 300, 340, 400, 480, 540, 600];
-    for (const line of LINES) {
-      const fares = places.filter((i) => i.category === line).map((i) => i.variants[0].price);
-      expect(fares, line).toEqual([...fares].sort((a, b) => a - b));
-      for (const f of fares) expect(steps, `${line} ${f}`).toContain(f);
+    for (const { id } of BANDS) {
+      const here = places.filter((i) => i.category === id);
+      for (const i of here) expect(steps, `${id} ${i.itemId}`).toContain(i.variants[0].price);
+      const sorted = [...here].sort((a, b) => a.variants[0].price - b.variants[0].price || (a.kana! < b.kana! ? -1 : 1));
+      expect(here.map((i) => i.itemId), id).toEqual(sorted.map((i) => i.itemId));
     }
+    // The whole list is in fare order too: the bands follow one another.
+    const fares = places.map((i) => i.variants[0].price);
+    expect(fares).toEqual([...fares].sort((a, b) => a - b));
     const all = new Set(places.map((i) => i.variants[0].price));
     expect(Math.min(...all)).toBe(180);
     expect(Math.max(...all)).toBe(600);
@@ -598,7 +619,8 @@ describe("jp_metro.json", () => {
   it("says its fares are illustrative, and states no stops or minutes about a real place", () => {
     expect(metro.about).toMatch(/illustrative fares/i);
     expect(metro.about).toMatch(/not any operator's fares/i);
-    expect(metro.about).toMatch(/fictional operator and line names/i);
+    expect(metro.about).toMatch(/fictional operator/i);
+    expect(metro.about).toMatch(/fare bands/i);
     for (const i of places) expect(i.subtitle, i.itemId).toBeUndefined();
   });
 
@@ -676,12 +698,11 @@ describe("jp_metro.json", () => {
   });
 
   it("names no real operator, line, train service, pass or IC card: the place names are real, every mark is invented", () => {
-    // `about` is a note for people, in plain English ("fictional operator and line names").
+    // `about` is a note for people, in plain English.
     const text = JSON.stringify({ ...metro, about: undefined }).toLowerCase();
-    // A place name followed by a line word is a real line ("Ginza Line", "新宿線", "아사쿠사선"): only the five invented lines
-    // may carry one, beside the plain words for "all lines" on the pass.
-    const invented = new Set([...metro.categories.flatMap((c) => [c.name.ja!, c.name.en.toLowerCase(), c.name.ko]), "全線", "노선"]);
-    for (const m of text.matchAll(/[\p{L}]+線|\b[a-z]+ line\b|[가-힣]+선(?![가-힣])/gu)) expect(invented, m[0]).toContain(m[0]);
+    // A place name followed by a line word is a real line ("Ginza Line", "新宿線", "아사쿠사선"), and an invented name on a
+    // real corridor is a renamed one: the machine names no line at all.
+    expect([...text.matchAll(/[\p{L}]*線|\b[a-z]+ lines?\b|[가-힣]+선(?![가-힣])|노선/gu)].map((m) => m[0])).toEqual([]);
     const real = [
       "jr", "toei", "tobu", "keio", "sotetsu", "yurikamome", "rinkai", "tsukuba express", "skyliner", "narita express", "romancecar",
       "chuo", "sobu", "saikyo", "joban", "tokaido", "keihin", "shonan", "toyoko", "den-en-toshi", "inokashira", "mita",
@@ -717,7 +738,10 @@ describe("jp_metro.json", () => {
   });
 
   it("draws every destination with one neutral mark, and keeps its pictograms as SVG without text or a line symbol", () => {
-    const paths = [metro.hero!, ...metro.categories.map((c) => c.icon), ...metro.items.map((i) => i.image)];
+    const paths = [metro.hero!, ...metro.items.map((i) => i.image)];
+    expect([...new Set(paths)].sort()).toEqual(["/kiosks/jp_metro/hero.svg", "/kiosks/jp_metro/pass.svg", "/kiosks/jp_metro/place.svg"]);
+    // Nothing else is left in the folder (the five line pictograms went with the lines).
+    expect(readdirSync(join(publicDir, "kiosks/jp_metro")).sort()).toEqual(["hero.svg", "pass.svg", "place.svg"]);
     for (const p of new Set(paths)) {
       expect(p, p).toMatch(/^\/kiosks\/jp_metro\/[a-z_0-9]+\.svg$/);
       expect(readFileSync(join(publicDir, p), "utf8"), p).not.toMatch(/<text|<tspan|font-family/);

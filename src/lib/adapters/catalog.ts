@@ -97,7 +97,7 @@ export const kioskSchema: z.ZodType<KioskData> = z.strictObject({
   station: localizedName.optional(),
   dineOptions: z.strictObject({ eat_in: dineOption, take_out: dineOption }).optional(),
   vocabulary: z.strictObject({ item: localizedName, add: localizedName, cart: localizedName }).optional(),
-  categories: z.array(z.strictObject({ categoryId: z.string(), name: localizedName, icon: imagePath })),
+  categories: z.array(z.strictObject({ categoryId: z.string(), name: localizedName, icon: imagePath.optional() })),
   items: z.array(menuItem),
   upsellRules: z.array(
     z.strictObject({
