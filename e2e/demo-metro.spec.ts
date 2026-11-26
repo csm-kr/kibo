@@ -16,7 +16,7 @@ const HERO = {
   ko: "아사쿠사까지 어른 둘, 아이 하나 왕복이요. 그리고 1일권도 한 장 주세요.",
   en: "Two adults and one child to Asakusa, round trip, and one day pass.",
 };
-/** What the hero sentence orders: 2 x 360 + 180 + 800 = 1,700 yen (data/kiosks/jp_metro.json). */
+/** What the hero sentence orders: 2 x 360 + 180 + 940 = 1,840 yen (data/kiosks/jp_metro.json). */
 const HERO_LINES = [
   { itemId: "asakusa", variant: "single", qty: 2, selections: { ticket: ["adult_round"] } },
   { itemId: "asakusa", variant: "single", qty: 1, selections: { ticket: ["child_round"] } },
@@ -57,17 +57,17 @@ async function startMetroDemo(page: Page, query = ""): Promise<DemoSession> {
   return json;
 }
 
-/** The Japanese kiosk half after the hero sentence: three lines, all in view at once, four tickets, 1,700 yen. */
+/** The Japanese kiosk half after the hero sentence: three lines, all in view at once, four tickets, 1,840 yen. */
 async function expectHeroOnKiosk(page: Page) {
   const root = kioskRoot(page);
   await expect(root).toHaveAttribute("data-screen", "menu");
   await expect(root).toHaveAttribute("lang", "ja");
   await expect(root.getByText("4枚選択")).toBeVisible();
   const cart = root.getByRole("region", { name: "選択した乗車券" });
-  await expect(cart).toContainText("1,700円");
+  await expect(cart).toContainText("1,840円");
   const chips = cart.locator("li");
   await expect(chips).toHaveCount(3);
-  await expect(chips).toHaveText([/浅草 ×2\s*大人往復/, /浅草 ×1\s*こども往復/, /1日乗車券 ×1\s*800円/]);
+  await expect(chips).toHaveText([/浅草 ×2\s*大人往復/, /浅草 ×1\s*こども往復/, /1日乗車券 ×1\s*940円/]);
   // Each chip whole: the row does not scroll, so neither fade is drawn. 0.98: /demo draws the canvas scaled, and a
   // chip's edge can land on a fraction of a pixel.
   for (const chip of await chips.all()) await expect(chip).toBeInViewport({ ratio: 0.98 });
@@ -90,7 +90,7 @@ test.describe("on /demo", () => {
     extraHTTPHeaders: { "X-Forwarded-For": "192.0.2.210" },
   });
 
-  test("the compound order: the Japanese kiosk shows its three lines and 1,700 yen; the phone confirms, the card pays", async ({ page, request }) => {
+  test("the compound order: the Japanese kiosk shows its three lines and 1,840 yen; the phone confirms, the card pays", async ({ page, request }) => {
     const s = await startMetroDemo(page);
     await expect(page.getByRole("button", { name: HERO.en })).toBeVisible();
     await expect(page.getByText("Eat here or take out?")).toHaveCount(0);
@@ -102,23 +102,28 @@ test.describe("on /demo", () => {
     await expect(buttonWithText(root, "浅草")).toContainText("180円");
 
     const added = await sendHero(request, s, 1);
-    expect(added.total).toBe(1700);
+    expect(added.total).toBe(1840);
     expect(cartText(added.cart)).toEqual(HERO_CART);
-    // The kiosk followed the last change to the pass and ringed its tile.
-    await expect(root.getByRole("button", { name: "1日券", exact: true })).toHaveAttribute("aria-current", "true");
-    await expect(buttonWithText(root, "1日乗車券")).toHaveClass(/k-ring/);
+    // The last change is the pass: the banner names it and its chip has the ring. The screen stays on the fare band of
+    // the place the same sentence asked for, with its sign in view, not on the pass's tab with one tile (11-27).
     await expect(root.getByText("AIが選びました: 1日乗車券")).toBeVisible();
+    await expect(root.getByRole("button", { name: "180〜200円", exact: true })).toHaveAttribute("aria-current", "true");
+    await expect(root.getByRole("button", { name: "1日券", exact: true })).not.toHaveAttribute("aria-current", "true");
+    await expect(buttonWithText(root, "浅草")).toBeInViewport({ ratio: 0.98 });
+    await expect(buttonWithText(root, "浅草")).not.toHaveClass(/k-ring/);
+    await expect(root.getByRole("region", { name: "選択した乗車券" }).locator("li[data-ring]")).toHaveText(/1日乗車券 ×1/);
     await expectHeroOnKiosk(page);
     // KIBO's English line under the Japanese banner.
     await expect(root.locator("[data-kiosk-subtitle]")).toHaveText(/AI chose: 1-day pass · Adult/);
     // The phone, in English: the place and the ticket kinds from the data, tickets counted as tickets, and yen.
     const cart = page.getByRole("region", { name: "Your tickets" });
-    await expect(cart.getByRole("heading")).toContainText("4 tickets");
+    // The title says "tickets", the count after it is the number (11-27).
+    await expect(cart.getByRole("heading")).toHaveText("Your tickets · 4");
     await expect(cart.locator("li")).toHaveCount(3);
     await expect(cart.getByText("Adult round trip", { exact: true })).toBeVisible();
     await expect(cart.getByText("Child round trip", { exact: true })).toBeVisible();
     await expect(cart.getByText("1-day pass", { exact: true })).toBeVisible();
-    await expect(cart).toContainText("Total¥1,700");
+    await expect(cart).toContainText("Total¥1,840");
     await expect(page.locator("[data-kiosk-step]")).not.toContainText(/₩|won/i);
     await expectNoWon(page, "after the order");
 
@@ -126,13 +131,13 @@ test.describe("on /demo", () => {
     await expect(page.getByRole("heading", { name: "Please check your tickets" })).toBeVisible();
     // R-009: the total and [Yes, pay now] are in view without scrolling at 1440x900, with three lines on the card.
     await expect(page.getByRole("button", { name: "Yes, pay now" })).toBeInViewport({ ratio: 1 });
-    await expect(phoneScreen(page).getByText("¥1,700").last()).toBeInViewport({ ratio: 1 });
+    await expect(phoneScreen(page).getByText("¥1,840").last()).toBeInViewport({ ratio: 1 });
     await expect(root).toHaveAttribute("data-screen", "review");
     await expect(root.getByRole("heading", { name: "購入内容をご確認ください" })).toBeVisible();
     await expect(root.locator("ul > li")).toHaveCount(3);
     await expect(root.getByText("大人往復", { exact: true })).toBeVisible();
     await expect(root.getByText("こども往復", { exact: true })).toBeVisible();
-    await expect(root.getByText("1,700円", { exact: true }).last()).toBeVisible();
+    await expect(root.getByText("1,840円", { exact: true }).last()).toBeVisible();
     await expectNoWon(page, "the review");
 
     // Only the person confirms; the kiosk's own card step pays.
@@ -152,7 +157,7 @@ test.describe("on /demo", () => {
     await page.getByRole("button", { name: "発行しない" }).click();
     await expect(canvas(page).getByRole("heading", { name: "受付番号" })).toBeVisible();
     await expect(canvas(page).getByText(number, { exact: true })).toBeVisible();
-    await expect(canvas(page).getByText("1,700円").first()).toBeVisible();
+    await expect(canvas(page).getByText("1,840円").first()).toBeVisible();
     await expectNoWon(page, "the reference number");
 
     const others = page.getByRole("navigation", { name: "Try another place" });
@@ -173,7 +178,7 @@ test.describe("on /demo", () => {
     await expect(cart.getByText("어른 왕복", { exact: true })).toBeVisible();
     await expect(cart.getByText("어린이 왕복", { exact: true })).toBeVisible();
     await expect(cart.getByText("1일 승차권", { exact: true })).toBeVisible();
-    await expect(cart).toContainText("1,700엔");
+    await expect(cart).toContainText("1,840엔");
     // The phone's language is the phone's: the machine stays Japanese.
     await expectHeroOnKiosk(page);
     await expectNoWon(page, "Korean phone");
@@ -181,28 +186,28 @@ test.describe("on /demo", () => {
     // "Make it three adults": the adult line changes; the three lines keep their ids.
     const three = (await command(request, s.deviceToken, { sessionId: s.sessionId, type: "updateCart", args: { lineId: adults, changes: { qty: 3 } }, source: "voice", utteranceSeq: 2 })) as { total: number; cart: CartLine[] };
     expect(three.cart.map((l) => l.lineId)).toEqual([adults, child, pass]);
-    expect(three.total).toBe(2060);
+    expect(three.total).toBe(2200);
     const root = kioskRoot(page);
     const chips = root.getByRole("region", { name: "選択した乗車券" }).locator("li");
-    await expect(chips).toHaveText([/浅草 ×3\s*大人往復/, /浅草 ×1\s*こども往復/, /1日乗車券 ×1\s*800円/]);
+    await expect(chips).toHaveText([/浅草 ×3\s*大人往復/, /浅草 ×1\s*こども往復/, /1日乗車券 ×1\s*940円/]);
     await expect(root.getByText("5枚選択")).toBeVisible();
-    await expect(cart).toContainText("2,060엔");
+    await expect(cart).toContainText("2,200엔");
     // "No child after all": that line goes; the other two stay as they are.
     const noChild = (await command(request, s.deviceToken, { sessionId: s.sessionId, type: "removeFromCart", args: { lineId: child }, source: "voice", utteranceSeq: 3 })) as { total: number; cart: CartLine[] };
     expect(noChild.cart.map((l) => l.lineId)).toEqual([adults, pass]);
-    expect(noChild.total).toBe(1880);
-    await expect(chips).toHaveText([/浅草 ×3\s*大人往復/, /1日乗車券 ×1\s*800円/]);
+    expect(noChild.total).toBe(2020);
+    await expect(chips).toHaveText([/浅草 ×3\s*大人往復/, /1日乗車券 ×1\s*940円/]);
     await expect(cart.locator("li")).toHaveCount(2);
 
     await command(request, s.deviceToken, { sessionId: s.sessionId, type: "requestCheckout", args: {}, source: "voice", utteranceSeq: 4 });
     await expect(page.getByRole("heading", { name: "승차권을 확인해 주세요" })).toBeVisible();
-    await expect(phoneScreen(page)).toContainText("1,880엔");
-    await expect(root.getByText("1,880円", { exact: true }).last()).toBeVisible();
+    await expect(phoneScreen(page)).toContainText("2,020엔");
+    await expect(root.getByText("2,020円", { exact: true }).last()).toBeVisible();
     await expectNoWon(page, "Korean phone, the review");
   });
 
   for (const [language, sentence] of Object.entries(HERO)) {
-    test(`@live typing the compound order in ${language === "ko" ? "Korean" : "English"} reaches real Gemini and the Japanese kiosk shows its three lines and 1,700 yen`, async ({ page }) => {
+    test(`@live typing the compound order in ${language === "ko" ? "Korean" : "English"} reaches real Gemini and the Japanese kiosk shows its three lines and 1,840 yen`, async ({ page }) => {
       test.skip(process.env.E2E_LIVE !== "1", "calls real Gemini; run with E2E_LIVE=1");
       await startMetroDemo(page);
       await page.getByRole("textbox", { name: "Type your order" }).fill(sentence);
@@ -250,9 +255,9 @@ test.describe("the kiosk by touch", () => {
     const checkout = page.waitForResponse((r) => r.url().endsWith("/api/command") && r.request().postDataJSON()?.type === "requestCheckout");
     await root.getByRole("button", { name: "購入する", exact: true }).click();
     const reply = (await (await checkout).json()) as { total: number; cart: CartLine[] };
-    expect(reply.total).toBe(1700);
+    expect(reply.total).toBe(1840);
     expect(cartText(reply.cart)).toEqual(HERO_CART);
-    await expect(root.getByText("1,700円", { exact: true }).last()).toBeVisible();
+    await expect(root.getByText("1,840円", { exact: true }).last()).toBeVisible();
     await root.getByRole("button", { name: "お支払い", exact: true }).click();
     await root.getByRole("button", { name: "カード", exact: true }).click();
     await root.getByRole("button", { name: "カードを入れる" }).click();
@@ -271,7 +276,7 @@ test.describe("the kiosk by touch", () => {
     await expect(page.getByRole("button", { name: "日本語" })).toHaveAttribute("aria-pressed", "true");
     await expect(root).toHaveAttribute("lang", "ja");
     await expect(root.getByRole("heading", { name: "上野から きっぷうりば" })).toBeVisible();
-    await expect(root.getByText("800円")).toBeVisible();
+    await expect(root.getByText("940円")).toBeVisible();
     await expectNoWon(root, "K1");
 
     // K3: five fare bands and the day pass; each sign shows the kanji, its reading and the adult one-way fare, cheapest
@@ -332,7 +337,7 @@ test.describe("the kiosk by touch", () => {
     await readClaim(page);
     await page.getByRole("button", { name: "English" }).click();
     await expect(root).toHaveAttribute("lang", "en");
-    await expect(root.getByText("¥800")).toBeVisible();
+    await expect(root.getByText("¥940")).toBeVisible();
     await page.getByRole("button", { name: /Buy by touch/ }).click();
     await root.getByRole("button", { name: "¥280–300", exact: true }).click();
     await expect(buttonWithText(root, "Shinjuku")).toContainText("新宿");
@@ -345,7 +350,7 @@ test.describe("the kiosk by touch", () => {
 
     await page.getByRole("button", { name: "한국어" }).click();
     await expect(root).toHaveAttribute("lang", "ko");
-    await expect(root.getByText("800엔")).toBeVisible();
+    await expect(root.getByText("940엔")).toBeVisible();
     await page.getByRole("button", { name: /화면을 눌러서 구매/ }).click();
     await root.getByRole("button", { name: "280–300엔", exact: true }).click();
     await expect(buttonWithText(root, "신주쿠")).toContainText("新宿");
@@ -387,6 +392,8 @@ for (const { fixture, ip, says, want } of SPOKEN) {
     let bubbles: string[] = [];
     let kibo: string[] = [];
     let choices: string[] = [];
+    // The kiosk's current tab once the order is in (11-27: it stays on the place's fare band, not on the pass).
+    let tab = "";
     try {
       const context = await browser.newContext({
         baseURL: info.project.use.baseURL,
@@ -431,15 +438,19 @@ for (const { fixture, ip, says, want } of SPOKEN) {
       kibo = modelBefore >= 0 ? (await model.allInnerTexts()).slice(modelBefore) : [];
       bubbles = await page.locator("[data-bubble]").allInnerTexts();
       choices = await page.locator("[data-choices] button").allInnerTexts();
+      tab = (await kioskRoot(page).getByRole("navigation", { name: "乗車券の種類" }).locator('button[aria-current="true"]').allInnerTexts()).join("|").replace(/\s+/g, "");
       await mic.click();
       await expect(mic).toHaveAttribute("data-voice-state", "off");
       expect(cartText(cart), `commands=[${commands.join(", ")}] choices=[${choices.join(" | ")}] bubbles=[${bubbles.join(" | ")}]`).toEqual(want);
-      if (want === HERO_CART) await expectHeroOnKiosk(page);
+      if (want === HERO_CART) {
+        await expectHeroOnKiosk(page);
+        expect(tab, "the kiosk's tab after the spoken order").toBe("180〜200円");
+      }
       await expectNoWon(page, fixture);
     } finally {
       if (process.env.METRO_LIVE_LOG) {
         const total = cart.reduce((n, l) => n + l.unitPrice * l.qty, 0);
-        appendFileSync(process.env.METRO_LIVE_LOG, `${JSON.stringify({ at: new Date().toISOString(), fixture, says, want, cart: cartText(cart), total, commands, choices, kibo, bubbles })}\n`);
+        appendFileSync(process.env.METRO_LIVE_LOG, `${JSON.stringify({ at: new Date().toISOString(), fixture, says, want, cart: cartText(cart), total, tab, commands, choices, kibo, bubbles })}\n`);
       }
       await browser.close();
     }

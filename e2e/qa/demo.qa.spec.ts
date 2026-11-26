@@ -420,7 +420,7 @@ test.describe(() => {
     await check(page, info, "D2-metro-empty", firstExampleInView(page));
 
     // A new line per viewport, so each screenshot falls inside its own 2 s highlight.
-    // The compound order: 2 x 360 + 180 + 800 = 1,700 yen.
+    // The compound order: 2 x 360 + 180 + 940 = 1,840 yen.
     const lines = [
       { itemId: "asakusa", selections: { ticket: ["adult_round"] }, qty: 2 },
       { itemId: "asakusa", selections: { ticket: ["child_round"] }, qty: 1 },
@@ -457,13 +457,13 @@ test.describe(() => {
         while (box && box.scrollHeight <= box.clientHeight + 1) box = box.parentElement;
         if (box) box.scrollTop = 0;
       });
-      await expect(page.locator("[data-cart-summary]")).toHaveText("4 tickets · ¥1,700");
+      await expect(page.locator("[data-cart-summary]")).toHaveText("4 tickets · ¥1,840");
     }, [{ width: 1280, height: 720 }]);
 
     await command(request, s.deviceToken, { sessionId: s.sessionId, type: "requestCheckout", args: {}, source: "voice", utteranceSeq: ++seq });
     await expect(page.getByRole("heading", { name: "Please check your tickets" })).toBeVisible();
     await expect(kioskRoot(page)).toHaveAttribute("data-screen", "review");
-    await expect(kioskRoot(page).getByText("1,700円", { exact: true }).last()).toBeVisible();
+    await expect(kioskRoot(page).getByText("1,840円", { exact: true }).last()).toBeVisible();
     await check(page, info, "D2-metro-confirm", payInView(page));
 
     await page.getByRole("button", { name: "Yes, pay now" }).click();

@@ -579,7 +579,7 @@ test.describe("the metro ticket machine on the phone", () => {
   // Its own address: four more sessions (R-005).
   test.use({ extraHTTPHeaders: { "X-Forwarded-For": "192.0.2.215" } });
 
-  // 2 x 360 + 180 + 800 = 1,700 yen (data/kiosks/jp_metro.json).
+  // 2 x 360 + 180 + 940 = 1,840 yen (data/kiosks/jp_metro.json).
   const HERO_LINES = [
     { itemId: "asakusa", variant: "single", qty: 2, selections: { ticket: ["adult_round"] } },
     { itemId: "asakusa", variant: "single", qty: 1, selections: { ticket: ["child_round"] } },
@@ -599,8 +599,8 @@ test.describe("the metro ticket machine on the phone", () => {
     for (const line of HERO_LINES) await s.phone("addToCart", line, { utteranceSeq: 1 });
     const cart = page.getByRole("region", { name: "Your tickets" });
     await expect(cart.locator("li")).toHaveCount(3);
-    await expect(cart.getByRole("heading")).toContainText("4 tickets");
-    await expect(cart).toContainText("¥1,700");
+    await expect(cart.getByRole("heading")).toHaveText("Your tickets · 4");
+    await expect(cart).toContainText("¥1,840");
     await check(page, info, "P3-metro-tickets");
 
     await s.phone("offerChoices", stations);
@@ -655,8 +655,8 @@ test.describe("the metro ticket machine on the phone", () => {
   // Larger text at 360 and 320 wide, in both phone languages (R-019): the mixed cart, the choices, the confirm card
   // and the number.
   for (const lang of [
-    { id: "ko", locale: "ko-KR", hero: "아사쿠사까지 어른 둘, 아이 하나 왕복이요. 그리고 1일권도 한 장 주세요.", count: "4장", total: "1,700엔", choice: "480엔", suffix: "-ko-large" },
-    { id: "en", locale: "en-US", hero: "Two adults and one child to Asakusa, round trip, and one day pass.", count: "4 tickets", total: "¥1,700", choice: "¥480", suffix: "-en-large" },
+    { id: "ko", locale: "ko-KR", hero: "아사쿠사까지 어른 둘, 아이 하나 왕복이요. 그리고 1일권도 한 장 주세요.", count: "4장", total: "1,840엔", choice: "480엔", suffix: "-ko-large" },
+    { id: "en", locale: "en-US", hero: "Two adults and one child to Asakusa, round trip, and one day pass.", count: "Your tickets · 4", total: "¥1,840", choice: "¥480", suffix: "-en-large" },
   ] as const) {
   test(`P3 to P6 in ${lang.id === "ko" ? "Korean" : "English"} with larger text, at 360 and 320 wide: yen, never won`, async ({ browser }, info) => {
     const ctx = await browser.newContext({
