@@ -654,7 +654,30 @@ test.describe("the first hello", () => {
     await expect(mic).toHaveAttribute("data-voice-state", "ready", { timeout: 8000 });
   });
 
-  test("P1: the microphone is refused while the connection opens: voice ends, and the connection it began is closed", async ({ page, request }) => {
+  test("P2: a hold during the phone's greeting with Live already connected: the greeting stops, the words go up, and Live's answer is heard", async ({ page, request }) => {
+    const live = await recordingLive(page, { clip: true });
+    live.open();
+    await openPhone(page, request);
+    await page.getByRole("button", { name: "Turn on the microphone" }).click();
+    const mic = micButton(page);
+    await expect(mic).toHaveAttribute("data-voice-state", "speaking");
+    // Connected under the greeting, which still plays (3.8 s).
+    await expect.poll(() => live.sent()).toEqual(["said"]);
+    await expect(mic).toHaveAttribute("data-voice-state", "speaking");
+    await holdMic(page);
+    // The person comes first: the greeting stops and what is said goes up at once, not muted as under the AI's voice.
+    await expect(mic).toHaveAttribute("data-voice-state", "listening");
+    await expect.poll(() => live.sent()).toEqual(["said", "audio"]);
+    await page.waitForTimeout(1000);
+    await page.mouse.up();
+    await expect.poll(() => live.sent()).toEqual(["said", "audio", "end"]);
+    await expect(mic).toHaveAttribute("data-voice-state", "thinking");
+    // Live's answer to those words is played: nothing took the cut-off greeting for a reply of Live's to drop.
+    live.say();
+    await expect(mic).toHaveAttribute("data-voice-state", "speaking");
+  });
+
+  test("P1: the browser asks about the microphone and the person refuses: voice ends and no voice start was spent", async ({ page, request }) => {
     const live = await recordingLive(page, { clip: true });
     live.open();
     // The browser asks, and the person says no after a while.
@@ -668,12 +691,33 @@ test.describe("the first hello", () => {
     await openPhone(page, request);
     await page.getByRole("button", { name: "Turn on the microphone" }).click();
     await expect(page.getByText("The microphone isn't available. Please type instead.")).toBeVisible();
-    // One voice start was asked for by the tap; its connection does not stay open, and nothing was said to Live or
-    // by the phone (the greeting waits for the microphone when the browser has to ask).
+    await page.waitForTimeout(500);
+    // Until the browser's question is answered nothing is asked of the server: a refusal costs none of the order's
+    // 6 voice starts or the address's 24 a day (I-148), and the phone has said nothing.
+    expect(live.tokens()).toBe(0);
+    expect(live.closed()).toBe(0);
+    expect(live.sent()).toEqual([]);
+    await expect(page.getByText("Hi! Eat here or take out? Hold the mic button while you talk.")).toHaveCount(0);
+  });
+
+  test("P1: the microphone was allowed before but cannot be opened: voice ends, and the connection the tap began is closed", async ({ page, request }) => {
+    const live = await recordingLive(page, { clip: true });
+    live.open();
+    await page.addInitScript(() => {
+      navigator.mediaDevices.getUserMedia = async () => {
+        await new Promise((r) => setTimeout(r, 1500));
+        throw new DOMException("in use", "NotReadableError");
+      };
+      Object.defineProperty(navigator, "permissions", { value: { query: async () => ({ state: "granted" }) } });
+    });
+    await openPhone(page, request);
+    await page.getByRole("button", { name: "Turn on the microphone" }).click();
+    await expect(page.getByText("The microphone isn't available. Please type instead.")).toBeVisible();
+    // The tap asked for its one voice start, since the browser would not ask; the connection does not stay open,
+    // and Live was told nothing.
     expect(live.tokens()).toBe(1);
     await expect.poll(() => live.closed()).toBe(1);
     expect(live.sent()).toEqual([]);
-    await expect(page.getByText("Hi! Eat here or take out? Hold the mic button while you talk.")).toHaveCount(0);
   });
 });
 

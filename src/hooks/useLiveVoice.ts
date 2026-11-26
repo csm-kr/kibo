@@ -734,14 +734,16 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
     if (r.stopped) return free(r);
     if (!r.release) return end(r, "error", pt("voiceOtherTab", o.locale));
 
-    // The tap is the person's wish to talk (11-26, the first hello): the connection is made while the microphone
-    // opens, not after it. A refused microphone ends voice, and the connection with it.
-    void connect(r).catch((e) => end(r, "error", failure(e)));
-    // The greeting is heard at once when the browser will not ask about the microphone, else when the person has
-    // allowed it: it never talks under the browser's question.
+    // The first hello (11-26): when the browser will not ask about the microphone, the connection is made and the
+    // greeting said while the microphone opens, not after it. When it will ask, both wait for the person's answer:
+    // a refusal must not spend a voice start (I-148), and the greeting never talks under the browser's question.
+    const begin = () => {
+      void connect(r).catch((e) => end(r, "error", failure(e)));
+      void sayGreeting(r);
+    };
     const allowed = await micAllowed();
     if (r.stopped) return free(r);
-    if (allowed) void sayGreeting(r);
+    if (allowed) begin();
 
     try {
       if (!navigator.mediaDevices?.getUserMedia) throw new Error("no microphone");
@@ -752,7 +754,7 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
       });
       if (r.stopped) return free(r);
       if (allowed) greetLate(r);
-      else void sayGreeting(r);
+      else begin();
       await recorder;
       if (r.stopped) return free(r);
       const node = new AudioWorkletNode(ctx, "pcm-recorder");
