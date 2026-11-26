@@ -560,6 +560,7 @@ async function recordingLive(page: Page, opts: { clip?: boolean } = {}) {
   let frames = 0;
   let tokens = 0;
   let closed = 0;
+  let connected = false;
   const note = (what: string) => {
     if (sent.at(-1) !== what) sent.push(what);
   };
@@ -576,6 +577,7 @@ async function recordingLive(page: Page, opts: { clip?: boolean } = {}) {
       if (!setup) {
         setup = true;
         socket = ws;
+        connected = true;
         return ws.send(JSON.stringify({ setupComplete: {} }));
       }
       if (text.includes("audioStreamEnd")) note("end");
@@ -594,6 +596,8 @@ async function recordingLive(page: Page, opts: { clip?: boolean } = {}) {
     /** Requests for a voice start, and connections the phone closed. */
     tokens: () => tokens,
     closed: () => closed,
+    /** Live has answered the setup: the connection is open. */
+    connected: () => connected,
     say: () => socket!.send(JSON.stringify({ serverContent: { modelTurn: { parts: [{ inlineData: { mimeType: "audio/pcm;rate=24000", data: voice } }] } } })),
     interrupted: () => socket!.send(JSON.stringify({ serverContent: { interrupted: true } })),
   };
@@ -675,6 +679,33 @@ test.describe("the first hello", () => {
     // Live's answer to those words is played: nothing took the cut-off greeting for a reply of Live's to drop.
     live.say();
     await expect(mic).toHaveAttribute("data-voice-state", "speaking");
+  });
+
+  test("P2: the connection opens before the microphone does: Live hears nothing until the microphone is open, then what the phone said, and never greets", async ({ page, request }) => {
+    const live = await recordingLive(page, { clip: true });
+    live.open();
+    // The microphone was allowed on an earlier visit and takes a while to open, as on a phone.
+    await page.addInitScript(() => {
+      const open = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+      navigator.mediaDevices.getUserMedia = async (c) => {
+        await new Promise((r) => setTimeout(r, 3000));
+        return open(c);
+      };
+      Object.defineProperty(navigator, "permissions", { value: { query: async () => ({ state: "granted" }) } });
+    });
+    await openPhone(page, request);
+    await page.getByRole("button", { name: "Turn on the microphone" }).click();
+    const mic = micButton(page);
+    // The tap asked for its one voice start and the connection is open, under the greeting; no hold counts yet.
+    await expect.poll(() => live.connected()).toBe(true);
+    expect(live.tokens()).toBe(1);
+    await expect(mic).toHaveAttribute("data-voice-state", "starting");
+    await page.waitForTimeout(500);
+    expect(live.sent()).toEqual([]);
+    // The microphone opens: Live is told what the phone said, once, and is never asked to greet.
+    await expect.poll(() => live.sent(), { timeout: 10_000 }).toEqual(["said"]);
+    await expect(mic).toHaveAttribute("data-voice-state", "ready", { timeout: 10_000 });
+    expect(live.sent()).toEqual(["said"]);
   });
 
   test("P1: the browser asks about the microphone and the person refuses: voice ends and no voice start was spent", async ({ page, request }) => {
