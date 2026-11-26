@@ -48,6 +48,11 @@ const SETTLE_MS = 1200;
 // later line once the phone has settled, or after this long regardless.
 const FIRST_LINE_MS = 6000;
 const OVER_AFTER_MS = 6000;
+// --wait (kibo-59 11-27): in the babble conditions each later line starts 0.5 s after KIBO's reply to the last one
+// has played (the mic leaves "speaking"), never over it; after this long with no reply the run stops, "timed out
+// waiting". The first line keeps its fixed time.
+const WAIT = process.argv.includes("--wait");
+const WAIT_MS = 20_000;
 
 const b64 = (name: string) => readFileSync(join(DIR, `${name}.wav`)).toString("base64");
 const CLIPS = {
@@ -185,6 +190,7 @@ async function one(condition: string, run: number, ip: string): Promise<Run> {
   const usage: Usage[] = [];
   const browser = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required", "--use-fake-ui-for-media-stream"] });
   let status = "";
+  let watch: ReturnType<typeof setInterval> | undefined;
   try {
     const ctx = await browser.newContext({
       viewport: { width: 390, height: 844 },
@@ -247,7 +253,7 @@ async function one(condition: string, run: number, ip: string): Promise<Run> {
       ]);
     let last = "";
     let hintShown = false;
-    const watch = setInterval(() => {
+    watch = setInterval(() => {
       void state()
         .then(([s, hint]) => {
           if (Boolean(hint) !== hintShown) {
@@ -274,7 +280,13 @@ async function one(condition: string, run: number, ip: string): Promise<Run> {
       }
       return false;
     };
-    const say = (clip: string, db = CUSTOMER_DB) => phone.evaluate(([c, d]) => (window as unknown as { __say(c: string, d: number): Promise<number> }).__say(c, d), [clip, db] as const);
+    /** When the customer's last line ended, by this script's clock. */
+    let lineEnd = 0;
+    const say = async (clip: string, db = CUSTOMER_DB) => {
+      const end = await phone.evaluate(([c, d]) => (window as unknown as { __say(c: string, d: number): Promise<number> }).__say(c, d), [clip, db] as const);
+      lineEnd = Date.now();
+      return end;
+    };
     const until = async (want: () => boolean, ms: number) => {
       const t = Date.now();
       while (Date.now() - t < ms && !want()) await phone.waitForTimeout(50);
@@ -289,10 +301,33 @@ async function one(condition: string, run: number, ip: string): Promise<Run> {
     }
     const babble = condition === "chat" || condition === "menu";
     // With a neighbour talking the phone may never sit at "ready": the customer speaks anyway, over them (kibo-59).
+    /** --wait: KIBO has spoken since the last line ended, and has stopped for 0.5 s. */
+    const kiboDone = async () => {
+      const from = lineEnd - t0;
+      const t = Date.now();
+      while (Date.now() - t < WAIT_MS) {
+        const replied = out.states.some((x) => x.startsWith("speaking@") && Number(x.slice("speaking@".length)) >= from);
+        if (replied && last !== "speaking") {
+          await phone.waitForTimeout(500);
+          if (last !== "speaking") return;
+        }
+        await phone.waitForTimeout(50);
+      }
+      throw new Error("timed out waiting");
+    };
+    /** Before a later line: whether the customer says it now. A line said while KIBO speaks counts in spokeOver. */
+    const mayTalk = async (timeout?: number): Promise<boolean> => {
+      if (WAIT && babble) {
+        await kiboDone();
+        if (last === "speaking") out.spokeOver++;
+        return true;
+      }
+      if (await settled(babble ? OVER_AFTER_MS : timeout)) return true;
+      if (babble) out.spokeOver++;
+      return babble;
+    };
     const turnFree = async () => {
-      if (await settled(babble ? OVER_AFTER_MS : undefined)) return;
-      if (!babble) throw new Error(`never ready (status ${status})`);
-      out.spokeOver++;
+      if (!(await mayTalk())) throw new Error(`never ready (status ${status})`);
     };
     if (condition === "slowclip") {
       // Before the clip arrives: the person talks first.
@@ -313,34 +348,28 @@ async function one(condition: string, run: number, ip: string): Promise<Run> {
     }
     if (!(await until(() => status === "confirming" || status === "paying", 30_000))) {
       // KIBO may have asked something first; say it once more.
-      if (await settled(babble ? OVER_AFTER_MS : undefined)) await say(CLIPS.pay);
-      else if (babble) {
-        out.spokeOver++;
-        await say(CLIPS.pay);
-      }
+      if (await mayTalk()) await say(CLIPS.pay);
       if (!(await until(() => status === "confirming" || status === "paying", 30_000))) throw new Error(`no review (status ${status})`);
     }
     if (condition === "review") {
       if (await settled()) await say(CLIPS.chat[0], CUSTOMER_DB);
     }
     for (let i = 0; i < 3 && status !== "paying"; i++) {
-      if (!(await settled(babble ? OVER_AFTER_MS : 30_000))) {
-        if (!babble) break;
-        out.spokeOver++;
-      }
+      if (!(await mayTalk(30_000))) break;
       if (status === "paying") break;
       out.yesEnds.push(await say(CLIPS.yes));
       await until(() => status === "paying", 15_000);
     }
     out.ok = status === "paying";
     if (out.ok && out.paidAt) out.lastWordToPayingMs = out.paidAt - out.yesEnds[out.yesEnds.length - 1];
-    clearInterval(watch);
     await phone.evaluate(() => (window as unknown as { __quiet(): void }).__quiet()).catch(() => {});
     // The last usage message comes with the last turn.
     await phone.waitForTimeout(1500);
   } catch (e) {
     out.error = String(e).slice(0, 300);
   } finally {
+    // Also on a failed run: a poll left running keeps the process alive after the batch (11-27).
+    clearInterval(watch);
     await browser.close();
   }
   out.checks = serverLines()
