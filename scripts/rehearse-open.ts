@@ -53,6 +53,9 @@ const OVER_AFTER_MS = 6000;
 // waiting". The first line keeps its fixed time.
 const WAIT = process.argv.includes("--wait");
 const WAIT_MS = 20_000;
+// --first-after-clip (kibo-59 11-27): in the babble conditions the first line starts 0.3 s after the greeting clip
+// ends (the first "speaking" gives way), as most people answer, instead of at the fixed time.
+const FIRST_AFTER_CLIP = process.argv.includes("--first-after-clip");
 
 const b64 = (name: string) => readFileSync(join(DIR, `${name}.wav`)).toString("base64");
 const CLIPS = {
@@ -332,6 +335,15 @@ async function one(condition: string, run: number, ip: string): Promise<Run> {
     if (condition === "slowclip") {
       // Before the clip arrives: the person talks first.
       await phone.waitForTimeout(1500);
+      await say(CLIPS.enrol);
+    } else if (babble && FIRST_AFTER_CLIP) {
+      const clipOver = () => {
+        const i = out.states.findIndex((x) => x.startsWith("speaking@"));
+        return i >= 0 && i < out.states.length - 1;
+      };
+      if (!(await until(clipOver, 15_000))) throw new Error("no greeting clip");
+      await phone.waitForTimeout(300);
+      out.customerFirstAt = Date.now() - t0;
       await say(CLIPS.enrol);
     } else if (babble) {
       // At a fixed time after the tap, whatever the phone is doing.
