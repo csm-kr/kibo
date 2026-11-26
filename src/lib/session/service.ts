@@ -15,6 +15,7 @@ import type {
 } from "@/lib/store/types";
 import { hashToken, newSessionId, newToken, tokenMatches } from "@/lib/tokens";
 import type { Actor, CartLine, DineOption, Session, SessionStatus } from "@/types/session";
+import { voiceInput } from "@/lib/voice/input";
 
 // Store + state machine. Randomness and the clock are read outside the transaction functions,
 // because Firestore may run them several times and a retry must not change ids or tokens.
@@ -270,7 +271,8 @@ export async function runCommand(
             kiosk: getKiosk(s.kioskId),
             newLineId: () => lineId,
             newOrderNumber: () => orderNumber,
-            confirmTapOnly: process.env.CONFIRM_TAP_ONLY === "1",
+            // An open microphone (VOICE_INPUT=open) can hear a bystander's "yes": then only the tap confirms.
+            confirmTapOnly: process.env.CONFIRM_TAP_ONLY === "1" || voiceInput() === "open",
           });
         } catch (e) {
           if (e instanceof CommandError && e.code === "GONE") return expire(s);

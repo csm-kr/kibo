@@ -1,0 +1,174 @@
+// The loudness gate behind VOICE_INPUT=open (ADR-014): it decides from each 40 ms microphone frame's level whether
+// the person at the phone is talking, so the microphone needs no press. Pure logic, no browser API; useLiveVoice
+// feeds it through src/lib/voice/openMic.ts, which turns its opening and closing into the hold machinery's press and
+// release.
+//
+// Copied from the speaker-gate bench (spikes/speaker-gate/candidates/l1-loud/gate.ts with its PICK settings, 11-27),
+// keeping only what that pick uses. Chosen offline on 64 multi-turn mixes with a neighbour 10 dB quieter than the
+// customer: the gate was open for about 20% of the time the neighbour talked alone (the bench's earlier rule 72%),
+// and no customer sentence was cut in two (spikes/speaker-gate/README.md, candidates/l1-loud/README.md "The pick").
+// With a neighbour as loud as the customer it removes nothing; that is what hold to talk is for.
+//
+// - Speech: a frame at least 10 dB over the room floor; the floor falls at once and rises 1 dB/s (WebRTC AGC2).
+// - The level: the loudest 0.6 s of the first turn the gate opened for (the 75th percentile of each 0.6 s of a run of
+//   speech, never louder than the 0.6 s before it, so a bang cannot set it). Until then the loudest such run in the
+//   last 5 s, so the first speaker is always heard. After it, only accepted speech within 3 dB of the level moves it,
+//   0.5 dB per 0.6 s, so a neighbour heard in an overlap cannot drag it down. A hold re-anchors it (anchorTo).
+// - The bar: 6 dB under the level, never under the floor + 6 dB. Opens on 2 near frames of the last 3, from 0.2 s
+//   before the first (or from where the run that set a new level began); closes 1 s after the last near frame, or
+//   after 10 s open (a turn cap: at 0 dB the talk never pauses), and then opens again at once if the talk goes on.
+
+const FRAME_MS = 40;
+const DEPTH_DB = 6;
+const HANG_MS = 1000;
+const PRE_ROLL_MS = 200;
+const COMMIT_MS = 600;
+const RECENT_MS = 5000;
+const MIN_OVER_FLOOR_DB = 6;
+const FLOOR_RISE_DB_PER_S = 1;
+const SPEECH_OVER_FLOOR_DB = 10;
+/** Longer than any customer sentence on the bench (8.9 s) plus the pre-roll and the hang-over. */
+export const MAX_TURN_MS = 10_000;
+const LEARN_WITHIN_DB = 3;
+const LEARN_DB_PER_CHUNK = 0.5;
+
+const COMMIT = COMMIT_MS / FRAME_MS;
+const HANG = HANG_MS / FRAME_MS;
+
+/** A frame's level in dBFS (samples in -1..1). */
+export function frameDb(x: Float32Array): number {
+  let s = 0;
+  for (let i = 0; i < x.length; i++) s += x[i] * x[i];
+  return 10 * Math.log10(Math.max(s / Math.max(1, x.length), 1e-10));
+}
+
+function p75(xs: number[]): number {
+  const s = [...xs].sort((a, b) => a - b);
+  return s[Math.floor(s.length * 0.75)];
+}
+
+/** The loudest 0.6 s of a run of levels, each 0.6 s no louder than the one before (the gate's own rule). */
+function runLevel(levels: number[]): number | null {
+  let best: number | null = null;
+  let prev: number | null = null;
+  for (let i = COMMIT; i <= levels.length; i += COMMIT) {
+    const chunk = p75(levels.slice(i - COMMIT, i));
+    const v = prev === null ? chunk : Math.min(chunk, prev);
+    prev = chunk;
+    best = best === null ? v : Math.max(best, v);
+  }
+  return best;
+}
+
+export function loudGate() {
+  let k = 0;
+  let floor: number | null = null;
+  /** Runs of speech before the level is anchored: their level and when they last spoke. */
+  const runs: { level: number; at: number }[] = [];
+  let level: number | null = null;
+  let run: number[] = [];
+  let runStart = 0;
+  let prevChunk: number | null = null;
+  let near: boolean[] = [];
+  let open = false;
+  let start = 0;
+  let lastNearEnd = 0;
+  let hang = 0;
+  const closed: [number, number][] = [];
+  /** The customer's level once known, and the loudest chunk of the first turn while it lasts. */
+  let anchored: number | null = null;
+  let firstTurnMax: number | null = null;
+  let under = false;
+
+  function closeTurn(seg: [number, number]) {
+    closed.push(seg);
+    open = false;
+    if (anchored === null && firstTurnMax !== null) anchored = firstTurnMax;
+  }
+
+  /** Updates the floor and the level; returns whether the frame is speech. */
+  function track(e: number, t: number): boolean {
+    floor = floor === null || e < floor ? e : floor + Math.min(e - floor, (FLOOR_RISE_DB_PER_S * FRAME_MS) / 1000);
+    const speech = e >= floor + SPEECH_OVER_FLOOR_DB;
+    if (speech) {
+      if (!run.length) {
+        runStart = t;
+        prevChunk = null;
+      }
+      run.push(e);
+    } else run = [];
+    if (run.length >= COMMIT && run.length % COMMIT === 0) {
+      const chunk = p75(run.slice(-COMMIT));
+      const v = prevChunk === null ? chunk : Math.min(chunk, prevChunk);
+      runs.push({ level: v, at: t });
+      prevChunk = chunk;
+      if (open) {
+        if (anchored === null) firstTurnMax = Math.max(firstTurnMax ?? -Infinity, v);
+        else if (Math.abs(v - anchored) <= LEARN_WITHIN_DB) anchored += Math.max(-LEARN_DB_PER_CHUNK, Math.min(LEARN_DB_PER_CHUNK, v - anchored));
+      }
+    }
+    while (runs.length && t - runs[0].at > RECENT_MS) runs.shift();
+    level = anchored ?? (runs.length ? Math.max(...runs.map((r) => r.level)) : null);
+    return speech;
+  }
+
+  function push(e: number): boolean {
+    const t = k * FRAME_MS;
+    const speech = track(e, t);
+    const bar = Math.max(floor! + MIN_OVER_FLOOR_DB, level === null ? -Infinity : level - DEPTH_DB);
+    const isNear = speech && e >= bar;
+    near.push(isNear);
+    if (near.length > 3) near.shift();
+    if (isNear) lastNearEnd = t + FRAME_MS;
+    if (!open && isNear && near.filter(Boolean).length >= 2) {
+      open = true;
+      const firstNear = t - FRAME_MS * (near.length - 1 - near.indexOf(true));
+      const prevEnd = closed.length ? closed[closed.length - 1][1] : 0;
+      // When a run's own level just lowered the bar, its earlier frames belong to the same talker: reach back.
+      const from = run.length >= COMMIT ? Math.min(firstNear, runStart) : firstNear;
+      start = Math.max(prevEnd, from - PRE_ROLL_MS, 0);
+      hang = HANG;
+    } else if (open) {
+      if (isNear) hang = HANG;
+      else hang--;
+      if (hang <= 0) closeTurn([start, lastNearEnd + HANG_MS]);
+      // The cap: this frame closes the turn; the next near frame opens a new one from here.
+      else if (t + FRAME_MS - start >= MAX_TURN_MS) closeTurn([start, t + FRAME_MS]);
+    }
+    under = speech && !isNear && !open;
+    k++;
+    return open;
+  }
+
+  return {
+    /** One frame's level in dBFS; returns whether the gate is open after it. */
+    push,
+    /** One microphone frame of samples; returns whether the gate is open after it. */
+    pushFrame: (x: Float32Array) => push(frameDb(x)),
+    get isOpen() {
+      return open;
+    },
+    /** The last frame was speech the gate kept out: someone talked under the bar. */
+    get under() {
+      return under;
+    },
+    /** Ends an open turn now (the AI began to answer, or a finger took over); the next turn needs new speech. */
+    interrupt() {
+      if (open) closeTurn([start, Math.max(k * FRAME_MS, start + FRAME_MS)]);
+      near = [];
+      run = [];
+      hang = 0;
+    },
+    /** The levels of a hold (the person's own speech, by their press) set the level; under 0.6 s changes nothing. */
+    anchorTo(levels: number[]) {
+      const v = runLevel(levels);
+      if (v === null) return;
+      anchored = v;
+      level = v;
+    },
+    level: () => level,
+    closedSegments: () => [...closed],
+    /** Closed turns and the open one up to now, in ms from the first frame. */
+    segments: (): [number, number][] => (open ? [...closed, [start, Math.max(k * FRAME_MS, lastNearEnd + HANG_MS)]] : [...closed]),
+  };
+}

@@ -60,6 +60,29 @@ describe("buildInstructions", () => {
     expect(rail).toContain("telling the user to insert their card into the machine.");
   });
 
+  describe("VOICE_INPUT=open (no press)", () => {
+    const open = buildInstructions(k, { cart, status: "ordering", dineOption: "take_out", locale: "en", voiceInput: "open" });
+
+    it("adds the flow of meaning: act only on what continues this customer's order, ignore other talk", () => {
+      expect(open).toContain("Follow THIS customer's flow of meaning and act only on what continues it.");
+      expect(open).toMatch(/Ignore everything else without comment/);
+      expect(text).not.toContain("flow of meaning");
+    });
+
+    it("at the review asks for the tap and never offers the spoken yes, which the server refuses", () => {
+      expect(open).toContain('ask the user to check it and, if it is right, to tap "Yes, pay now" on the phone. A spoken yes cannot pay; never ask them to say yes.');
+      expect(open).toContain("Never call confirmCheckout: only the tap confirms.");
+      expect(open).not.toContain("always say they can say yes");
+      expect(open).not.toMatch(/confirmCheckout only when the user clearly says yes/);
+    });
+
+    it("the text agent's instructions do not change", () => {
+      const chat = chatInstructions(k, { cart, status: "ordering", dineOption: "take_out", locale: "en" });
+      expect(chat.system).toContain("always say they can say yes");
+      expect(chat.system).not.toContain("flow of meaning");
+    });
+  });
+
   it("states the grounding and staff rule", () => {
     expect(text).toMatch(/only from the <menu_data> block/);
     expect(text).toContain("callStaff with unknown_info");

@@ -303,6 +303,32 @@ describe("runCommand", () => {
     }
   });
 
+  it("VOICE_INPUT=open refuses an AI confirm even with CONFIRM_TAP_ONLY unset; the tap still confirms", async () => {
+    // With no press, the "new utterance" the confirm rule asks for can be a bystander's (spikes/speaker-gate, 11-27).
+    const order = async () => {
+      const { store, sessionId, claimToken } = await setup();
+      const { deviceToken } = await claimSession(store, { sessionId, claimToken }, T0);
+      const run = (type: string, args: object, extra: Record<string, unknown>, at: number) =>
+        runCommand(store, { body: body(sessionId, type, args, { source: "text", ...extra }), bearer: deviceToken }, at);
+      await run("setDineOption", { option: "eat_in" }, { utteranceSeq: 1 }, T0 + 1);
+      const added = await run("addToCart", SET_ORDER, { utteranceSeq: 1 }, T0 + 1);
+      await run("requestCheckout", {}, { utteranceSeq: 1 }, T0 + 2);
+      const confirm = (extra: Record<string, unknown>) =>
+        runCommand(store, { body: body(sessionId, "confirmCheckout", {}, { cartVersion: added.cartVersion, ...extra }), bearer: deviceToken }, T0 + 5000);
+      return { confirm };
+    };
+    try {
+      vi.stubEnv("CONFIRM_TAP_ONLY", "");
+      vi.stubEnv("VOICE_INPUT", "open");
+      expect(await code((await order()).confirm({ source: "text", utteranceSeq: 2 }))).toBe("CONFLICT");
+      expect((await (await order()).confirm({ source: "button" })).status).toBe("paying");
+      vi.stubEnv("VOICE_INPUT", "hold");
+      expect((await (await order()).confirm({ source: "text", utteranceSeq: 2 })).status).toBe("paying");
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("binds source to the actor: the kiosk sends only touch, the phone never touch", async () => {
     const { store, sessionId, claimToken, kioskToken } = await setup();
     const { deviceToken } = await claimSession(store, { sessionId, claimToken }, T0);

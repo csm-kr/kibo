@@ -7,6 +7,7 @@ import type { CartLine, DineOption, Session, SessionStatus } from "@/types/sessi
 import { choiceLabel, choiceQuestion } from "./choices";
 import { cartForModel } from "./mapping";
 import { menuForModel } from "./menu";
+import type { VoiceInput } from "@/lib/voice/input";
 
 // System instructions shared by Gemini Live and /api/chat. They hold no session id or token:
 // the model only needs the menu and the current order. Food lines (dine option, dessert upsell) appear only on
@@ -23,7 +24,22 @@ type OrderOptions = {
   pendingChoice?: Session["pendingChoice"];
   locale?: Locale;
   language?: SpeechLanguage;
+  /** Gemini Live only: "open" when the microphone needs no press (VOICE_INPUT, src/lib/voice/input.ts). */
+  voiceInput?: VoiceInput;
 };
+
+// VOICE_INPUT=open: the microphone hears the people around the customer too, and the gate passes a neighbour as loud
+// as them. Measured on the speaker-gate bench with the gate (spikes/speaker-gate/README.md, l3-flow-live, 11-27):
+// with it, a neighbour's menu talk at -10 dB put an item in the cart in 2 of 24 sessions (11 of 24 with the bench's
+// earlier gate); whether these lines help on their own was not measured.
+// Word for word as the bench added them, after everything else (spikes/speaker-gate/candidates/l3-flow-live/instructions.txt).
+const OPEN_MIC_RULES = [
+  "Listening in a crowd: the customer's phone microphone also hears the people around them, songs and announcements. Follow THIS customer's flow of meaning and act only on what continues it.",
+  "- Keep a running picture of this customer's order: what they asked for so far and what you just asked them.",
+  "- Treat speech as the customer's only if it continues that flow: it answers the question you just asked, adds to or changes their own order, or is said to you.",
+  "- Ignore everything else without comment: people talking to each other, other topics, song lyrics, announcements. Do not answer it and do not change the order for it.",
+  "- If two different orders seem to arrive at the same moment, or menu items are mentioned that do not fit what the customer has been saying, change nothing and ask one short question, such as whether that was for this order.",
+];
 
 // Voice only: the phone greets through Live when voice opens (owner 10-17); the text agent never gets the note, so its
 // cached system text stays as it was.
@@ -38,7 +54,8 @@ const voiceRules = (kiosk: KioskData) => [
 /** Gemini Live: one text, pinned in the ephemeral token with the order as it was when the token was issued. */
 export function buildInstructions(kiosk: KioskData, opts: OrderOptions): string {
   const { rules, order, menu } = parts(kiosk, opts);
-  return [...rules, ...voiceRules(kiosk), ...order, ...menu].join("\n");
+  const text = [...rules, ...voiceRules(kiosk), ...order, ...menu].join("\n");
+  return opts.voiceInput === "open" ? `${text}\n\n${OPEN_MIC_RULES.join("\n")}` : text;
 }
 
 /**
@@ -252,8 +269,17 @@ function parts(kiosk: KioskData, opts: OrderOptions): { rules: string[]; order: 
           "Status confirming means the order is ready on the kiosk; do not change the cart then unless the user asks.",
         ]
       : [
-          `When the user is done or wants to pay, call requestCheckout. It shows the order on the phone and the ${ticket ? "machine" : "kiosk"}; ask the user to check it. If it is right, they can just say yes (or tap "${payNow}"); always say they can say yes.`,
-          "Call confirmCheckout only when the user clearly says yes in a new turn after their order appeared.",
+          ...(opts.voiceInput === "open"
+            ? [
+                // The server takes only the tap in this mode (src/lib/session/service.ts): an offered spoken yes would
+                // be refused every time.
+                `When the user is done or wants to pay, call requestCheckout. It shows the order on the phone and the ${ticket ? "machine" : "kiosk"}; ask the user to check it and, if it is right, to tap "${payNow}" on the phone. A spoken yes cannot pay; never ask them to say yes.`,
+                "Never call confirmCheckout: only the tap confirms.",
+              ]
+            : [
+                `When the user is done or wants to pay, call requestCheckout. It shows the order on the phone and the ${ticket ? "machine" : "kiosk"}; ask the user to check it. If it is right, they can just say yes (or tap "${payNow}"); always say they can say yes.`,
+                "Call confirmCheckout only when the user clearly says yes in a new turn after their order appeared.",
+              ]),
           // Owner 10-18: after the yes the kiosk opens on its card step (src/lib/kiosk/payment.ts); Live said "proceed on the screen".
           ...(takesCardOnly(kiosk)
             ? [

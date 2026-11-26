@@ -13,6 +13,7 @@ import type { KioskData, Locale } from "@/types/menu";
 import type { CartLine, DineOption, SessionStatus } from "@/types/session";
 import { buildInstructions } from "./instructions";
 import { toolDeclarations } from "./tools";
+import { voiceInput, type VoiceInput } from "@/lib/voice/input";
 
 // Ephemeral Gemini Live tokens (ADR-003). The phone connects to Gemini directly; the token pins the model,
 // instructions and tools, so the browser never sees GEMINI_API_KEY or the instructions.
@@ -142,7 +143,7 @@ export function geminiTokenIssuer(ai?: Pick<GoogleGenAI, "authTokens">): LiveTok
 
 export function liveConfig(
   kiosk: KioskData,
-  opts: { cart: CartLine[]; status: SessionStatus; dineOption: DineOption | null; locale: Locale; language?: SpeechLanguage },
+  opts: { cart: CartLine[]; status: SessionStatus; dineOption: DineOption | null; locale: Locale; language?: SpeechLanguage; voiceInput?: VoiceInput },
 ): { model: string; system: string; tools: object[]; languageCode: string } {
   return {
     model: process.env.GEMINI_LIVE_MODEL ?? "gemini-3.8-live",
@@ -193,6 +194,7 @@ export async function issueLiveToken(
       dineOption: session.dineOption,
       locale: input.locale,
       language: input.language,
+      voiceInput: voiceInput(),
     });
     const { name } = await issuer.create({
       ...config,

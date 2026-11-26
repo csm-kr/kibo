@@ -117,6 +117,22 @@ describe("issueLiveToken", () => {
     }
   });
 
+  it("VOICE_INPUT=open pins the flow-of-meaning lines and the tap-only review; unset pins neither", async () => {
+    try {
+      vi.stubEnv("VOICE_INPUT", "open");
+      const s = await demo();
+      await issue(s, s.deviceToken);
+      expect(issued[0].system).toContain("Follow THIS customer's flow of meaning");
+      expect(issued[0].system).toContain("Never call confirmCheckout: only the tap confirms.");
+      vi.stubEnv("VOICE_INPUT", "");
+      await issue(s, s.deviceToken);
+      expect(issued[1].system).not.toContain("flow of meaning");
+      expect(issued[1].system).toContain("always say they can say yes");
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("UNAUTHORIZED without a token, FORBIDDEN with the kiosk token; nothing issued", async () => {
     const s = await demo();
     expect((await errorOf(issue(s, null))).code).toBe("UNAUTHORIZED");
