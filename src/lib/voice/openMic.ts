@@ -7,7 +7,9 @@ import { loudGate } from "./loudGate";
 //
 // - While the phone's voice plays, a reply is under way, or just after (`deaf`), the gate hears nothing: the greeting
 //   clip and KIBO's replies come out of the speaker into the microphone, and must neither open a turn nor become the
-//   customer's level. This is the existing half-duplex rule, held for the whole reply.
+//   customer's level. This is the existing half-duplex rule, held for the whole reply. Only the greeting clip's frames
+//   (`clip`, and the deaf frames straight after it) reach the gate, as the room: the customer is listening then, so
+//   until a turn anchors the bar sits over any talk heard there (loudGate.ts hearClip).
 // - A finger always wins: a press stops the gate, and the held speech becomes the customer's level, so a quiet
 //   customer, or one whose first turn was a neighbour's, is heard from then on.
 // - About 3 s of speech under the bar with no turn opened: one hint to hold the button (also after a louder passer-by
@@ -34,19 +36,25 @@ export function openMic() {
   let heldLevels: number[] = [];
   let underMs = 0;
   let hinted = false;
+  /** The greeting clip plays, or the deaf frames run on straight after it (its mute tail). */
+  let inClip = false;
 
   return {
-    /** One microphone frame's level. `deaf`: the phone's voice plays or a reply is under way. */
-    frame(db: number, deaf: boolean): MicStep {
+    /** One microphone frame's level. `deaf`: the phone's voice plays or a reply is under way. `clip`: that voice is the
+     *  greeting clip. */
+    frame(db: number, deaf: boolean, clip = false): MicStep {
       if (held) {
         if (!deaf) heldLevels.push(db);
         return NONE;
       }
       if (deaf) {
+        inClip ||= clip;
+        if (inClip) g.hearClip(db);
         if (!g.isOpen) return NONE;
         g.interrupt();
         return { kind: "close" };
       }
+      inClip = false;
       const was = g.isOpen;
       const open = g.push(db);
       heard++;

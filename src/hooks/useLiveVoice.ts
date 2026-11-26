@@ -346,13 +346,14 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
   /**
    * VOICE_INPUT=open: one microphone frame through the gate, before sendFrame. It hears nothing while the phone's voice
    * plays or a reply it will play is under way (half-duplex, for the whole reply), so neither the greeting clip nor
-   * KIBO's answers can open a turn or become the customer's level. An opening is a press whose words reach back to
+   * KIBO's answers can open a turn or become the customer's level; the greeting clip's frames only tell the gate how
+   * loud the room is (openMic.ts). An opening is a press whose words reach back to
    * where the person began: those frames wait in heldBack and go up at four times real time, the frame now and the
    * ones after behind them (sendFrame). A closing is a release.
    */
   function listen(r: Run, frame: Float32Array): boolean {
     const deaf = aiSpeaking(r) || (turns.responding && !r.dropReply);
-    const step = mic.frame(frameDb(frame), deaf);
+    const step = mic.frame(frameDb(frame), deaf, r.clip !== null);
     if (!deaf && !finger) {
       heard.push(int16ToBase64(downsampleTo16k(frame, r.ctx.sampleRate)));
       if (heard.length > LOOK_BACK_FRAMES) heard.shift();

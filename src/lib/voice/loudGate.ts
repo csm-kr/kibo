@@ -23,6 +23,17 @@
 // - The bar: 6 dB under the level, never under the floor + 6 dB. Opens on 2 near frames of the last 3, from 0.2 s
 //   before the first (or from where the run that set a new level began); closes 1 s after the last near frame, or
 //   after 10 s open (a turn cap: at 0 dB the talk never pauses), and then opens again at once if the talk goes on.
+// - The greeting clip's window (hearClip; kibo-fd 11-27): the gate is deaf while the phone's greeting clip plays, but
+//   it hears those frames. The customer is listening then, so talk the microphone hears is someone else's: until a
+//   turn anchors, the bar is at least that talk's level (measured as the level is) + AMBIENT_MARGIN_DB, and a turn
+//   starts at its first frame over the bar, not where its run began. The clip's frames also set the room floor, so a
+//   customer who speaks as the clip ends is heard from the first word. Nothing heard in the clip opens or anchors a
+//   turn. Offline, on the 12 rebuilt rehearsal sessions (a neighbour 10 dB under from the tap, the customer at 6.4 s):
+//   the neighbour's turn came first in 0 of 12 (12 of 12 without it) and the customer's first line went out whole in
+//   12 of 12. With a neighbour as loud as the customer the bar is over both: only the customer's loudest stretches
+//   open it, late (fragments in 11 of 12), and when none do, the hint to hold follows. Unmeasured on a phone: echo of
+//   the clip itself raises the bar (fails safe, the hint); echo cancellation or gain control that lowers the
+//   neighbour during the clip lowers it (fails open, back to the gate without this window).
 
 const FRAME_MS = 40;
 const DEPTH_DB = 6;
@@ -42,6 +53,24 @@ const LEARN_DB_PER_CHUNK = 0.5;
  *  pick), or "near", at its first frame over the bar (the bench's reachBack "near": a neighbour's lead-in is not sent,
  *  so Live hears the customer's short answers; chosen for the field build by kibo-59 11-27). The one switch. */
 export const REACH_BACK: "run" | "near" = "near";
+
+/** How far over the talk heard during the greeting clip the bar sits until a turn anchors. Offline, 3 dB let the
+ *  neighbour take the first turn in 3 of 12 rehearsal sessions; 6 dB split the line of a customer who spoke as the clip
+ *  ended (6 of 12 whole, against 10 of 12 at 4 dB). */
+export const AMBIENT_MARGIN_DB = 4;
+/** Talk frames the clip's window needs before it sets a bar (0.2 s): fewer is a cough or a click, not a talker. */
+const CLIP_TALK_MIN_FRAMES = 5;
+
+/** The greeting clip's window rules, each one switchable: `ambientMarginDb` (A, null: no bar from the clip),
+ *  `floorFromClip` (F) and `nearFirst` (N, which acts only while A's bar does). */
+export interface ClipRules {
+  ambientMarginDb: number | null;
+  floorFromClip: boolean;
+  nearFirst: boolean;
+}
+export const CLIP_RULES: ClipRules = { ambientMarginDb: AMBIENT_MARGIN_DB, floorFromClip: true, nearFirst: true };
+/** All off: the gate as it was before the clip's window (frame for frame). */
+export const CLIP_RULES_OFF: ClipRules = { ambientMarginDb: null, floorFromClip: false, nearFirst: false };
 
 const COMMIT = COMMIT_MS / FRAME_MS;
 const HANG = HANG_MS / FRAME_MS;
@@ -71,7 +100,14 @@ function runLevel(levels: number[]): number | null {
   return best;
 }
 
-export function loudGate(reachBack: "run" | "near" = REACH_BACK) {
+/** The room floor after one more frame: falls at once, rises 1 dB/s. */
+const nextFloor = (f: number | null, e: number): number => (f === null || e < f ? e : f + Math.min(e - f, (FLOOR_RISE_DB_PER_S * FRAME_MS) / 1000));
+
+export function loudGate(reachBack: "run" | "near" = REACH_BACK, rules: ClipRules = CLIP_RULES) {
+  /** The greeting clip's window: its own floor, the talk frames heard over it, and their level (null: no talker). */
+  let clipFloor: number | null = null;
+  const clipTalk: number[] = [];
+  let ambient: number | null = null;
   let k = 0;
   let floor: number | null = null;
   /** Runs of speech before the level is anchored: their level and when they last spoke. */
@@ -105,7 +141,7 @@ export function loudGate(reachBack: "run" | "near" = REACH_BACK) {
 
   /** Updates the floor and the level; returns whether the frame is speech. */
   function track(e: number, t: number): boolean {
-    floor = floor === null || e < floor ? e : floor + Math.min(e - floor, (FLOOR_RISE_DB_PER_S * FRAME_MS) / 1000);
+    floor = nextFloor(floor, e);
     const speech = e >= floor + SPEECH_OVER_FLOOR_DB;
     if (speech) {
       if (!run.length) {
@@ -136,7 +172,9 @@ export function loudGate(reachBack: "run" | "near" = REACH_BACK) {
   function push(e: number): boolean {
     const t = k * FRAME_MS;
     const speech = track(e, t);
-    const bar = Math.max(floor! + MIN_OVER_FLOOR_DB, level === null ? -Infinity : level - DEPTH_DB);
+    // Until a turn anchors, talk heard during the greeting clip holds the bar up (rules.ambientMarginDb).
+    const roomBar = anchored === null && ambient !== null;
+    const bar = Math.max(floor! + MIN_OVER_FLOOR_DB, level === null ? -Infinity : level - DEPTH_DB, roomBar ? ambient! + rules.ambientMarginDb! : -Infinity);
     const isNear = speech && e >= bar;
     near.push(isNear);
     if (near.length > 3) near.shift();
@@ -145,8 +183,9 @@ export function loudGate(reachBack: "run" | "near" = REACH_BACK) {
       open = true;
       const firstNear = t - FRAME_MS * (near.length - 1 - near.indexOf(true));
       const prevEnd = closed.length ? closed[closed.length - 1][1] : 0;
-      // When a run's own level just lowered the bar, its earlier frames belong to the same talker: reach back.
-      const reach = run.length >= COMMIT && !(reachBack === "near" && anchored !== null);
+      // When a run's own level just lowered the bar, its earlier frames belong to the same talker: reach back. Not
+      // while the clip's bar holds: the run's start is then the talk it kept out (rules.nearFirst).
+      const reach = run.length >= COMMIT && !(reachBack === "near" && anchored !== null) && !(rules.nearFirst && roomBar);
       const from = reach ? Math.min(firstNear, runStart) : firstNear;
       start = Math.max(prevEnd, from - PRE_ROLL_MS, 0);
       fromCap = capped && start - prevEnd < HANG_MS;
@@ -202,6 +241,16 @@ export function loudGate(reachBack: "run" | "near" = REACH_BACK) {
       anchored = v;
       level = v;
       epoch++;
+    },
+    /** A frame heard while the greeting clip plays, or in the deaf tail straight after it: the room, since the customer
+     *  is listening. It sets the floor (rules.floorFromClip) and the bar until a turn anchors (rules.ambientMarginDb);
+     *  it never opens a turn or counts as a turn's speech. */
+    hearClip(e: number) {
+      clipFloor = nextFloor(clipFloor, e);
+      if (rules.floorFromClip) floor = nextFloor(floor, e);
+      if (rules.ambientMarginDb === null || e < clipFloor + SPEECH_OVER_FLOOR_DB) return;
+      clipTalk.push(e);
+      if (clipTalk.length >= CLIP_TALK_MIN_FRAMES) ambient = runLevel(clipTalk) ?? p75(clipTalk);
     },
     level: () => level,
     closedSegments: () => [...closed],

@@ -4,10 +4,10 @@ import { LOOK_BACK_FRAMES, openMic, QUIET_HINT_MS, type MicStep } from "./openMi
 const F = 40;
 const n = (ms: number) => Math.round(ms / F);
 /** Feeds levels and collects the steps that are not "none", with the frame index they came on. */
-function feed(m: ReturnType<typeof openMic>, levels: number[], deaf = false, from = 0) {
+function feed(m: ReturnType<typeof openMic>, levels: number[], deaf = false, from = 0, clip = false) {
   const out: { i: number; step: MicStep }[] = [];
   levels.forEach((db, j) => {
-    const step = m.frame(db, deaf);
+    const step = m.frame(db, deaf, clip);
     if (step.kind !== "none") out.push({ i: from + j, step });
   });
   return out;
@@ -119,5 +119,43 @@ describe("openMic", () => {
     const before = m.epoch();
     feed(m, [...t(-26, 3000), ...q(2000)]);
     expect(m.epoch()).toBe(before + 1);
+  });
+});
+
+// The greeting clip's window (kibo-fd 11-27): what the microphone hears while the phone's clip plays is the room, since
+// the customer is listening; it stays deaf, and until a turn anchors the bar sits over that room (loudGate.ts).
+describe("openMic: the greeting clip's window", () => {
+  const words = (db: number, ms: number) => Array.from({ length: n(ms) }, (_, i) => (i % 25 < 23 ? db : -70));
+
+  it("frames heard while the clip plays, and in the deaf tail after it, set the room's level: a neighbour there stays out", () => {
+    const m = openMic();
+    expect(feed(m, words(-36, 1900), true, 0, true)).toEqual([]);
+    expect(feed(m, words(-36, 320), true)).toEqual([]);
+    expect(feed(m, words(-36, 3700)).filter((s) => s.step.kind === "open")).toEqual([]);
+    expect(feed(m, [...words(-26, 3000), ...q(1500)]).map((s) => s.step.kind)).toEqual(["open", "close"]);
+  });
+
+  it("a reply's deaf frames after the gate has heard are not the clip's: a neighbour talking through a reply is not the room", () => {
+    const m = openMic();
+    feed(m, q(1000));
+    feed(m, words(-36, 3000), true);
+    expect(feed(m, words(-36, 2000)).map((s) => s.step.kind)).toEqual(["open"]);
+  });
+
+  // The mechanism at flat levels. On the rebuilt rehearsal mixes at 0 dB (kibo-fd 11-27) real speech mostly opened the
+  // gate in fragments instead, and the hint came in 1 of 12 sessions (loudGate.test.ts, "a neighbour as loud").
+  it("the under-bar hint still fires: while the clip's bar keeps a voice out, 3 s of it brings one hint to hold", () => {
+    const m = openMic();
+    feed(m, words(-26, 1900), true, 0, true);
+    const steps = feed(m, words(-26, QUIET_HINT_MS + 3000));
+    expect(steps.map((s) => s.step.kind)).toEqual(["hint"]);
+  });
+
+  it("fails safe: a loud echo of the clip itself would keep the customer out, and the hint follows", () => {
+    // Headless runs have no speaker-to-microphone path; on a phone the clip's residue after echo cancellation is unmeasured.
+    const m = openMic();
+    feed(m, words(-16, 1900), true, 0, true);
+    const steps = feed(m, words(-26, QUIET_HINT_MS + 1000));
+    expect(steps.map((s) => s.step.kind)).toEqual(["hint"]);
   });
 });

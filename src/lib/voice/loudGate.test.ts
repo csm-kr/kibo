@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { frameDb, loudGate, REACH_BACK } from "./loudGate";
+import { AMBIENT_MARGIN_DB, CLIP_RULES, CLIP_RULES_OFF, frameDb, loudGate, REACH_BACK } from "./loudGate";
 
 // 40 ms frames, levels in dBFS; -70 is a quiet room.
 const F = 40;
@@ -206,5 +206,90 @@ describe("loudGate", () => {
     const g = loudGate("run");
     for (const e of leadIn) g.push(e);
     expect(firstOpen(g.segments(), 5000)).toBe(5000);
+  });
+});
+
+// The greeting clip's window (kibo-fd 11-27, ordered by kibo-59): on the phone a neighbour already talking when the
+// greeting ends took the first turn in 12 of 12 Live sessions (evidence/open-mic-live/neighbour-first-rise-mid-turn.jsonl),
+// and the customer's first line then fell into KIBO's answer to it. The clip's frames are heard but not pushed.
+describe("loudGate: the greeting clip's window", () => {
+  /** Talk with short gaps, as speech has: 0.92 s at the level, then 80 ms of room. */
+  const words = (db: number, ms: number): number[] => Array.from({ length: Math.round(ms / F) }, (_, i) => (i % 25 < 23 ? db : -70));
+  /** The clip (about 1.9 s) and its 0.3 s mute tail, heard while deaf; then frames pushed from 0 ms. */
+  const clipThen = (clip: number[], after: number[], rules = CLIP_RULES) => {
+    const g = loudGate(REACH_BACK, rules);
+    for (const e of clip) g.hearClip(e);
+    for (const e of after) g.push(e);
+    return g;
+  };
+  // The rehearsal's timing: a neighbour 10 dB under from the tap, the customer's first line about 3.7 s after the clip
+  // ends (6.4 s from the tap), then the neighbour again.
+  const nb = words(-36, 2200);
+  const lineAt = 3720;
+  const after = [...words(-36, lineAt), ...words(-26, 3960), ...words(-36, 3000)];
+  const lineEnd = lineAt + 3960;
+
+  it("the margin is 4 dB (offline: 3 dB let the neighbour take the first turn in 3 of 12 sessions)", () => {
+    expect(AMBIENT_MARGIN_DB).toBe(4);
+  });
+
+  it("a neighbour 10 dB under, talking from the tap through the clip, does not open a turn before the customer", () => {
+    // The first turn starts at the customer's first word, less the 0.2 s pre-roll.
+    const g = clipThen(nb, after);
+    expect(openIn(g.segments(), 0, lineAt - 200)).toBe(false);
+    expect(openIn(g.segments(), lineAt, lineEnd)).toBe(true);
+    // Without the clip's window (the gate before this change) the neighbour takes the first turn.
+    expect(openIn(clipThen(nb, after, CLIP_RULES_OFF).segments(), 0, lineAt - 200)).toBe(true);
+  });
+
+  it("the customer's first line goes out whole: one turn from its first word (minus the pre-roll) to 1 s after its last", () => {
+    const segs = clipThen(nb, after).segments().filter(([, e]) => e > lineAt);
+    expect(segs.length).toBe(1);
+    expect(segs[0][0]).toBeLessThanOrEqual(lineAt);
+    expect(segs[0][0]).toBeGreaterThanOrEqual(lineAt - 200);
+    expect(Math.abs(segs[0][1] - (lineEnd + 1000))).toBeLessThanOrEqual(120);
+  });
+
+  it("no talker during the clip and a quiet start: the gate is today's, frame for frame (a neighbour who starts after it still takes the first turn)", () => {
+    const quiet = q(2200);
+    for (const later of [
+      [...q(1000), ...words(-26, 3960), ...q(1500)],
+      [...q(1000), ...words(-36, 3000), ...words(-26, 3960), ...words(-36, 2000), ...q(1500)],
+    ]) {
+      const on = clipThen(quiet, later);
+      const off = go(later);
+      expect(on.segments()).toEqual(off.segments());
+      expect(on.level()).toEqual(off.level());
+    }
+  });
+
+  it("the clip's frames set the room floor, so a customer who speaks as the clip ends loses no words", () => {
+    // The first pushed frame is speech: today the floor starts on it and the gate waits for a pause.
+    const line = words(-26, 3960);
+    const on = clipThen(q(2200), [...line, ...q(1500)]).segments();
+    expect(on[0][0]).toBe(0);
+    expect(go([...line, ...q(1500)]).segments()[0][0]).toBeGreaterThan(200);
+  });
+
+  it("until the first turn anchors, it starts at its first frame over the bar: a neighbour's talk running into the customer's is not sent", () => {
+    const run = [...q(200), ...t(-36, 2000), ...t(-26, 3000), ...q(1500)];
+    expect(clipThen(nb, run).segments()[0][0]).toBe(2000);
+    // Without it the turn reaches back to the run's start (200 ms) minus the pre-roll: the neighbour's 2 s go out.
+    expect(clipThen(nb, run, { ...CLIP_RULES, nearFirst: false }).segments()[0][0]).toBe(0);
+  });
+
+  // The cost, as measured offline on the rebuilt rehearsal mixes (kibo-fd 11-27), neighbour as loud as the customer:
+  // the bar sits 4 dB over them both, so real speech opens it only on its loudest stretches, late. The customer's line
+  // went out in fragments without its start in 11 of 12 sessions, and the hint to hold came in 1 of 12 (each fragment
+  // restarts its count). Flat levels, as here, show the two ends: nothing opens, or a stretch 5 dB over opens late.
+  it("a neighbour as loud as the customer: the line's start is kept out, and only a stretch over the bar opens a turn, late", () => {
+    const loudNb = words(-26, 2200);
+    const plain = clipThen(loudNb, [...words(-26, 3720), ...words(-26, 3960), ...q(1500)]);
+    expect(plain.segments()).toEqual([]);
+    // The customer stresses a word 5 dB over the rest 2 s into the line.
+    const stressed = [...words(-26, 3720), ...words(-26, 2000), ...t(-21, 600), ...words(-26, 1360), ...q(1500)];
+    const segs = clipThen(loudNb, stressed).segments();
+    expect(segs.length).toBeGreaterThan(0);
+    expect(openIn(segs, 0, 3720 + 1500)).toBe(false);
   });
 });
