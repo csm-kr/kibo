@@ -2,7 +2,7 @@ import { LANGUAGES, lt, type SpeechLanguage } from "@/lib/i18n/languages";
 import { takesCardOnly } from "@/lib/kiosk/payment";
 import { PHONE_NOTE } from "@/lib/voice/dineNote";
 import { GREETING_NOTE } from "@/lib/voice/greeting";
-import type { KioskData, Locale } from "@/types/menu";
+import type { KioskData, Locale, LocalizedName } from "@/types/menu";
 import type { CartLine, DineOption, Session, SessionStatus } from "@/types/session";
 import { choiceLabel, choiceQuestion } from "./choices";
 import { cartForModel } from "./mapping";
@@ -10,7 +10,8 @@ import { menuForModel } from "./menu";
 
 // System instructions shared by Gemini Live and /api/chat. They hold no session id or token:
 // the model only needs the menu and the current order. Food lines (dine option, dessert upsell) appear only on
-// kiosks whose data has them; a ticket machine (domain "ticket") gets its own section instead.
+// kiosks whose data has them; a ticket machine (domain "ticket") gets its own section instead: the airport rail's
+// trains and cards, or, where the data names the machine's own station, fares by destination station (the metro).
 
 /** JSON with `<` and `>` escaped, so no name can end the <menu_data> block (I-152); the model reads it the same. */
 const dataJson = (value: unknown) => JSON.stringify(value).replace(/</g, "\\u003c").replace(/>/g, "\\u003e");
@@ -83,6 +84,32 @@ function paymentLines(kiosk: KioskData): string[] {
   return lines;
 }
 
+/**
+ * The ticket section of a machine that sells by destination station (the metro): the fare depends on the station, so
+ * the model must match the station the user said to the data and never guess one. The passenger types come from the data.
+ */
+function stationTicketLines(kiosk: KioskData, station: LocalizedName): string[] {
+  const passenger = kiosk.items.flatMap((i) => i.optionGroups).find((g) => g.groupId === "passenger");
+  const first = passenger?.options.find((o) => passenger.defaultOptionIds.includes(o.optionId));
+  return [
+    "## Tickets",
+    "This is a ticket machine. Talk about tickets, stations and passengers; never about food, and never ask eat here or take out.",
+    `This machine is at ${station.en} station (${station.ko}): every ticket is a single ride from here to the station in its name, and the fare depends on that station.`,
+    ...(passenger && first
+      ? [`The passenger option sets the fare: ${passenger.options.map((o) => o.name.en).join(" or ")}; ${first.name.en} is the default.`]
+      : []),
+    "Several passengers: call addToCart once per passenger type with qty, all in the same response.",
+    "\"Two adults and a child\" to one station is addToCart with passenger adult and qty 2, and addToCart with passenger child and qty 1.",
+    "The user says a station name, often with an accent or misheard by a sound or two: take the station in the menu data whose name.ko or name.en it clearly is.",
+    "If no station was said, or the name could be more than one station, call offerChoices with pick_item and the stations it could be (at most 6), then ask which one. Never guess a station.",
+    "If the user asks for a station or place that is not in the menu data, never pick another ticket for them.",
+    "Say in one sentence that this machine does not sell a ticket to it, then call offerChoices with pick_item and at most 5 tickets from the menu data, then {kind: staff, id: staff} last, and ask which one. Call callStaff only when the user asks for staff or taps that choice.",
+    "Stops and travel time are in each ticket's subtitle; you may quote them.",
+    "Never name stations, lines, operators or places that are not in the menu data.",
+    "",
+  ];
+}
+
 function parts(kiosk: KioskData, opts: OrderOptions): { rules: string[]; order: string[]; menu: string[] } {
   const locale = opts.locale ?? "en";
   const language = opts.language ?? locale;
@@ -90,6 +117,8 @@ function parts(kiosk: KioskData, opts: OrderOptions): { rules: string[]; order: 
   const brand = kiosk.brand.name.en;
   const ticket = kiosk.domain === "ticket";
   const vocabulary = kiosk.vocabulary;
+  // A ticket machine whose tickets are single rides from its own station to the station in each item's name.
+  const station = ticket ? kiosk.station : undefined;
   const best = kiosk.items.find((i) => i.badge === "best");
   // The confirm button as the phone labels it in this language, so the AI names the words on screen (15-judge-fixes:2).
   const payNow = lt("payNow", language, kiosk.domain);
@@ -106,7 +135,7 @@ function parts(kiosk: KioskData, opts: OrderOptions): { rules: string[]; order: 
     `The phone is set to ${LANGUAGES[language].english}. Use ${LANGUAGES[language].english} only until the user says something; the phone's language is not the user's language.`,
     "Reply in the language of the user's latest own words, spoken or typed: English words get an English reply, Korean words a Korean reply, Japanese words a Japanese reply, and so on, even when the phone or the kiosk screens are another language.",
     "A choice button's label sent as the user's message is not their own words: keep the language of their earlier words.",
-    "Item names: use name.ko for Korean speakers and name.en for everyone else; never translate or invent item names. Prices are in Korean won.",
+    `Item names: use name.ko for Korean speakers and name.en for everyone else; never translate or invent item names. Prices are in ${kiosk.currency === "JPY" ? "Japanese yen" : "Korean won"}.`,
     ...(vocabulary
       ? [
           `On this machine an item is a "${vocabulary.item.en}" (${vocabulary.item.ko}) and the chosen items are "${vocabulary.cart.en}" (${vocabulary.cart.ko}).`,
@@ -169,7 +198,7 @@ function parts(kiosk: KioskData, opts: OrderOptions): { rules: string[]; order: 
     "If the user asks to leave out or change something the item has no option for (for example \"no sauce\"), do what you can and, in the same response as your tool calls, say in one sentence that this kiosk cannot do it.",
     "Speak after your tool calls returned and say what was done (\"Added …\"); never say \"please wait\" or \"I am adding\" about a change that is already made.",
     ticket
-      ? "To change existing lines (\"make that three tickets\", \"a window seat\"), call updateCart on the matching lineIds from the latest cart; never add duplicates."
+      ? `To change existing lines (${station ? '"make that three tickets", "make one a child ticket"' : '"make that three tickets", "a window seat"'}), call updateCart on the matching lineIds from the latest cart; never add duplicates.`
       : "To change existing lines (\"make the fries large\"), call updateCart on the matching lineIds from the latest cart; never add duplicates.",
     "\"No, cancel that\" or \"undo\": call undoLastChange.",
     ...(kiosk.dineOptions
@@ -204,7 +233,7 @@ function parts(kiosk: KioskData, opts: OrderOptions): { rules: string[]; order: 
     ...(kiosk.learned
       ? []
       : [
-          `When the user asks to see the menu or a kind of ${ticket ? "ticket (\"which express tickets are there?\")" : "item (\"show me the drinks\", \"what burgers are there?\")"}, call showMenu with that category so the kiosk screen shows it, then name up to 3 of its items in one short sentence.`,
+          `When the user asks to see the menu or a kind of ${ticket ? (station ? "ticket (\"which stations are on this line?\")" : "ticket (\"which express tickets are there?\")") : "item (\"show me the drinks\", \"what burgers are there?\")"}, call showMenu with that category so the kiosk screen shows it, then name up to 3 of its items in one short sentence.`,
           "For the whole menu, show the first category and say the category names.",
           "When you offer the items of one category with offerChoices, call showMenu with that category in the same response.",
           // QA 10-18: a cheeseburger waiting for single-or-set left the kiosk on 매장/포장, and "키오스크 내려줘" called
@@ -220,7 +249,9 @@ function parts(kiosk: KioskData, opts: OrderOptions): { rules: string[]; order: 
         ]
       : []),
     "",
-    ...(ticket
+    ...(station
+      ? stationTicketLines(kiosk, station)
+      : ticket
       ? [
           "## Tickets",
           "This is a ticket machine. Talk about tickets, destinations and passengers; never about food, and never ask eat here or take out.",

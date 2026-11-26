@@ -44,11 +44,18 @@ const AIRPORT_RAIL: Examples = {
   en: ["Two adult tickets to City Center on the express, please.", "Add one child ticket too.", "Which platform is it?", "I'll pay."],
 };
 
+// The metro ticket machine (data/kiosks/jp_metro.json): one sentence names the station and the passengers.
+const JP_METRO: Examples = {
+  ko: ["호타루사와까지 어른 두 장 주세요.", "어린이 한 장도 추가해 주세요.", "몇 번 승강장이에요?", "결제할게요."],
+  en: ["Two adults to Hotarusawa, please.", "Add one child ticket too.", "Which platform is it?", "I'll pay."],
+};
+
 const BY_KIOSK: Record<string, { phone: Examples; demo?: Examples }> = {
   malo: { phone: MALO, demo: MALO_DEMO },
   doughhouse: { phone: DOUGHHOUSE },
   airport_rail: { phone: AIRPORT_RAIL },
   bunsik: { phone: BUNSIK },
+  jp_metro: { phone: JP_METRO },
 };
 
 export function examplesFor(kioskId: string, locale: Locale, surface: "phone" | "demo" = "phone"): string[] {

@@ -1,0 +1,512 @@
+{
+  "kioskId": "jp_metro",
+  "kind": "direct",
+  "domain": "ticket",
+  "brand": {
+    "name": { "ko": "코하쿠 메트로", "en": "KOHAKU METRO", "ja": "こはくメトロ" },
+    "tagline": { "ko": "코하쿠 중앙역 승차권", "en": "Tickets from Kohaku Central", "ja": "こはく中央駅 きっぷうりば" }
+  },
+  "hero": "/kiosks/jp_metro/hero.svg",
+  "theme": {
+    "primary": "#4A2A68",
+    "primaryDark": "#2E1845",
+    "primaryTint": "#EBE1F5",
+    "accent": "#F4B740",
+    "background": "#F8F6FB",
+    "panel": "#E9E3F1"
+  },
+  "locale": "ja",
+  "locales": ["ja", "en", "ko"],
+  "currency": "JPY",
+  "payment": { "methods": ["card"] },
+  "station": { "ko": "코하쿠 중앙", "en": "Kohaku Central", "ja": "こはく中央" },
+  "vocabulary": {
+    "item": { "ko": "승차권", "en": "ticket", "ja": "乗車券" },
+    "add": { "ko": "선택", "en": "Select", "ja": "選択" },
+    "cart": { "ko": "선택한 승차권", "en": "Selected tickets", "ja": "選択した乗車券" }
+  },
+  "categories": [
+    { "categoryId": "umikaze", "name": { "ko": "우미카제선", "en": "Umikaze Line", "ja": "うみかぜ線" }, "icon": "/kiosks/jp_metro/wave.svg" },
+    { "categoryId": "komorebi", "name": { "ko": "코모레비선", "en": "Komorebi Line", "ja": "こもれび線" }, "icon": "/kiosks/jp_metro/tree.svg" },
+    { "categoryId": "pass", "name": { "ko": "1일권", "en": "Day pass", "ja": "1日券" }, "icon": "/kiosks/jp_metro/pass.svg" }
+  ],
+  "items": [
+    {
+      "itemId": "ikaricho",
+      "name": { "ko": "이카리초", "en": "Ikaricho", "ja": "錨町" },
+      "subtitle": { "ko": "1개 역 · 2분", "en": "1 stop · 2 min", "ja": "1駅 · 2分" },
+      "category": "umikaze",
+      "image": "/kiosks/jp_metro/stops_1.svg",
+      "kcal": null,
+      "badge": null,
+      "allergens": [],
+      "soldOut": false,
+      "availableHours": null,
+      "variants": [{ "variant": "single", "price": 180 }],
+      "optionGroups": [
+        {
+          "groupId": "passenger",
+          "name": { "ko": "승객", "en": "Passenger", "ja": "お客さま" },
+          "appliesTo": ["single"],
+          "required": true,
+          "min": 1,
+          "max": 1,
+          "defaultOptionIds": ["adult"],
+          "options": [
+            { "optionId": "adult", "name": { "ko": "어른", "en": "Adult", "ja": "大人" }, "priceDelta": 0, "soldOut": false },
+            { "optionId": "child", "name": { "ko": "어린이 (6–11세)", "en": "Child (6–11)", "ja": "こども (6〜11歳)" }, "priceDelta": -90, "soldOut": false }
+          ]
+        }
+      ]
+    },
+    {
+      "itemId": "hoshizuna",
+      "name": { "ko": "호시즈나", "en": "Hoshizuna", "ja": "星砂" },
+      "subtitle": { "ko": "2개 역 · 4분", "en": "2 stops · 4 min", "ja": "2駅 · 4分" },
+      "category": "umikaze",
+      "image": "/kiosks/jp_metro/stops_2.svg",
+      "kcal": null,
+      "badge": null,
+      "allergens": [],
+      "soldOut": false,
+      "availableHours": null,
+      "variants": [{ "variant": "single", "price": 180 }],
+      "optionGroups": [
+        {
+          "groupId": "passenger",
+          "name": { "ko": "승객", "en": "Passenger", "ja": "お客さま" },
+          "appliesTo": ["single"],
+          "required": true,
+          "min": 1,
+          "max": 1,
+          "defaultOptionIds": ["adult"],
+          "options": [
+            { "optionId": "adult", "name": { "ko": "어른", "en": "Adult", "ja": "大人" }, "priceDelta": 0, "soldOut": false },
+            { "optionId": "child", "name": { "ko": "어린이 (6–11세)", "en": "Child (6–11)", "ja": "こども (6〜11歳)" }, "priceDelta": -90, "soldOut": false }
+          ]
+        }
+      ]
+    },
+    {
+      "itemId": "uminekodai",
+      "name": { "ko": "우미네코다이", "en": "Uminekodai", "ja": "海猫台" },
+      "subtitle": { "ko": "3개 역 · 7분", "en": "3 stops · 7 min", "ja": "3駅 · 7分" },
+      "category": "umikaze",
+      "image": "/kiosks/jp_metro/stops_3.svg",
+      "kcal": null,
+      "badge": null,
+      "allergens": [],
+      "soldOut": false,
+      "availableHours": null,
+      "variants": [{ "variant": "single", "price": 220 }],
+      "optionGroups": [
+        {
+          "groupId": "passenger",
+          "name": { "ko": "승객", "en": "Passenger", "ja": "お客さま" },
+          "appliesTo": ["single"],
+          "required": true,
+          "min": 1,
+          "max": 1,
+          "defaultOptionIds": ["adult"],
+          "options": [
+            { "optionId": "adult", "name": { "ko": "어른", "en": "Adult", "ja": "大人" }, "priceDelta": 0, "soldOut": false },
+            { "optionId": "child", "name": { "ko": "어린이 (6–11세)", "en": "Child (6–11)", "ja": "こども (6〜11歳)" }, "priceDelta": -110, "soldOut": false }
+          ]
+        }
+      ]
+    },
+    {
+      "itemId": "sangodori",
+      "name": { "ko": "산고도리", "en": "Sangodori", "ja": "珊瑚通り" },
+      "subtitle": { "ko": "4개 역 · 9분", "en": "4 stops · 9 min", "ja": "4駅 · 9分" },
+      "category": "umikaze",
+      "image": "/kiosks/jp_metro/stops_4.svg",
+      "kcal": null,
+      "badge": null,
+      "allergens": [],
+      "soldOut": false,
+      "availableHours": null,
+      "variants": [{ "variant": "single", "price": 220 }],
+      "optionGroups": [
+        {
+          "groupId": "passenger",
+          "name": { "ko": "승객", "en": "Passenger", "ja": "お客さま" },
+          "appliesTo": ["single"],
+          "required": true,
+          "min": 1,
+          "max": 1,
+          "defaultOptionIds": ["adult"],
+          "options": [
+            { "optionId": "adult", "name": { "ko": "어른", "en": "Adult", "ja": "大人" }, "priceDelta": 0, "soldOut": false },
+            { "optionId": "child", "name": { "ko": "어린이 (6–11세)", "en": "Child (6–11)", "ja": "こども (6〜11歳)" }, "priceDelta": -110, "soldOut": false }
+          ]
+        }
+      ]
+    },
+    {
+      "itemId": "kujiramisaki",
+      "name": { "ko": "쿠지라미사키", "en": "Kujiramisaki", "ja": "鯨岬" },
+      "subtitle": { "ko": "5개 역 · 12분", "en": "5 stops · 12 min", "ja": "5駅 · 12分" },
+      "category": "umikaze",
+      "image": "/kiosks/jp_metro/stops_5.svg",
+      "kcal": null,
+      "badge": null,
+      "allergens": [],
+      "soldOut": false,
+      "availableHours": null,
+      "variants": [{ "variant": "single", "price": 260 }],
+      "optionGroups": [
+        {
+          "groupId": "passenger",
+          "name": { "ko": "승객", "en": "Passenger", "ja": "お客さま" },
+          "appliesTo": ["single"],
+          "required": true,
+          "min": 1,
+          "max": 1,
+          "defaultOptionIds": ["adult"],
+          "options": [
+            { "optionId": "adult", "name": { "ko": "어른", "en": "Adult", "ja": "大人" }, "priceDelta": 0, "soldOut": false },
+            { "optionId": "child", "name": { "ko": "어린이 (6–11세)", "en": "Child (6–11)", "ja": "こども (6〜11歳)" }, "priceDelta": -130, "soldOut": false }
+          ]
+        }
+      ]
+    },
+    {
+      "itemId": "yunagi",
+      "name": { "ko": "유나기", "en": "Yunagi", "ja": "夕凪" },
+      "subtitle": { "ko": "6개 역 · 14분", "en": "6 stops · 14 min", "ja": "6駅 · 14分" },
+      "category": "umikaze",
+      "image": "/kiosks/jp_metro/stops_6.svg",
+      "kcal": null,
+      "badge": null,
+      "allergens": [],
+      "soldOut": false,
+      "availableHours": null,
+      "variants": [{ "variant": "single", "price": 260 }],
+      "optionGroups": [
+        {
+          "groupId": "passenger",
+          "name": { "ko": "승객", "en": "Passenger", "ja": "お客さま" },
+          "appliesTo": ["single"],
+          "required": true,
+          "min": 1,
+          "max": 1,
+          "defaultOptionIds": ["adult"],
+          "options": [
+            { "optionId": "adult", "name": { "ko": "어른", "en": "Adult", "ja": "大人" }, "priceDelta": 0, "soldOut": false },
+            { "optionId": "child", "name": { "ko": "어린이 (6–11세)", "en": "Child (6–11)", "ja": "こども (6〜11歳)" }, "priceDelta": -130, "soldOut": false }
+          ]
+        }
+      ]
+    },
+    {
+      "itemId": "kaigarahama",
+      "name": { "ko": "카이가라하마", "en": "Kaigarahama", "ja": "貝がら浜" },
+      "subtitle": { "ko": "7개 역 · 17분", "en": "7 stops · 17 min", "ja": "7駅 · 17分" },
+      "category": "umikaze",
+      "image": "/kiosks/jp_metro/stops_7.svg",
+      "kcal": null,
+      "badge": null,
+      "allergens": [],
+      "soldOut": false,
+      "availableHours": null,
+      "variants": [{ "variant": "single", "price": 300 }],
+      "optionGroups": [
+        {
+          "groupId": "passenger",
+          "name": { "ko": "승객", "en": "Passenger", "ja": "お客さま" },
+          "appliesTo": ["single"],
+          "required": true,
+          "min": 1,
+          "max": 1,
+          "defaultOptionIds": ["adult"],
+          "options": [
+            { "optionId": "adult", "name": { "ko": "어른", "en": "Adult", "ja": "大人" }, "priceDelta": 0, "soldOut": false },
+            { "optionId": "child", "name": { "ko": "어린이 (6–11세)", "en": "Child (6–11)", "ja": "こども (6〜11歳)" }, "priceDelta": -150, "soldOut": false }
+          ]
+        }
+      ]
+    },
+    {
+      "itemId": "shione",
+      "name": { "ko": "시오네", "en": "Shione", "ja": "汐音" },
+      "subtitle": { "ko": "8개 역 · 20분", "en": "8 stops · 20 min", "ja": "8駅 · 20分" },
+      "category": "umikaze",
+      "image": "/kiosks/jp_metro/stops_8.svg",
+      "kcal": null,
+      "badge": null,
+      "allergens": [],
+      "soldOut": false,
+      "availableHours": null,
+      "variants": [{ "variant": "single", "price": 340 }],
+      "optionGroups": [
+        {
+          "groupId": "passenger",
+          "name": { "ko": "승객", "en": "Passenger", "ja": "お客さま" },
+          "appliesTo": ["single"],
+          "required": true,
+          "min": 1,
+          "max": 1,
+          "defaultOptionIds": ["adult"],
+          "options": [
+            { "optionId": "adult", "name": { "ko": "어른", "en": "Adult", "ja": "大人" }, "priceDelta": 0, "soldOut": false },
+            { "optionId": "child", "name": { "ko": "어린이 (6–11세)", "en": "Child (6–11)", "ja": "こども (6〜11歳)" }, "priceDelta": -170, "soldOut": false }
+          ]
+        }
+      ]
+    },
+    {
+      "itemId": "anzunamiki",
+      "name": { "ko": "안즈나미키", "en": "Anzunamiki", "ja": "杏並木" },
+      "subtitle": { "ko": "1개 역 · 2분", "en": "1 stop · 2 min", "ja": "1駅 · 2分" },
+      "category": "komorebi",
+      "image": "/kiosks/jp_metro/stops_1.svg",
+      "kcal": null,
+      "badge": null,
+      "allergens": [],
+      "soldOut": false,
+      "availableHours": null,
+      "variants": [{ "variant": "single", "price": 180 }],
+      "optionGroups": [
+        {
+          "groupId": "passenger",
+          "name": { "ko": "승객", "en": "Passenger", "ja": "お客さま" },
+          "appliesTo": ["single"],
+          "required": true,
+          "min": 1,
+          "max": 1,
+          "defaultOptionIds": ["adult"],
+          "options": [
+            { "optionId": "adult", "name": { "ko": "어른", "en": "Adult", "ja": "大人" }, "priceDelta": 0, "soldOut": false },
+            { "optionId": "child", "name": { "ko": "어린이 (6–11세)", "en": "Child (6–11)", "ja": "こども (6〜11歳)" }, "priceDelta": -90, "soldOut": false }
+          ]
+        }
+      ]
+    },
+    {
+      "itemId": "sasabune",
+      "name": { "ko": "사사부네", "en": "Sasabune", "ja": "笹舟" },
+      "subtitle": { "ko": "2개 역 · 5분", "en": "2 stops · 5 min", "ja": "2駅 · 5分" },
+      "category": "komorebi",
+      "image": "/kiosks/jp_metro/stops_2.svg",
+      "kcal": null,
+      "badge": null,
+      "allergens": [],
+      "soldOut": false,
+      "availableHours": null,
+      "variants": [{ "variant": "single", "price": 180 }],
+      "optionGroups": [
+        {
+          "groupId": "passenger",
+          "name": { "ko": "승객", "en": "Passenger", "ja": "お客さま" },
+          "appliesTo": ["single"],
+          "required": true,
+          "min": 1,
+          "max": 1,
+          "defaultOptionIds": ["adult"],
+          "options": [
+            { "optionId": "adult", "name": { "ko": "어른", "en": "Adult", "ja": "大人" }, "priceDelta": 0, "soldOut": false },
+            { "optionId": "child", "name": { "ko": "어린이 (6–11세)", "en": "Child (6–11)", "ja": "こども (6〜11歳)" }, "priceDelta": -90, "soldOut": false }
+          ]
+        }
+      ]
+    },
+    {
+      "itemId": "kazamizaka",
+      "name": { "ko": "카자미자카", "en": "Kazamizaka", "ja": "風見坂" },
+      "subtitle": { "ko": "3개 역 · 7분", "en": "3 stops · 7 min", "ja": "3駅 · 7分" },
+      "category": "komorebi",
+      "image": "/kiosks/jp_metro/stops_3.svg",
+      "kcal": null,
+      "badge": null,
+      "allergens": [],
+      "soldOut": false,
+      "availableHours": null,
+      "variants": [{ "variant": "single", "price": 220 }],
+      "optionGroups": [
+        {
+          "groupId": "passenger",
+          "name": { "ko": "승객", "en": "Passenger", "ja": "お客さま" },
+          "appliesTo": ["single"],
+          "required": true,
+          "min": 1,
+          "max": 1,
+          "defaultOptionIds": ["adult"],
+          "options": [
+            { "optionId": "adult", "name": { "ko": "어른", "en": "Adult", "ja": "大人" }, "priceDelta": 0, "soldOut": false },
+            { "optionId": "child", "name": { "ko": "어린이 (6–11세)", "en": "Child (6–11)", "ja": "こども (6〜11歳)" }, "priceDelta": -110, "soldOut": false }
+          ]
+        }
+      ]
+    },
+    {
+      "itemId": "tanukimori",
+      "name": { "ko": "타누키모리", "en": "Tanukimori", "ja": "狸森" },
+      "subtitle": { "ko": "4개 역 · 10분", "en": "4 stops · 10 min", "ja": "4駅 · 10分" },
+      "category": "komorebi",
+      "image": "/kiosks/jp_metro/stops_4.svg",
+      "kcal": null,
+      "badge": null,
+      "allergens": [],
+      "soldOut": false,
+      "availableHours": null,
+      "variants": [{ "variant": "single", "price": 220 }],
+      "optionGroups": [
+        {
+          "groupId": "passenger",
+          "name": { "ko": "승객", "en": "Passenger", "ja": "お客さま" },
+          "appliesTo": ["single"],
+          "required": true,
+          "min": 1,
+          "max": 1,
+          "defaultOptionIds": ["adult"],
+          "options": [
+            { "optionId": "adult", "name": { "ko": "어른", "en": "Adult", "ja": "大人" }, "priceDelta": 0, "soldOut": false },
+            { "optionId": "child", "name": { "ko": "어린이 (6–11세)", "en": "Child (6–11)", "ja": "こども (6〜11歳)" }, "priceDelta": -110, "soldOut": false }
+          ]
+        }
+      ]
+    },
+    {
+      "itemId": "hotarusawa",
+      "name": { "ko": "호타루사와", "en": "Hotarusawa", "ja": "蛍沢" },
+      "subtitle": { "ko": "5개 역 · 12분", "en": "5 stops · 12 min", "ja": "5駅 · 12分" },
+      "category": "komorebi",
+      "image": "/kiosks/jp_metro/stops_5.svg",
+      "kcal": null,
+      "badge": null,
+      "allergens": [],
+      "soldOut": false,
+      "availableHours": null,
+      "variants": [{ "variant": "single", "price": 260 }],
+      "optionGroups": [
+        {
+          "groupId": "passenger",
+          "name": { "ko": "승객", "en": "Passenger", "ja": "お客さま" },
+          "appliesTo": ["single"],
+          "required": true,
+          "min": 1,
+          "max": 1,
+          "defaultOptionIds": ["adult"],
+          "options": [
+            { "optionId": "adult", "name": { "ko": "어른", "en": "Adult", "ja": "大人" }, "priceDelta": 0, "soldOut": false },
+            { "optionId": "child", "name": { "ko": "어린이 (6–11세)", "en": "Child (6–11)", "ja": "こども (6〜11歳)" }, "priceDelta": -130, "soldOut": false }
+          ]
+        }
+      ]
+    },
+    {
+      "itemId": "donguriyama",
+      "name": { "ko": "돈구리야마", "en": "Donguriyama", "ja": "団栗山" },
+      "subtitle": { "ko": "6개 역 · 15분", "en": "6 stops · 15 min", "ja": "6駅 · 15分" },
+      "category": "komorebi",
+      "image": "/kiosks/jp_metro/stops_6.svg",
+      "kcal": null,
+      "badge": null,
+      "allergens": [],
+      "soldOut": false,
+      "availableHours": null,
+      "variants": [{ "variant": "single", "price": 260 }],
+      "optionGroups": [
+        {
+          "groupId": "passenger",
+          "name": { "ko": "승객", "en": "Passenger", "ja": "お客さま" },
+          "appliesTo": ["single"],
+          "required": true,
+          "min": 1,
+          "max": 1,
+          "defaultOptionIds": ["adult"],
+          "options": [
+            { "optionId": "adult", "name": { "ko": "어른", "en": "Adult", "ja": "大人" }, "priceDelta": 0, "soldOut": false },
+            { "optionId": "child", "name": { "ko": "어린이 (6–11세)", "en": "Child (6–11)", "ja": "こども (6〜11歳)" }, "priceDelta": -130, "soldOut": false }
+          ]
+        }
+      ]
+    },
+    {
+      "itemId": "kurumidaira",
+      "name": { "ko": "쿠루미다이라", "en": "Kurumidaira", "ja": "胡桃平" },
+      "subtitle": { "ko": "7개 역 · 18분", "en": "7 stops · 18 min", "ja": "7駅 · 18分" },
+      "category": "komorebi",
+      "image": "/kiosks/jp_metro/stops_7.svg",
+      "kcal": null,
+      "badge": null,
+      "allergens": [],
+      "soldOut": false,
+      "availableHours": null,
+      "variants": [{ "variant": "single", "price": 300 }],
+      "optionGroups": [
+        {
+          "groupId": "passenger",
+          "name": { "ko": "승객", "en": "Passenger", "ja": "お客さま" },
+          "appliesTo": ["single"],
+          "required": true,
+          "min": 1,
+          "max": 1,
+          "defaultOptionIds": ["adult"],
+          "options": [
+            { "optionId": "adult", "name": { "ko": "어른", "en": "Adult", "ja": "大人" }, "priceDelta": 0, "soldOut": false },
+            { "optionId": "child", "name": { "ko": "어린이 (6–11세)", "en": "Child (6–11)", "ja": "こども (6〜11歳)" }, "priceDelta": -150, "soldOut": false }
+          ]
+        }
+      ]
+    },
+    {
+      "itemId": "morinoyu",
+      "name": { "ko": "모리노유", "en": "Morinoyu", "ja": "森の湯" },
+      "subtitle": { "ko": "8개 역 · 21분", "en": "8 stops · 21 min", "ja": "8駅 · 21分" },
+      "category": "komorebi",
+      "image": "/kiosks/jp_metro/stops_8.svg",
+      "kcal": null,
+      "badge": null,
+      "allergens": [],
+      "soldOut": false,
+      "availableHours": null,
+      "variants": [{ "variant": "single", "price": 340 }],
+      "optionGroups": [
+        {
+          "groupId": "passenger",
+          "name": { "ko": "승객", "en": "Passenger", "ja": "お客さま" },
+          "appliesTo": ["single"],
+          "required": true,
+          "min": 1,
+          "max": 1,
+          "defaultOptionIds": ["adult"],
+          "options": [
+            { "optionId": "adult", "name": { "ko": "어른", "en": "Adult", "ja": "大人" }, "priceDelta": 0, "soldOut": false },
+            { "optionId": "child", "name": { "ko": "어린이 (6–11세)", "en": "Child (6–11)", "ja": "こども (6〜11歳)" }, "priceDelta": -170, "soldOut": false }
+          ]
+        }
+      ]
+    },
+    {
+      "itemId": "day_pass",
+      "name": { "ko": "1일 승차권", "en": "1-day pass", "ja": "1日乗車券" },
+      "subtitle": { "ko": "전 노선 하루 무제한", "en": "All lines, unlimited today", "ja": "全線 1日乗り放題" },
+      "category": "pass",
+      "image": "/kiosks/jp_metro/pass.svg",
+      "kcal": null,
+      "badge": "best",
+      "allergens": [],
+      "soldOut": false,
+      "availableHours": null,
+      "variants": [{ "variant": "single", "price": 800 }],
+      "optionGroups": [
+        {
+          "groupId": "passenger",
+          "name": { "ko": "승객", "en": "Passenger", "ja": "お客さま" },
+          "appliesTo": ["single"],
+          "required": true,
+          "min": 1,
+          "max": 1,
+          "defaultOptionIds": ["adult"],
+          "options": [
+            { "optionId": "adult", "name": { "ko": "어른", "en": "Adult", "ja": "大人" }, "priceDelta": 0, "soldOut": false },
+            { "optionId": "child", "name": { "ko": "어린이 (6–11세)", "en": "Child (6–11)", "ja": "こども (6〜11歳)" }, "priceDelta": -400, "soldOut": false }
+          ]
+        }
+      ]
+    }
+  ],
+  "upsellRules": []
+}

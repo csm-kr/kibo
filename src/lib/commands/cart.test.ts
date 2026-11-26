@@ -361,6 +361,21 @@ describe("negative price deltas", () => {
   });
 });
 
+describe("metro tickets in yen (jp_metro)", () => {
+  const metro = getKiosk("jp_metro");
+
+  it("two adults to a station cost twice its fare; a child is its own line at half fare", () => {
+    const next = ids();
+    let cart: CartLine[] = [];
+    cart = addLine(metro, cart, { itemId: "hotarusawa", qty: 2 }, AFTERNOON, next).cart;
+    expect(cart).toMatchObject([{ itemId: "hotarusawa", qty: 2, unitPrice: 260, selections: { passenger: ["adult"] } }]);
+    cart = addLine(metro, cart, { itemId: "hotarusawa", selections: { passenger: ["child"] } }, AFTERNOON, next).cart;
+    expect(cart).toHaveLength(2);
+    expect(cart[1]).toMatchObject({ qty: 1, unitPrice: 130, selections: { passenger: ["child"] } });
+    expect(cartTotal(cart)).toBe(650);
+  });
+});
+
 describe("airport rail tickets", () => {
   const rail = getKiosk("airport_rail");
 

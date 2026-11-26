@@ -103,6 +103,25 @@ describe("choicePrice", () => {
   });
 });
 
+describe("choices on the yen metro ticket machine", () => {
+  const metro = getKiosk("jp_metro");
+
+  it("a station button shows its adult fare in yen; a child fare, being lower, shows nothing", () => {
+    expect(choicePrice(metro, { kind: "item", id: "hotarusawa" }, "ko")).toBe("260엔");
+    expect(choicePrice(metro, { kind: "item", id: "hotarusawa" }, "en")).toBe("¥260");
+    expect(choicePrice(metro, { kind: "item", id: "day_pass" }, "en")).toBe("¥800");
+    expect(choicePrice(metro, { kind: "option", id: "child" }, "en")).toBeNull();
+  });
+
+  it("labels stations and passengers from its data, and asks its questions in ticket words", () => {
+    expect(choiceLabel(metro, { kind: "item", id: "hotarusawa" }, "ko")).toBe("호타루사와");
+    expect(choiceLabel(metro, { kind: "item", id: "hotarusawa" }, "en")).toBe("Hotarusawa");
+    expect(choiceLabel(metro, { kind: "option", id: "child" }, "en")).toBe("Child (6–11)");
+    expect(choiceQuestion(metro, { templateId: "pick_item", choices: [] }, "en")).toBe("Which ticket would you like?");
+    expect(choiceQuestion(metro, { templateId: "pick_option", choices: [{ kind: "option", id: "adult" }] }, "ko")).toBe("어느 승객으로 드릴까요?");
+  });
+});
+
 describe("declineLabel", () => {
   it("lets every upsell be declined with one tap", () => {
     expect(declineLabel("upsell", "ko")).toBe("괜찮아요");

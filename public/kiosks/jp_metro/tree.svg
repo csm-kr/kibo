@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="240" height="240" fill="none" stroke="#4A2A68" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Sunlight through trees">
+  <!-- the hillside line: a tree with sunlight through its leaves -->
+  <path d="M12 21v-7"/>
+  <path d="M12 14c-4 0-6.5-2.4-6.5-5.5S8.3 3 12 3s6.5 2.4 6.5 5.5S16 14 12 14z"/>
+  <path d="M12 17l3-2.5M12 15.5l-2.5-2"/>
+  <path d="M8 21h8"/>
+  <path d="M20.5 3.5l-1.5 1.5M21 8h-1.5"/>
+</svg>

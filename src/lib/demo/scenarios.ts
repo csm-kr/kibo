@@ -37,6 +37,7 @@ export interface Scenario {
 const SUNJA: Text = { en: "Sunja, 72", ko: "순자 (72)" };
 const MEI: Text = { en: "Mei, 34, tourist", ko: "메이 (34, 여행객)" };
 const MINSU: Text = { en: "Minsu, 45, low vision", ko: "민수 (45, 저시력)" };
+const JIHO: Text = { en: "Jiho, 29, visiting Japan", ko: "지호 (29, 일본 여행 중)" };
 
 const CONFIRM_CARD: Text = {
   en: "Your order opens for review on the phone and the kiosk. Tap Yes, pay now yourself.",
@@ -213,6 +214,58 @@ const AIRPORT_RAIL: Scenario[] = [
   },
 ];
 
+// The metro ticket machine starts in Japanese and prices each station by distance (data/kiosks/jp_metro.json).
+const JP_METRO: Scenario[] = [
+  {
+    id: "jiho-metro-tickets",
+    kioskId: "jp_metro",
+    persona: JIHO,
+    title: { en: "Jiho's metro tickets", ko: "지호 씨의 지하철 승차권" },
+    goal: {
+      en: "One sentence picks the right station and fare on a ticket machine whose screen is in Japanese.",
+      ko: "화면이 일본어인 발권기에서, 한 문장으로 맞는 역과 요금을 골라요.",
+    },
+    tags: ["ordering", "accessibility"],
+    steps: [
+      {
+        say: { en: "Two adults to Hotarusawa, please.", ko: "호타루사와까지 어른 두 장 주세요." },
+        watch: {
+          en: "The machine finds the station on its Japanese screen and selects two adult tickets at that station's fare.",
+          ko: "발권기가 일본어 화면에서 그 역을 찾아, 그 역 요금으로 어른 두 장을 골라요.",
+        },
+        done: { kind: "cartHas", itemId: "hotarusawa", selections: { passenger: ["adult"] }, qty: 2 },
+      },
+      {
+        say: { en: "Add one child ticket too.", ko: "어린이 한 장도 추가해 주세요." },
+        watch: { en: "A child ticket is added as its own line, at the child fare.", ko: "어린이 승차권이 어린이 요금으로 따로 담겨요." },
+        done: { kind: "cartHas", itemId: "hotarusawa", selections: { passenger: ["child"] }, qty: 1 },
+      },
+      {
+        say: { en: "I'll pay.", ko: "결제할게요." },
+        watch: CONFIRM_CARD,
+        done: { kind: "status", status: "confirming" },
+      },
+    ],
+    stopBeforePay: true,
+  },
+  {
+    id: "metro-platform",
+    kioskId: "jp_metro",
+    persona: JIHO,
+    title: { en: "Which platform?", ko: "몇 번 승강장이에요?" },
+    goal: { en: "Platforms are not in the machine's data, so KIBO calls staff instead of guessing.", ko: "승강장 정보는 발권기 데이터에 없어서, 짐작하지 않고 직원을 불러요." },
+    tags: ["grounding"],
+    steps: [
+      {
+        say: { en: "Which platform is it?", ko: "몇 번 승강장이에요?" },
+        watch: { en: "A staff banner appears on the machine.", ko: "발권기에 직원 호출 안내가 떠요." },
+        done: { kind: "staffCalled" },
+      },
+    ],
+    stopBeforePay: true,
+  },
+];
+
 const DOUGHHOUSE: Scenario[] = [
   {
     id: "learned-pizza",
@@ -279,7 +332,7 @@ const BUNSIK: Scenario[] = [
   },
 ];
 
-const BY_KIOSK: Record<string, Scenario[]> = { malo: MALO, airport_rail: AIRPORT_RAIL, doughhouse: DOUGHHOUSE, bunsik: BUNSIK };
+const BY_KIOSK: Record<string, Scenario[]> = { malo: MALO, airport_rail: AIRPORT_RAIL, doughhouse: DOUGHHOUSE, bunsik: BUNSIK, jp_metro: JP_METRO };
 
 export function scenariosFor(kioskId: string): Scenario[] {
   return Object.hasOwn(BY_KIOSK, kioskId) ? BY_KIOSK[kioskId] : [];

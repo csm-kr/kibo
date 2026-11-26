@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="240" height="240" fill="none" stroke="#4A2A68" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Sea breeze">
+  <!-- the seaside line: two waves and a breeze -->
+  <path d="M2 14c2.2-2.4 4.4-2.4 6.6 0s4.4 2.4 6.6 0 4.4-2.4 6.8 0"/>
+  <path d="M2 19c2.2-2.4 4.4-2.4 6.6 0s4.4 2.4 6.6 0 4.4-2.4 6.8 0"/>
+  <path d="M4 8h9a2.5 2.5 0 1 0-2.5-2.5M15 9.5h3.5"/>
+</svg>

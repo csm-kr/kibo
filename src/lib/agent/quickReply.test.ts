@@ -72,6 +72,21 @@ describe("quickReply", () => {
     expect(quickReply(rail, "en", [call("requestCheckout", {}, ok([adult], { status: "confirming" }))])).toMatch(/^Please check your tickets\./);
   });
 
+  it("a yen ticket machine says its totals in yen, never won, in Korean and in English", () => {
+    const metro = getKiosk("jp_metro");
+    const adults = line("m1", "hotarusawa", { selections: { passenger: ["adult"] }, qty: 2, unitPrice: 260 });
+    const add = [call("addToCart", { itemId: "hotarusawa", qty: 2 }, ok([adults], { result: { lineId: "m1" } }))];
+    expect(quickReply(metro, "ko", add)).toBe("호타루사와 (어른) 2장 골랐어요. 모두 520엔이에요.");
+    expect(quickReply(metro, "en", add)).toBe("Added 2 × Hotarusawa (Adult). Total ¥520.");
+    const review = [call("requestCheckout", {}, ok([adults], { status: "confirming" }))];
+    expect(quickReply(metro, "en", review)).toBe('Please check your tickets. The total is ¥520. If it is right, say yes or tap "Yes, pay now".');
+    expect(quickReply(metro, "ko", review)).toBe('선택한 승차권을 확인해 주세요. 모두 520엔이에요. 맞으면 "네"라고 하시거나 "네, 결제할게요"를 눌러 주세요.');
+    for (const locale of ["ko", "en"] as const) {
+      for (const calls of [add, review]) expect(quickReply(metro, locale, calls)).not.toMatch(/원|₩|won/i);
+    }
+    expect(introOffer(metro, "en").line).toBe("This machine sells Umikaze Line, Komorebi Line and Day pass.");
+  });
+
   it("returns null whenever the model must answer: a failure, a choice, staff, an upsell, a learned kiosk, nothing done", () => {
     const added = call("addToCart", {}, ok([SET_ZERO], { result: { lineId: "a1" } }));
     const failed: DoneCall = { name: "addToCart", args: {}, outcome: { ok: false, error: { code: "NEEDS_CHOICE", message: "x" } }, cartBefore: [] };

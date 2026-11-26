@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { allKioskIds } from "@/lib/adapters/catalog";
+import { allKioskIds, getKiosk } from "@/lib/adapters/catalog";
 import { examplesFor } from "./examples";
 
 describe("examplesFor", () => {
@@ -64,6 +64,16 @@ describe("examplesFor", () => {
       "몇 번 승강장이에요?",
       "결제할게요.",
     ]);
+  });
+
+  it("metro examples: one sentence names the station and the passengers, in Korean and in English", () => {
+    expect(examplesFor("jp_metro", "en")).toEqual(["Two adults to Hotarusawa, please.", "Add one child ticket too.", "Which platform is it?", "I'll pay."]);
+    expect(examplesFor("jp_metro", "ko")).toEqual(["호타루사와까지 어른 두 장 주세요.", "어린이 한 장도 추가해 주세요.", "몇 번 승강장이에요?", "결제할게요."]);
+    // The station is in the machine's data under these names (data/kiosks/jp_metro.json).
+    const station = getKiosk("jp_metro").items.find((i) => i.itemId === "hotarusawa")!;
+    expect(examplesFor("jp_metro", "en")[0]).toContain(station.name.en);
+    expect(examplesFor("jp_metro", "ko")[0]).toContain(station.name.ko);
+    for (const s of [...examplesFor("jp_metro", "en"), ...examplesFor("jp_metro", "ko")]) expect(s).not.toMatch(/express|직통|City Center|시티센터/);
   });
 
   it("returns nothing for an unknown kiosk", () => {
