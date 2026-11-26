@@ -282,21 +282,26 @@ export function phonePrice(n: number, locale: Locale, currency: Currency): strin
   return locale === "ko" ? `${digits}원` : `${digits} won`;
 }
 
-/** "2 items" after the cart title: the sum of quantities, so two of one line count as two. */
-export function itemCount(n: number, locale: Locale): string {
+/**
+ * "2 items" after the cart title: the sum of quantities, so two of one line count as two. A ticket machine counts
+ * tickets ("2 tickets", "2장"), not items (I-453).
+ */
+export function itemCount(n: number, locale: Locale, domain?: KioskDomain): string {
+  if (domain === "ticket") return locale === "ko" ? `${n}장` : `${n} ${n === 1 ? "ticket" : "tickets"}`;
   return locale === "ko" ? `${n}개` : `${n} ${n === 1 ? "item" : "items"}`;
 }
 
 /** "× 2" next to a cart line. */
-export function qtyText(qty: number, locale: Locale): string {
-  return locale === "ko" ? `${qty}개` : `× ${qty}`;
+export function qtyText(qty: number, locale: Locale, domain?: KioskDomain): string {
+  return locale === "ko" ? `${qty}${domain === "ticket" ? "장" : "개"}` : `× ${qty}`;
 }
 
 /** For screen readers when the cart changes: "Your order: 2 items, 13,800 won". */
-export function cartAnnouncement(count: number, total: number, locale: Locale, currency: Currency): string {
+export function cartAnnouncement(count: number, total: number, locale: Locale, currency: Currency, domain?: KioskDomain): string {
+  const title = domain === "ticket" ? pt("cartTitle", locale, domain) : locale === "ko" ? "내 주문" : "Your order";
   return locale === "ko"
-    ? `내 주문: ${count}개, 합계 ${phonePrice(total, locale, currency)}`
-    : `Your order: ${count} ${count === 1 ? "item" : "items"}, total ${phonePrice(total, locale, currency)}`;
+    ? `${title}: ${itemCount(count, locale, domain)}, 합계 ${phonePrice(total, locale, currency)}`
+    : `${title}: ${itemCount(count, locale, domain)}, total ${phonePrice(total, locale, currency)}`;
 }
 
 /** "45초 남았어요" */

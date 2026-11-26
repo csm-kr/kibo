@@ -8,6 +8,7 @@ import { draftSelections, formatPrice, sheetPrice, sheetSteps, WON_JA, type Shee
 import type { Currency, KioskData, KioskLocale, MenuItem, MenuOption, Variant } from "@/types/menu";
 import type { LineInput } from "@/types/session";
 import { ITEM_SIZES, KioskImage } from "./KioskImage";
+import { isSign, PlaceSign } from "./PlaceSign";
 import { ModalLayer } from "./ModalLayer";
 import { CARD_SHADOW, FOCUS, SCRIM } from "./styles";
 
@@ -85,7 +86,7 @@ export function ProductSheet(props: {
       >
         <div className="flex flex-none items-center gap-8 border-b-4 border-[#E2DACB] px-12 pt-12 pb-8">
           <span className="relative size-50 flex-none overflow-hidden rounded-[32px] bg-white">
-            <KioskImage src={item.image} sizes={ITEM_SIZES} />
+            {isSign(item) ? <PlaceSign kanji={item.name.ja!} size={56} /> : <KioskImage src={item.image} sizes={ITEM_SIZES} />}
           </span>
           <div className="min-w-0 flex-1">
             <h2 id={titleId} className="k-text-56 font-bold">
@@ -132,7 +133,8 @@ export function ProductSheet(props: {
                       : kt("optional", locale)}
                 </span>
               </p>
-              <div className="grid grid-cols-3 gap-6">
+              {/* A destination's ticket kinds stand two by two: adult over child, one way beside round trip. */}
+              <div className={`grid gap-6 ${isSign(item) ? "grid-cols-2" : "grid-cols-3"}`}>
                 {group.options.map((o) => {
                   const selected = chosen.includes(o.optionId);
                   const full = group.max > 1 && !selected && chosen.length >= group.max;

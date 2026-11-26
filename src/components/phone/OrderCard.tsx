@@ -32,18 +32,21 @@ export function OrderLines({ kiosk, cart, locale }: { kiosk: KioskData; cart: Ca
             {item && kiosk.kind !== "learned" && (
               <Image src={item.image} alt="" width={48} height={48} className="size-12 flex-none rounded-[12px] bg-cream object-cover" />
             )}
+            {/* A name breaks between words only, never inside one ("이케부 / 쿠로", I-448, R-033): Korean text may break
+                a word that overflows (globals.css), which let this column shrink under its longest word; with the
+                normal rule the column keeps that word whole and the price takes its own row, as said above. */}
             <div className="flex-1">
               {korean && (
-                <p lang="ko" className="text-xl leading-snug font-semibold">
+                <p lang="ko" className="text-xl leading-snug font-semibold [overflow-wrap:normal]!">
                   {korean}
                 </p>
               )}
-              <p className={korean ? "text-base text-muted" : "text-xl leading-snug font-semibold"}>{title}</p>
+              <p className={korean ? "text-base text-muted" : "text-xl leading-snug font-semibold [overflow-wrap:normal]!"}>{title}</p>
               {detail && <p className="text-base text-muted">{detail}</p>}
             </div>
             <div className="ml-auto flex flex-none flex-col items-end gap-1">
               <p className="text-xl font-semibold tabular-nums">{formatPrice(line.unitPrice * line.qty, locale, kiosk.currency)}</p>
-              <p className="rounded-full bg-cream px-2 text-base text-muted tabular-nums">{qtyText(line.qty, locale)}</p>
+              <p className="rounded-full bg-cream px-2 text-base text-muted tabular-nums">{qtyText(line.qty, locale, kiosk.domain)}</p>
             </div>
           </li>
         );
@@ -82,7 +85,7 @@ export function OrderCard(props: {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id={titleId} className="text-xl font-bold">
           {pt("cartTitle", locale, kiosk.domain)}
-          {count > 0 && <span className="font-normal text-muted"> · {itemCount(count, locale)}</span>}
+          {count > 0 && <span className="font-normal text-muted"> · {itemCount(count, locale, kiosk.domain)}</span>}
         </h2>
         {props.onUndo && (
           <button type="button" onClick={props.onUndo} disabled={!props.canUndo} className={`${QUIET} -mr-2`}>

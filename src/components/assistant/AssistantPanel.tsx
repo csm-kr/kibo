@@ -621,7 +621,7 @@ export function AssistantPanel(props: Props) {
                   <span className={props.largeText ? "sr-only" : "@max-[19rem]:sr-only"}>
                     {pt("cartTitle", locale, kiosk.domain)}{" "}
                   </span>
-                  {itemCount(itemsInCart, locale)} · {formatPrice(session.total, locale, kiosk.currency)}
+                  {itemCount(itemsInCart, locale, kiosk.domain)} · {formatPrice(session.total, locale, kiosk.currency)}
                 </span>
                 <ChevronRight {...ICON} />
               </button>
@@ -782,7 +782,7 @@ export function AssistantPanel(props: Props) {
       {body}
       {/* Cart changes for screen readers (docs/UI_GUIDE.md "Accessibility"); silent while the AI voice speaks. */}
       <p aria-live={voiceOutput && voice.state === "speaking" ? "off" : "polite"} className="sr-only">
-        {session && itemsInCart > 0 ? cartAnnouncement(itemsInCart, session.total, locale, kiosk.currency) : ""}
+        {session && itemsInCart > 0 ? cartAnnouncement(itemsInCart, session.total, locale, kiosk.currency, kiosk.domain) : ""}
       </p>
       {!ended && idle.show && session && deviceToken && (
         <ModalLayer className="absolute inset-0 z-20 flex items-end bg-ink/60 p-4">

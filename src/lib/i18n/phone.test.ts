@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getKiosk } from "@/lib/adapters/catalog";
-import { cartAnnouncement, itemCount, learnedPayHint, payMethodHint, phonePrice, pt } from "./phone";
+import { cartAnnouncement, itemCount, learnedPayHint, payMethodHint, phonePrice, pt, qtyText } from "./phone";
 
 const checkout = getKiosk("doughhouse").learned!.checkout;
 
@@ -78,6 +78,17 @@ describe("cart item count (phone design)", () => {
     expect(itemCount(0, "en")).toBe("0 items");
     expect(itemCount(3, "ko")).toBe("3개");
   });
+
+  // I-453: a ticket machine's cart said "3 items" / "3개".
+  it("counts tickets on a ticket machine: ticket or tickets in English, 장 in Korean", () => {
+    expect(itemCount(1, "en", "ticket")).toBe("1 ticket");
+    expect(itemCount(4, "en", "ticket")).toBe("4 tickets");
+    expect(itemCount(4, "ko", "ticket")).toBe("4장");
+    expect(qtyText(2, "ko", "ticket")).toBe("2장");
+    expect(qtyText(2, "ko")).toBe("2개");
+    expect(qtyText(2, "en", "ticket")).toBe("× 2");
+    expect(itemCount(2, "en", "food")).toBe("2 items");
+  });
 });
 
 describe("prices for screen readers follow the kiosk's currency", () => {
@@ -92,5 +103,8 @@ describe("prices for screen readers follow the kiosk's currency", () => {
     expect(phonePrice(520, "en", "JPY")).toBe("520 yen");
     expect(cartAnnouncement(2, 520, "ko", "JPY")).toBe("내 주문: 2개, 합계 520엔");
     expect(cartAnnouncement(1, 260, "en", "JPY")).toBe("Your order: 1 item, total 260 yen");
+    expect(cartAnnouncement(4, 1700, "en", "JPY", "ticket")).toBe("Your tickets: 4 tickets, total 1,700 yen");
+    expect(cartAnnouncement(1, 180, "en", "JPY", "ticket")).toBe("Your tickets: 1 ticket, total 180 yen");
+    expect(cartAnnouncement(4, 1700, "ko", "JPY", "ticket")).toBe("내 승차권: 4장, 합계 1,700엔");
   });
 });

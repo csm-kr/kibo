@@ -177,13 +177,16 @@ export function DoneCard(props: { orderNumber: number; locale: Locale; domain?: 
   const ticket = props.domain === "ticket";
   return (
     <div className="flex flex-col gap-4">
-      <section className={`${CARD} flex flex-col items-center gap-2 py-8 text-center`}>
+      <section className={`${CARD} flex flex-col items-center gap-2 py-8 text-center [container-type:inline-size]`}>
         <h1 lang={ai.lang} className="text-xl font-semibold text-muted">
           {ai.t(ticket ? "referenceNumber" : "orderNumber", locale)}
         </h1>
         {/* Proportional figures: the tabular "1" of Space Grotesk has a foot that reads oddly at this size. A little
-            tracking keeps a 7 and a 1 from touching. */}
-        <p className="font-display text-[7.5rem] leading-none font-bold tracking-[0.04em] text-kibo proportional-nums pl-[0.04em]">{props.orderNumber}</p>
+            tracking keeps a 7 and a 1 from touching. The three digits are about 2.1em wide: at 320px with larger
+            text they take the card's width instead of splitting over two lines (I-448). */}
+        <p className="font-display text-[min(7.5rem,46cqi)] leading-none font-bold tracking-[0.04em] whitespace-nowrap text-kibo proportional-nums pl-[0.04em]">
+          {props.orderNumber}
+        </p>
         <p className="text-xl">{pt(ticket ? "takeTickets" : "pickup", locale)}</p>
       </section>
       {props.onDone && (

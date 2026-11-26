@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
-import { localName, vocabularyOf } from "@/lib/adapters/catalog";
+import { findItem, localName, vocabularyOf } from "@/lib/adapters/catalog";
 import { kt } from "@/lib/i18n/kiosk";
 import { formatPrice, lineLabel } from "@/lib/kiosk/menu";
 import type { KioskData } from "@/types/menu";
 import type { CartLine } from "@/types/session";
+import { isSign } from "./PlaceSign";
 import { FOCUS } from "./styles";
 
 export interface ShownLine {
@@ -32,7 +33,21 @@ export function CartBar(props: {
   const count = lines.reduce((n, l) => n + l.line.qty, 0);
   const hasPending = lines.some((l) => l.pending);
   const row = useRef<HTMLUListElement>(null);
-  const more = useMoreToTheRight(row, lines.length);
+  const more = useMoreBeside(row, lines.length);
+  // The line that just changed (the ring) is shown whole: with three or more chips it can sit past the row's edge,
+  // under the fade. By hand, as the menu grid does: scrollIntoView would also move the /demo page, and the canvas
+  // may be drawn scaled.
+  useEffect(() => {
+    const el = row.current;
+    const chip = el?.querySelector<HTMLElement>("[data-ring]");
+    if (!el || !chip) return;
+    const box = el.getBoundingClientRect();
+    const scale = box.width / el.offsetWidth || 1;
+    const left = (chip.getBoundingClientRect().left - box.left) / scale + el.scrollLeft;
+    const right = left + chip.offsetWidth;
+    if (left - 8 < el.scrollLeft) el.scrollLeft = left - 8;
+    else if (right + 8 > el.scrollLeft + el.clientWidth) el.scrollLeft = right + 8 - el.clientWidth;
+  }, [props.ringLineId, props.ringKey, lines.length]);
   return (
     // A white panel lifted over the menu, like a real kiosk's cart drawer (14-final:2).
     <section
@@ -55,15 +70,21 @@ export function CartBar(props: {
         {lines.map(({ line, pending }) => {
           const label = lineLabel(kiosk, line, locale);
           const ring = line.lineId === props.ringLineId;
+          // Tickets to one place differ only by their kind (adult or child, one way or round trip), so a
+          // destination's chip says it; other chips keep the name alone.
+          const item = findItem(kiosk, line.itemId);
+          const kind = item && isSign(item) ? label.detail : null;
           return (
             <li
               key={ring ? `${line.lineId}:${props.ringKey}` : line.lineId}
+              data-ring={ring || undefined}
               className={`flex max-w-full flex-none flex-col justify-center rounded-[32px] border-4 px-8 ${
                 pending ? "border-dashed border-[#4B463F] bg-(--k-panel)" : "border-transparent bg-(--k-panel)"
               } ${ring ? "k-ring" : ""}`}
             >
               <span className="k-text-40 truncate font-bold">
-                {label.title} ×{line.qty}
+                {label.title}
+                {kind ? ` ${kind}` : ""} ×{line.qty}
               </span>
               {/* Name ×qty over the line price, like a real kiosk's cart: the options stay on K6 and in KIBO's
                   subtitle, so two hero lines fit the row whole (owner decision, GitHub #1 item 1, I-244). */}
@@ -76,8 +97,11 @@ export function CartBar(props: {
       </ul>
       {/* A chip cut at the edge read as broken (I-244): fade it out while the row scrolls on. Not a mask, which
           would also clip the row's focus ring. */}
-      {more && (
+      {more.right && (
         <div aria-hidden data-cart-more className="pointer-events-none absolute inset-y-0 right-0 w-40 bg-linear-to-r from-white/0 to-white" />
+      )}
+      {more.left && (
+        <div aria-hidden data-cart-before className="pointer-events-none absolute inset-y-0 left-0 w-40 bg-linear-to-l from-white/0 to-white" />
       )}
       </div>
       <div className="flex gap-8">
@@ -106,13 +130,16 @@ export function CartBar(props: {
   );
 }
 
-/** True while the chip row holds more than it shows to its right. */
-function useMoreToTheRight(row: RefObject<HTMLUListElement | null>, count: number): boolean {
-  const [more, setMore] = useState(false);
+/** Whether the chip row holds more than it shows, to its right and (once it has scrolled) to its left. */
+function useMoreBeside(row: RefObject<HTMLUListElement | null>, count: number): { left: boolean; right: boolean } {
+  const [more, setMore] = useState({ left: false, right: false });
   useEffect(() => {
     const el = row.current;
     if (!el) return;
-    const check = () => setMore(el.scrollWidth - el.scrollLeft - el.clientWidth > 1);
+    const check = () => {
+      const next = { left: el.scrollLeft > 1, right: el.scrollWidth - el.scrollLeft - el.clientWidth > 1 };
+      setMore((m) => (m.left === next.left && m.right === next.right ? m : next));
+    };
     check();
     el.addEventListener("scroll", check, { passive: true });
     const ro = new ResizeObserver(check);

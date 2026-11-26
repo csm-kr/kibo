@@ -11,6 +11,7 @@ import type { CartLine, ChangeKind, LineInput, Session } from "@/types/session";
 import { CartBar } from "./CartBar";
 import { Header } from "./KioskScreen";
 import { ICON_SIZES, ITEM_SIZES, KioskImage } from "./KioskImage";
+import { isSign, signReading } from "./PlaceSign";
 import { KioskToolbar } from "./KioskToolbar";
 import { ModalLayer } from "./ModalLayer";
 import { ProductSheet } from "./ProductSheet";
@@ -147,6 +148,14 @@ export function MenuScreen(props: {
     if (tile) revealTile(node, tile);
     else if (reveal.scroll) node.scrollBy({ top: (reveal.scroll === "down" ? 1 : -1) * Math.round(node.clientHeight * 0.8) });
   }, [reveal]);
+
+  // The current tab is shown whole: with six tabs, and the AI's two rows above the menu taking height from the rail,
+  // the last tab sat under the rail's fade right after the AI moved the kiosk to it.
+  useEffect(() => {
+    const node = rail.current;
+    const tab = node?.querySelector<HTMLElement>('[aria-current="true"]');
+    if (node && tab) revealTile(node, tab);
+  }, [category, flash?.key, subtitle?.key]);
 
   useEffect(() => {
     if (!flash) return;
@@ -314,6 +323,8 @@ export function MenuScreen(props: {
  * Latin letter; at the tile's ~300px a 12-letter word gets ~42px, above the 40px kiosk minimum. A Japanese name's
  * parts are written with spaces between them ("直通列車 シティセンター") and count 1em per character, so a 7-character
  * station name gets ~44px and stays whole (catalog test: at most 7). Korean keeps 48px and wraps by its own rule.
+ * The size is an estimate (measured 11-27: "Cheeseburger" is 6.5em in the bold face, so 0.6em a letter errs on the
+ * small side), and it does not count WCAG 1.4.12 letter spacing: the name itself may break a word then (I-452).
  */
 function nameFit(name: string, locale: KioskLocale): CSSProperties | undefined {
   if (locale === "ko") return undefined;
@@ -338,6 +349,32 @@ function ProductTile(props: { kiosk: KioskData; item: MenuItem; available: boole
   const blocked = item.soldOut ? kt("soldOut", locale, domain) : !props.available ? kt("notNow", locale) : null;
   const name = localName(item.name, locale);
   const price = formatPrice(tilePrice(item), locale, props.kiosk.currency);
+  // A destination: the kanji large, its reading under it, the fare; in fare order the grid reads as a fare table.
+  if (isSign(item)) {
+    return (
+      <button
+        type="button"
+        data-item-id={item.itemId}
+        disabled={blocked !== null}
+        onClick={props.onOpen}
+        className={`relative flex flex-col overflow-hidden rounded-[32px] bg-white px-7 pt-6 pb-7 text-left active:bg-(--k-primary-tint) [container-type:inline-size] ${
+          props.ring ? "k-ring" : CARD_SHADOW
+        } ${FOCUS}`}
+      >
+        {/* One size for every sign: four kanji fill the tile's width (with WCAG 1.4.12 spacing they wrap). */}
+        <span lang="ja" className="leading-tight font-bold" style={{ fontSize: "min(calc(72px * var(--k-fs, 1)), calc(100cqi / 4.1))" }}>
+          {item.name.ja}
+        </span>
+        <span className="k-text-40 text-[#4B463F] [overflow-wrap:anywhere]">{signReading(item, locale)}</span>
+        <span className="k-text-56 mt-auto pt-3 font-display font-bold text-(--k-primary)" style={priceFit(price, locale)}>
+          {price}
+        </span>
+        {blocked && (
+          <span className="k-text-48 absolute inset-0 flex items-center justify-center bg-[#FFF1CC]/90 px-6 text-center font-bold text-[#7A2E0E]">{blocked}</span>
+        )}
+      </button>
+    );
+  }
   return (
     <button
       type="button"
@@ -367,7 +404,8 @@ function ProductTile(props: { kiosk: KioskData; item: MenuItem; available: boole
       )}
       {/* Name, then a large price; kcal sits quietly beside the price (14-final:2). */}
       <span className="flex flex-1 flex-col px-7 pt-5 pb-7 [container-type:inline-size]">
-        <span className="k-text-48 font-bold" style={nameFit(name, locale)}>
+        {/* overflow-wrap anywhere: with WCAG 1.4.12 spacing a word wider than the tile breaks instead of being cut (I-452). */}
+        <span className="k-text-48 font-bold [overflow-wrap:anywhere]" style={nameFit(name, locale)}>
           {name}
         </span>
         {item.subtitle && <span className="k-text-40 text-[#4B463F]">{localName(item.subtitle, locale)}</span>}

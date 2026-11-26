@@ -10,6 +10,7 @@ import type { KioskData } from "@/types/menu";
 import type { CartLine, Session } from "@/types/session";
 import { Header } from "./KioskScreen";
 import { ITEM_SIZES, KioskImage } from "./KioskImage";
+import { isSign, PlaceSign } from "./PlaceSign";
 import { KioskToolbar } from "./KioskToolbar";
 import { ModalLayer } from "./ModalLayer";
 import { CARD_SHADOW, FOCUS, SCRIM } from "./styles";
@@ -147,7 +148,7 @@ function ReviewLine(props: { kiosk: KioskData; line: CartLine; disabled: boolean
   return (
     <li className={`flex flex-none gap-8 rounded-[32px] bg-white p-8 ${CARD_SHADOW}`}>
       <span className="relative size-40 flex-none overflow-hidden rounded-[24px] bg-(--k-panel)">
-        {item && <KioskImage src={item.image} sizes={ITEM_SIZES} />}
+        {item && (isSign(item) ? <PlaceSign kanji={item.name.ja!} size={48} /> : <KioskImage src={item.image} sizes={ITEM_SIZES} />)}
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-4">
         <p className="k-text-48 font-bold">{label.title}</p>
