@@ -42,6 +42,7 @@ Never "first" or "only". Each line says what KIBO does differently.
 |---|---|---|
 | Sunja, 72, Korean (primary) | Uses chat and camera apps; has given up at kiosks under queue pressure | Large text, one task per screen, plain words, undo, a staff button that is always visible |
 | Mei, 34, tourist from Singapore | Cannot read Korean; fluent with phones | Speak and hear her own language; translated item names; prices in KRW |
+| Jiho, 29, Korean visiting Japan | Cannot read the Japanese ticket machine or its station list | Say the station and the passengers in Korean; the machine picks the fare; prices in the kiosk's own currency (yen) |
 | Minsu, 45, low vision | Max font size, sometimes a screen reader | Voice replies, high contrast, screen-reader labels, respects system font size |
 | Users who cannot speak easily | Hearing or speech impairment, or a noisy store | Everything also works with text input and large choice buttons |
 
@@ -60,7 +61,7 @@ Principle: **the user only looks at and talks to the phone; the kiosk is a mirro
 KIBO creates no data of its own. Adapters read what the kiosk already has (menu, prices, options, sold-out state, allergens if present) and the AI answers only from that. If the kiosk has no answer (e.g. halal status), the AI does not guess; it calls staff and the kiosk shows a banner. Promotions, suggestions and AI replies never mention items that are not in the data.
 
 ## Languages
-The kiosk stays in Korean; the phone speaks the user's language. That contrast is the value proposition. The phone's screens are Korean or English; since 14-final:4 its AI also speaks and writes Japanese, Chinese (Simplified), Spanish, Vietnamese, French, Thai and Indonesian (picker in the app bar; screens stay English, item names stay as the kiosk has them). Those seven are tested by typing (`evals/results/`, `evidence/live-languages.json`); speaking them is not tested yet, so public material names this list and never "99 languages" (`docs/plan/SOURCES.md` G1, G1b). Since 10-13 the kiosk also has its own English mode (K1 language row, for kiosks whose data lists `en`; I-019), and since 10-16 the airport rail ticket machine also 日本語 (its own screens only; the phone and the AI keep their languages and the `{ko, en}` names), but it starts in Korean, so the killer scene still holds. Menu data keeps `name{ko,en}` so English speech maps to items; the kiosk locale is a setting (`ko` by default). The demo video adds English captions over the kiosk.
+The kiosk stays in Korean; the phone speaks the user's language. That contrast is the value proposition. The phone's screens are Korean or English; since 14-final:4 its AI also speaks and writes Japanese, Chinese (Simplified), Spanish, Vietnamese, French, Thai and Indonesian (picker in the app bar; screens stay English, item names stay as the kiosk has them). Those seven are tested by typing (`evals/results/`, `evidence/live-languages.json`); speaking them is not tested yet, so public material names this list and never "99 languages" (`docs/plan/SOURCES.md` G1, G1b). Since 10-13 the kiosk also has its own English mode (K1 language row, for kiosks whose data lists `en`; I-019), and since 10-16 the airport rail ticket machine also 日本語 (its own screens only; the phone and the AI keep their languages and the `{ko, en}` names), but it starts in Korean, so the killer scene still holds. Since 11-26 the scene also runs the other way: the KOHAKU METRO ticket machine starts in Japanese (English and Korean on its language row) and charges yen, and a Korean or English speaker buys the right ticket in one sentence. Menu data keeps `name{ko,en}` so English speech maps to items; the kiosk locale is a setting (`ko` by default). The demo video adds English captions over the kiosk.
 
 ## Demo scenario (hero order)
 1. On the laptop, `/kiosk` runs full-screen in portrait.
@@ -98,6 +99,7 @@ Proof: (1) the complex hero order, (2) a field count of screens/taps/time for th
 |---|---|---|
 | MALO BURGER (fictional, ~35 items) | Direct adapter | Full flow, touch vs voice comparison |
 | SKYLINE AIRPORT RAIL (fictional ticket machine, 11 tickets and passes) | Direct adapter | The same phone works at a different kind of place: tickets, passenger fares, no dine question (Mei's journey) |
+| KOHAKU METRO (fictional metro ticket machine: 16 stations on 2 lines and a one-day pass; Japanese screen, yen) | Direct adapter | The hard machine abroad: many stations, a fare that depends on the station, a screen in a language the visitor cannot read. One sentence in Korean or English picks the ticket (owner 11-26) |
 | Doughhouse pizza (fictional, built by us) | KIBO Learn, voice order | No integration code needed |
 | Gureum Darak Coffee (fictional, built blind by a separate agent) | KIBO Learn, evidence only | Learns a kiosk whose structure we did not know |
 
