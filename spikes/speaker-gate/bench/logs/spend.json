@@ -1,5 +1,5 @@
 {
- "at": "2026-11-26T22:57:03.000Z",
+ "at": "2026-11-26T23:20:12.224Z",
  "prices": {
   "liveText": 0.75,
   "liveAudioIn": 3,
@@ -61,16 +61,21 @@
    "note": "field-open 11-27, as kibo-1b reported it: scripts/confirm-check.ts, 40 + 40 calls on Vertex and 20 on the API key, 2 probes, 5 on fixture 21; gemini-3.5-flash-lite priced at Flash rates as an upper bound; +105 calls for the saved evidence run of all 21 fixtures x 5 (evidence/confirm-check.json on feat/field-open, 71f3c51), not metered, about $0.07 as an upper bound"
   },
   "field-open-live": {
-   "sessions": 88,
-   "usd": 8.7851,
-   "note": "field-open 11-27, as kibo-1b reported it at 04:56 KST: scripts/rehearse-open.ts on the local server (VOICE_INPUT=open), Live usage from its usage messages at the ledger's prices; later reruns not yet added; +12 sessions, $0.9959, the ambient-lead run 06:38 to 06:52 KST (from its usage messages); +12 sessions, $1.0086, the waiting-customer run 07:31 to 07:42 KST; +12 sessions, $1.1200, the early-first-line run (about 07:45 to 08:00 KST)"
+   "sessions": 89,
+   "usd": 8.8736,
+   "note": "field-open 11-27, as kibo-1b reported it at 04:56 KST: scripts/rehearse-open.ts on the local server (VOICE_INPUT=open), Live usage from its usage messages at the ledger's prices; later reruns not yet added; +12 sessions, $0.9959, the ambient-lead run 06:38 to 06:52 KST (from its usage messages); +12 sessions, $1.0086, the waiting-customer run 07:31 to 07:42 KST; +12 sessions, $1.1200, the early-first-line run (about 07:45 to 08:00 KST); +1 session, $0.0885, the deploy check on the open tag (kibo-00049-yoq) 08:20 KST"
   },
   "field-open-tts": {
    "requests": 1,
    "usd": 0.0006,
    "note": "field-open 11-27: one TTS request for e2e/fixtures/open/yes-en.wav"
+  },
+  "owner-phone-test": {
+   "sessions": 0,
+   "usd": 0,
+   "note": "the owner's phone orders on the open and holdmic tags from 11-27; no usage reaches the bench logs, so count the orders the owner reports at about $0.09 each"
   }
  },
- "totalUsd": 67.63865044118921,
- "totalWon": 94694
+ "totalUsd": 67.72715044118922,
+ "totalWon": 94818
 }
