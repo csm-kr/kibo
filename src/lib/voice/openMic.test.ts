@@ -104,4 +104,20 @@ describe("openMic", () => {
     expect(feed(m, [...t(-20, 1000), ...q(1500)]).map((s) => s.step.kind)).toEqual(["open", "close"]);
     expect(feed(m, t(-32, 2000))).toEqual([]);
   });
+
+  it("after a loud passer-by lifts the level, the customer's speech under it brings the hint to hold", () => {
+    const m = openMic();
+    feed(m, [...q(400), ...t(-26, 3000), ...q(2000), ...t(-18, 3000), ...q(2000)]);
+    expect(m.level()).toBe(-18);
+    const steps = feed(m, t(-26, QUIET_HINT_MS + 1000));
+    expect(steps.map((s) => s.step.kind)).toEqual(["hint"]);
+  });
+
+  it("epoch: the gate's anchor changes (a lift or a hold), for what counts as the customer's own", () => {
+    const m = openMic();
+    feed(m, [...q(400), ...t(-36, 2000), ...q(2000)]);
+    const before = m.epoch();
+    feed(m, [...t(-26, 3000), ...q(2000)]);
+    expect(m.epoch()).toBe(before + 1);
+  });
 });

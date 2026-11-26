@@ -40,4 +40,34 @@ describe("heardLog", () => {
     h.answered(1);
     expect(h.of(1)).toEqual({ own: true, text: "yes please" });
   });
+
+  it("a stretch the gate let in before its anchor last changed is not the customer's (I-471)", () => {
+    const h = heardLog();
+    // A neighbour's "yes" let in at the anchor they set (epoch 0); then the customer, louder, lifted it (epoch 1).
+    h.spoke(true, undefined, 0);
+    h.ended(0);
+    h.answered(1);
+    expect(h.of(1, 0).own).toBe(true);
+    expect(h.of(1, 1).own).toBe(false);
+    // The stretch that lifted it ended in the new epoch: the customer's.
+    h.spoke(true, undefined, 0);
+    h.ended(1);
+    h.answered(2);
+    expect(h.of(2, 1).own).toBe(true);
+    // A finger or a typed line is the customer's whatever the epoch.
+    h.spoke(true);
+    h.answered(3);
+    expect(h.of(3, 5).own).toBe(true);
+  });
+
+  it("ended() only dates a gate turn still open: one that closed keeps the epoch it ended in", () => {
+    const h = heardLog();
+    // A neighbour's turn ends in epoch 0; then a hold re-anchors (epoch 1); a later ended() must not move it.
+    h.spoke(true, undefined, 0);
+    h.ended(0);
+    h.spoke(true);
+    h.ended(1);
+    h.answered(1);
+    expect(h.of(1, 1).own).toBe(false);
+  });
 });

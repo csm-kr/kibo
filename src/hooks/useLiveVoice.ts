@@ -357,12 +357,14 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
       heard.push(int16ToBase64(downsampleTo16k(frame, r.ctx.sampleRate)));
       if (heard.length > LOOK_BACK_FRAMES) heard.shift();
     }
-    if (step.kind === "close") release(true);
-    else if (step.kind === "hint") o.onQuiet?.();
+    if (step.kind === "close") {
+      said.ended(mic.epoch());
+      release(true);
+    } else if (step.kind === "hint") o.onQuiet?.();
     else if (step.kind === "open" && !hold.held) {
       r.greeter.skip();
       hold.press(performance.now());
-      said.spoke(step.own);
+      said.spoke(step.own, undefined, mic.epoch());
       // Everything but the frame now: sendFrame takes that one.
       for (const earlier of heard.slice(-step.back, -1)) if (!back.add(earlier)) break;
       if (r.answerTimer) clearTimeout(r.answerTimer);
@@ -533,7 +535,7 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
         session: () => o.getSession?.() ?? null,
         onAction: (action) => o.onAction?.(action),
         offers: r.offers,
-        ...(o.input === "open" ? { heard: () => said.of(utteranceSeq) } : {}),
+        ...(o.input === "open" ? { heard: () => said.of(utteranceSeq, mic.epoch()) } : {}),
       });
       // After a reconnect the new instructions already hold the cart, so a lost answer loses nothing.
       if (r.liveSessionId !== id || !r.live) return;
@@ -567,6 +569,8 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
         if (hold.held) setState("thinking");
         if (hold.answered()) endAudio(r);
         mic.answered();
+        // A turn the reply cut short ended now: its epoch is the gate's after that close.
+        said.ended(mic.epoch());
         said.answered(turns.seq);
       }
       if (r.answerTimer) clearTimeout(r.answerTimer);
@@ -950,10 +954,14 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
     press() {
       finger = true;
       mic.press();
+      // A gate turn the press cut short ends here, before the hold re-anchors.
+      said.ended(mic.epoch());
       said.spoke(true);
       press();
     },
     release() {
+      // A release with no finger down (a blur, the dock re-rendering) must not end a turn the gate opened.
+      if (!finger) return;
       release();
       finger = false;
       mic.release();

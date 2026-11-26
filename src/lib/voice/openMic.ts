@@ -10,7 +10,10 @@ import { loudGate } from "./loudGate";
 //   customer's level. This is the existing half-duplex rule, held for the whole reply.
 // - A finger always wins: a press stops the gate, and the held speech becomes the customer's level, so a quiet
 //   customer, or one whose first turn was a neighbour's, is heard from then on.
-// - About 3 s of speech under the bar with no turn opened: one hint to hold the button.
+// - About 3 s of speech under the bar with no turn opened: one hint to hold the button (also after a louder passer-by
+//   lifted the level over the customer, loudGate.ts).
+// - `epoch()`: how many times the level changed hands. useLiveVoice tells heard.ts the epoch each turn ended in, and a
+//   turn that ended before the latest change does not count as the customer's.
 
 /** How many frames the phone keeps for the look-back (1.2 s): the gate reaches back at most about 0.8 s. */
 export const LOOK_BACK_FRAMES = 30;
@@ -83,5 +86,6 @@ export function openMic() {
       heldLevels = [];
     },
     level: () => g.level(),
+    epoch: () => g.epoch,
   };
 }

@@ -12,8 +12,14 @@
 // - Speech: a frame at least 10 dB over the room floor; the floor falls at once and rises 1 dB/s (WebRTC AGC2).
 // - The level: the loudest 0.6 s of the first turn the gate opened for (the 75th percentile of each 0.6 s of a run of
 //   speech, never louder than the 0.6 s before it, so a bang cannot set it). Until then the loudest such run in the
-//   last 5 s, so the first speaker is always heard. After it, only accepted speech within 3 dB of the level moves it,
-//   0.5 dB per 0.6 s, so a neighbour heard in an overlap cannot drag it down. A hold re-anchors it (anchorTo).
+//   last 5 s, so the first speaker is always heard. After it, accepted speech within 3 dB of the level moves it
+//   0.5 dB per 0.6 s, both ways, so a neighbour heard in an overlap cannot drag it down; accepted speech more than
+//   3 dB louder (0.6 s of it, after the 0.6 s before) lifts it to that level at once, mid-turn and inside a capped
+//   turn too (the bench's anchorRise, I-471: a neighbour who spoke first in a turn of their own otherwise kept the
+//   level and every later neighbour turn passed; kibo-fd's f0012: a rise that waited for an uncapped close never came
+//   while a neighbour talked non-stop). The bar moves with it, so the quieter neighbour falls under it and the turn
+//   ends 1 s after the louder voice stops. The cost: a louder passer-by lifts it too, and the customer then gets the
+//   hint to hold the button. A hold re-anchors it (anchorTo).
 // - The bar: 6 dB under the level, never under the floor + 6 dB. Opens on 2 near frames of the last 3, from 0.2 s
 //   before the first (or from where the run that set a new level began); closes 1 s after the last near frame, or
 //   after 10 s open (a turn cap: at 0 dB the talk never pauses), and then opens again at once if the talk goes on.
@@ -31,6 +37,11 @@ const SPEECH_OVER_FLOOR_DB = 10;
 export const MAX_TURN_MS = 10_000;
 const LEARN_WITHIN_DB = 3;
 const LEARN_DB_PER_CHUNK = 0.5;
+
+/** Where an anchored turn that opens on a run already under way starts: "run", at the start of that run (the bench's
+ *  pick), or "near", at its first frame over the bar (the bench's reachBack "near": a neighbour's lead-in is not sent,
+ *  so Live hears the customer's short answers; chosen for the field build by kibo-59 11-27). The one switch. */
+export const REACH_BACK: "run" | "near" = "near";
 
 const COMMIT = COMMIT_MS / FRAME_MS;
 const HANG = HANG_MS / FRAME_MS;
@@ -60,7 +71,7 @@ function runLevel(levels: number[]): number | null {
   return best;
 }
 
-export function loudGate() {
+export function loudGate(reachBack: "run" | "near" = REACH_BACK) {
   let k = 0;
   let floor: number | null = null;
   /** Runs of speech before the level is anchored: their level and when they last spoke. */
@@ -82,6 +93,8 @@ export function loudGate() {
   /** The last turn was ended by the cap, and the open turn began straight out of such a one. */
   let capped = false;
   let fromCap = false;
+  /** How many times the anchor was lifted or re-anchored. */
+  let epoch = 0;
 
   function closeTurn(seg: [number, number], byCap = false) {
     closed.push(seg);
@@ -109,6 +122,10 @@ export function loudGate() {
       if (open) {
         if (anchored === null) firstTurnMax = Math.max(firstTurnMax ?? -Infinity, v);
         else if (Math.abs(v - anchored) <= LEARN_WITHIN_DB) anchored += Math.max(-LEARN_DB_PER_CHUNK, Math.min(LEARN_DB_PER_CHUNK, v - anchored));
+        else if (v > anchored) {
+          anchored = v;
+          epoch++;
+        }
       }
     }
     while (runs.length && t - runs[0].at > RECENT_MS) runs.shift();
@@ -129,7 +146,8 @@ export function loudGate() {
       const firstNear = t - FRAME_MS * (near.length - 1 - near.indexOf(true));
       const prevEnd = closed.length ? closed[closed.length - 1][1] : 0;
       // When a run's own level just lowered the bar, its earlier frames belong to the same talker: reach back.
-      const from = run.length >= COMMIT ? Math.min(firstNear, runStart) : firstNear;
+      const reach = run.length >= COMMIT && !(reachBack === "near" && anchored !== null);
+      const from = reach ? Math.min(firstNear, runStart) : firstNear;
       start = Math.max(prevEnd, from - PRE_ROLL_MS, 0);
       fromCap = capped && start - prevEnd < HANG_MS;
       hang = HANG;
@@ -157,6 +175,11 @@ export function loudGate() {
     get anchored() {
       return anchored !== null;
     },
+    /** How many times the level changed hands: a louder turn lifted it, or a hold re-anchored it. A turn let in before
+     *  the latest change is not taken as the customer's (heard.ts). */
+    get epoch() {
+      return epoch;
+    },
     /** The open turn began straight out of one the cap ended: the same stretch of talk, whoever's it is. */
     get fromCap() {
       return fromCap;
@@ -178,6 +201,7 @@ export function loudGate() {
       if (v === null) return;
       anchored = v;
       level = v;
+      epoch++;
     },
     level: () => level,
     closedSegments: () => [...closed],
