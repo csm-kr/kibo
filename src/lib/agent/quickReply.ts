@@ -121,7 +121,11 @@ function sentencesFor(kiosk: KioskData, locale: Locale, calls: DoneCall[], stric
       said = l ? ["update", counted(l, l.qty)] : null;
     } else if (c.name === "removeFromCart") {
       const l = c.cartBefore.find((x) => x.lineId === lineId);
-      said = l ? ["remove", lineLabel(kiosk, l, locale).title] : null;
+      // Two tickets of one item (an adult and a child to the same place): say which one went. Food lines keep the
+      // short name, as their options run long.
+      const twin = ticket && l && c.cartBefore.some((x) => x.lineId !== l.lineId && x.itemId === l.itemId && x.variant === l.variant);
+      const label = l ? lineLabel(kiosk, l, locale) : null;
+      said = label ? ["remove", twin && label.detail ? `${label.title} (${label.detail})` : label.title] : null;
     } else if (c.name === "setDineOption") {
       const name = response.dineOption ? kiosk.dineOptions?.[response.dineOption]?.name[locale] : undefined;
       said = name ? ["dine", name] : null;
@@ -139,7 +143,8 @@ function sentencesFor(kiosk: KioskData, locale: Locale, calls: DoneCall[], stric
 
   const won = formatPrice(total, locale, kiosk.currency);
   const payNow = lt("payNow", buttons, kiosk.domain);
-  const list = (items: string[]) => (ko ? items.join(", ") : items.join(" and "));
+  // "A and B", "A, B and C".
+  const list = (items: string[]) => (ko ? items.join(", ") : [items.slice(0, -1).join(", "), ...items.slice(-1)].filter(Boolean).join(" and "));
   const sentences = parts.map(({ kind, items }) => {
     switch (kind) {
       case "add":

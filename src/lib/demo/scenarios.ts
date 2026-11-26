@@ -220,25 +220,25 @@ const JP_METRO: Scenario[] = [
     id: "jiho-metro-tickets",
     kioskId: "jp_metro",
     persona: JIHO,
-    title: { en: "Jiho's metro tickets", ko: "지호 씨의 지하철 승차권" },
+    title: { en: "Jiho's family tickets", ko: "지호 씨 가족의 승차권" },
     goal: {
-      en: "One sentence picks the right station and fare on a ticket machine whose screen is in Japanese.",
-      ko: "화면이 일본어인 발권기에서, 한 문장으로 맞는 역과 요금을 골라요.",
+      en: "One sentence buys what takes many taps on a Japanese screen: adults and a child, round trip, and a day pass.",
+      ko: "일본어 화면에서 여러 번 눌러야 하는 것을 한 문장으로 사요. 어른과 아이, 왕복, 그리고 1일권까지.",
     },
     tags: ["ordering", "accessibility"],
     steps: [
       {
-        say: { en: "Two adults to Hotarusawa, please.", ko: "호타루사와까지 어른 두 장 주세요." },
+        say: { en: "Two adults and one child to Asakusa, round trip, and one day pass.", ko: "아사쿠사까지 어른 둘, 아이 하나 왕복이요. 그리고 1일권도 한 장 주세요." },
         watch: {
-          en: "The machine finds the station on its Japanese screen and selects two adult tickets at that station's fare.",
-          ko: "발권기가 일본어 화면에서 그 역을 찾아, 그 역 요금으로 어른 두 장을 골라요.",
+          en: "The machine finds 浅草 among its fares and selects three lines: two adult round trips, one child round trip and a day pass.",
+          ko: "발권기가 요금표에서 浅草를 찾아 세 줄을 골라요. 어른 왕복 두 장, 어린이 왕복 한 장, 1일권 한 장.",
         },
-        done: { kind: "cartHas", itemId: "hotarusawa", selections: { passenger: ["adult"] }, qty: 2 },
+        done: { kind: "cartHas", itemId: "day_pass", selections: { passenger: ["adult"] }, qty: 1 },
       },
       {
-        say: { en: "Add one child ticket too.", ko: "어린이 한 장도 추가해 주세요." },
-        watch: { en: "A child ticket is added as its own line, at the child fare.", ko: "어린이 승차권이 어린이 요금으로 따로 담겨요." },
-        done: { kind: "cartHas", itemId: "hotarusawa", selections: { passenger: ["child"] }, qty: 1 },
+        say: { en: "Make it three adults.", ko: "어른 세 명으로 바꿔 주세요." },
+        watch: { en: "The adult line changes to three; no new line is added.", ko: "어른 줄이 세 장으로 바뀌고, 새 줄은 생기지 않아요." },
+        done: { kind: "cartHas", itemId: "asakusa", selections: { ticket: ["adult_round"] }, qty: 3 },
       },
       {
         say: { en: "I'll pay.", ko: "결제할게요." },

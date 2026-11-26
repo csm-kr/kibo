@@ -106,18 +106,22 @@ describe("choicePrice", () => {
 describe("choices on the yen metro ticket machine", () => {
   const metro = getKiosk("jp_metro");
 
-  it("a station button shows its adult fare in yen; a child fare, being lower, shows nothing", () => {
-    expect(choicePrice(metro, { kind: "item", id: "hotarusawa" }, "ko")).toBe("260엔");
-    expect(choicePrice(metro, { kind: "item", id: "hotarusawa" }, "en")).toBe("¥260");
+  it("a destination button shows its adult one-way fare in yen; a round trip shows what it adds, a child fare nothing", () => {
+    expect(choicePrice(metro, { kind: "item", id: "asakusa" }, "ko")).toBe("180엔");
+    expect(choicePrice(metro, { kind: "item", id: "asakusa" }, "en")).toBe("¥180");
+    expect(choicePrice(metro, { kind: "item", id: "hachioji" }, "en")).toBe("¥600");
     expect(choicePrice(metro, { kind: "item", id: "day_pass" }, "en")).toBe("¥800");
     expect(choicePrice(metro, { kind: "option", id: "child" }, "en")).toBeNull();
   });
 
-  it("labels stations and passengers from its data, and asks its questions in ticket words", () => {
-    expect(choiceLabel(metro, { kind: "item", id: "hotarusawa" }, "ko")).toBe("호타루사와");
-    expect(choiceLabel(metro, { kind: "item", id: "hotarusawa" }, "en")).toBe("Hotarusawa");
-    expect(choiceLabel(metro, { kind: "option", id: "child" }, "en")).toBe("Child (6–11)");
+  it("labels destinations and ticket kinds from its data, and asks its questions in ticket words", () => {
+    expect(choiceLabel(metro, { kind: "item", id: "asakusa" }, "ko")).toBe("아사쿠사");
+    expect(choiceLabel(metro, { kind: "item", id: "asakusa" }, "en")).toBe("Asakusa");
+    expect(choiceLabel(metro, { kind: "option", id: "child_round" }, "en")).toBe("Child round trip");
+    expect(choiceLabel(metro, { kind: "option", id: "adult_oneway" }, "ko")).toBe("어른 편도");
     expect(choiceQuestion(metro, { templateId: "pick_item", choices: [] }, "en")).toBe("Which ticket would you like?");
+    expect(choiceQuestion(metro, { templateId: "pick_option", choices: [{ kind: "option", id: "adult_round" }] }, "ko")).toBe("어떤 종류의 승차권으로 드릴까요?");
+    expect(choiceQuestion(metro, { templateId: "pick_option", choices: [{ kind: "option", id: "child_oneway" }] }, "en")).toBe("Which kind of ticket would you like?");
     expect(choiceQuestion(metro, { templateId: "pick_option", choices: [{ kind: "option", id: "adult" }] }, "ko")).toBe("어느 승객으로 드릴까요?");
   });
 });

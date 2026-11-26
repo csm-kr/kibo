@@ -52,8 +52,8 @@ export const DEMO_ENVIRONMENTS: DemoEnvironment[] = [
     image: "/landing/place-airport_rail.webp",
   },
   {
-    // A fictional metro (data/kiosks/jp_metro.json): many stations, the fare depends on the station, and the screen
-    // starts in Japanese. One sentence in the visitor's own language picks the ticket.
+    // A fictional metro operator (data/kiosks/jp_metro.json): 45 destinations under real place names, the fare depends
+    // on the place, and the screen starts in Japanese. One sentence in the visitor's own language picks the tickets.
     kioskId: "jp_metro",
     place: { en: "Japan metro", ko: "일본 지하철" },
     short: "Japan metro",

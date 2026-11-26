@@ -59,20 +59,22 @@ describe("scenariosFor", () => {
     }
   });
 
-  it("the metro scenario buys two adults and a child to the station its sentences name, and says no won or express", () => {
+  it("the metro scenario is the compound order: adults and a child, round trip, a day pass, then a change to the same line", () => {
     const [tickets] = scenariosFor("jp_metro");
     const metro = getKiosk("jp_metro");
-    const station = findItem(metro, "hotarusawa")!;
-    expect(tickets.steps[0].say.en).toContain(station.name.en);
-    expect(tickets.steps[0].say.ko).toContain(station.name.ko);
+    const place = findItem(metro, "asakusa")!;
+    expect(tickets.steps[0].say.en).toContain(place.name.en);
+    expect(tickets.steps[0].say.ko).toContain(place.name.ko);
+    for (const word of [/round trip/, /day pass/, /child/]) expect(tickets.steps[0].say.en).toMatch(word);
+    for (const word of [/왕복/, /1일권/, /아이/]) expect(tickets.steps[0].say.ko).toMatch(word);
     expect(tickets.steps.map((s) => s.done)).toEqual([
-      { kind: "cartHas", itemId: "hotarusawa", selections: { passenger: ["adult"] }, qty: 2 },
-      { kind: "cartHas", itemId: "hotarusawa", selections: { passenger: ["child"] }, qty: 1 },
+      { kind: "cartHas", itemId: "day_pass", selections: { passenger: ["adult"] }, qty: 1 },
+      { kind: "cartHas", itemId: "asakusa", selections: { ticket: ["adult_round"] }, qty: 3 },
       { kind: "status", status: "confirming" },
     ]);
     for (const s of scenariosFor("jp_metro")) {
       const text = JSON.stringify(s);
-      expect(text, s.id).not.toMatch(/won|원\b|₩|express|직통|airport|공항/i);
+      expect(text, s.id).not.toMatch(/won|원\b|₩|express|직통|airport|공항|tokyo metro|도쿄 메트로/i);
     }
   });
 

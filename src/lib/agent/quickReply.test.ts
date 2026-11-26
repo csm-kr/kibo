@@ -74,17 +74,41 @@ describe("quickReply", () => {
 
   it("a yen ticket machine says its totals in yen, never won, in Korean and in English", () => {
     const metro = getKiosk("jp_metro");
-    const adults = line("m1", "hotarusawa", { selections: { passenger: ["adult"] }, qty: 2, unitPrice: 260 });
-    const add = [call("addToCart", { itemId: "hotarusawa", qty: 2 }, ok([adults], { result: { lineId: "m1" } }))];
-    expect(quickReply(metro, "ko", add)).toBe("호타루사와 (어른) 2장 골랐어요. 모두 520엔이에요.");
-    expect(quickReply(metro, "en", add)).toBe("Added 2 × Hotarusawa (Adult). Total ¥520.");
+    const adults = line("m1", "asakusa", { selections: { ticket: ["adult_oneway"] }, qty: 2, unitPrice: 180 });
+    const add = [call("addToCart", { itemId: "asakusa", qty: 2 }, ok([adults], { result: { lineId: "m1" } }))];
+    expect(quickReply(metro, "ko", add)).toBe("아사쿠사 (어른 편도) 2장 골랐어요. 모두 360엔이에요.");
+    expect(quickReply(metro, "en", add)).toBe("Added 2 × Asakusa (Adult one way). Total ¥360.");
     const review = [call("requestCheckout", {}, ok([adults], { status: "confirming" }))];
-    expect(quickReply(metro, "en", review)).toBe('Please check your tickets. The total is ¥520. If it is right, say yes or tap "Yes, pay now".');
-    expect(quickReply(metro, "ko", review)).toBe('선택한 승차권을 확인해 주세요. 모두 520엔이에요. 맞으면 "네"라고 하시거나 "네, 결제할게요"를 눌러 주세요.');
+    expect(quickReply(metro, "en", review)).toBe('Please check your tickets. The total is ¥360. If it is right, say yes or tap "Yes, pay now".');
+    expect(quickReply(metro, "ko", review)).toBe('선택한 승차권을 확인해 주세요. 모두 360엔이에요. 맞으면 "네"라고 하시거나 "네, 결제할게요"를 눌러 주세요.');
     for (const locale of ["ko", "en"] as const) {
       for (const calls of [add, review]) expect(quickReply(metro, locale, calls)).not.toMatch(/원|₩|won/i);
     }
-    expect(introOffer(metro, "en").line).toBe("This machine sells Umikaze Line, Komorebi Line and Day pass.");
+    expect(introOffer(metro, "en").line).toBe("This machine sells Hana Line, Hoshi Line, Mori Line, Yuhi Line, Nami Line and Day pass.");
+  });
+
+  it("reads the metro's compound order back: three lines from one sentence, and the total in yen", () => {
+    const metro = getKiosk("jp_metro");
+    const adults = line("m1", "asakusa", { selections: { ticket: ["adult_round"] }, qty: 2, unitPrice: 360 });
+    const child = line("m2", "asakusa", { selections: { ticket: ["child_round"] }, qty: 1, unitPrice: 180 });
+    const pass = line("m3", "day_pass", { selections: { passenger: ["adult"] }, qty: 1, unitPrice: 800 });
+    const hero = [
+      call("addToCart", { itemId: "asakusa", qty: 2 }, ok([adults], { result: { lineId: "m1" } })),
+      call("addToCart", { itemId: "asakusa", qty: 1 }, ok([adults, child], { result: { lineId: "m2" } })),
+      call("addToCart", { itemId: "day_pass", qty: 1 }, ok([adults, child, pass], { result: { lineId: "m3" } })),
+    ];
+    expect(quickReply(metro, "en", hero)).toBe("Added 2 × Asakusa (Adult round trip), 1 × Asakusa (Child round trip) and 1 × 1-day pass (Adult). Total ¥1,700.");
+    expect(quickReply(metro, "ko", hero)).toBe("아사쿠사 (어른 왕복) 2장, 아사쿠사 (어린이 왕복) 1장, 1일 승차권 (어른) 1장 골랐어요. 모두 1,700엔이에요.");
+    // "Make it three adults": the same line, changed.
+    const three = { ...adults, qty: 3 };
+    expect(quickReply(metro, "en", [call("updateCart", { lineId: "m1", qty: 3 }, ok([three, child, pass]))])).toBe("Changed to 3 × Asakusa (Adult round trip). Total ¥2,060.");
+    // "No child after all": two lines go to Asakusa, so the reply says which one went.
+    const noChild: DoneCall = { ...call("removeFromCart", { lineId: "m2" }, ok([three, pass])), cartBefore: [three, child, pass] };
+    expect(quickReply(metro, "en", [noChild])).toBe("Removed Asakusa (Child round trip). Total ¥1,880.");
+    expect(quickReply(metro, "ko", [noChild])).toBe("아사쿠사 (어린이 왕복) 뺐어요. 모두 1,880엔이에요.");
+    // The only line of its item keeps the short name.
+    const noPass: DoneCall = { ...call("removeFromCart", { lineId: "m3" }, ok([three])), cartBefore: [three, pass] };
+    expect(quickReply(metro, "en", [noPass])).toBe("Removed 1-day pass. Total ¥1,080.");
   });
 
   it("returns null whenever the model must answer: a failure, a choice, staff, an upsell, a learned kiosk, nothing done", () => {
