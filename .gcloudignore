@@ -3,6 +3,7 @@
 node_modules
 .next
 .next-e2e-relay
+.next-qa-open
 .git
 .env
 .env.*
