@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { realTransitIn } from "./realTransit.testdata";
+import { REAL_TRANSIT_NAMES, realTransitIn } from "./realTransit.testdata";
 import raw from "../../../data/kiosks/malo.json";
 import type { KioskData, LocalizedName } from "@/types/menu";
 import {
@@ -58,13 +58,7 @@ const BRANDS = [
   "코레일", "공항철도",
   // Real Japanese transit operators and lines (the metro ticket machine, R-015). Whole names only: a short fragment
   // such as "toei" or "jr" would also match unrelated words in another kiosk's data (R-016).
-  "tokyo metro", "osaka metro", "yamanote", "shinkansen", "odakyu", "keikyu", "tokyu", "hankyu", "hanshin",
-  "kintetsu", "meitetsu", "nankai", "keisei", "seibu", "ginza line", "marunouchi", "hibiya", "tozai", "chiyoda",
-  "yurakucho", "hanzomon", "namboku", "fukutoshin", "midosuji", "asakusa line", "oedo line",
-  "東京メトロ", "大阪メトロ", "都営", "山手線", "新幹線", "小田急", "京急", "東急", "阪急", "阪神", "近鉄", "名鉄", "南海",
-  "京成", "西武", "東武", "京王", "相鉄", "jr東日本", "jr西日本", "jr東海", "銀座線", "丸ノ内線", "日比谷線", "東西線",
-  "千代田線", "有楽町線", "半蔵門線", "南北線", "副都心線", "御堂筋線", "浅草線", "大江戸線", "中央線", "総武線",
-  "도쿄메트로", "도쿄 메트로", "오사카메트로", "오사카 메트로", "야마노테", "신칸센", "오다큐", "게이큐", "긴테쓰", "난카이",
+  ...REAL_TRANSIT_NAMES,
 ];
 
 describe.each(allKioskIds())("kiosk %s (generic checks)", (id) => {

@@ -23,6 +23,20 @@ export const REAL_TRANSIT = [
   "키타카", "토이카", "마나카", "피타파", "레일 패스", "레일패스", "와이드 패스",
 ];
 
+/**
+ * Whole names of real operators and lines, matched anywhere. catalog.test.ts runs these over every kiosk's data with
+ * its brand list (a short fragment such as "toei" or "jr" would match unrelated words in another kiosk's data, R-016).
+ */
+export const REAL_TRANSIT_NAMES = [
+  "tokyo metro", "osaka metro", "yamanote", "shinkansen", "odakyu", "keikyu", "tokyu", "hankyu", "hanshin",
+  "kintetsu", "meitetsu", "nankai", "keisei", "seibu", "ginza line", "marunouchi", "hibiya", "tozai", "chiyoda",
+  "yurakucho", "hanzomon", "namboku", "fukutoshin", "midosuji", "asakusa line", "oedo line",
+  "東京メトロ", "大阪メトロ", "都営", "山手線", "新幹線", "小田急", "京急", "東急", "阪急", "阪神", "近鉄", "名鉄", "南海",
+  "京成", "西武", "東武", "京王", "相鉄", "jr東日本", "jr西日本", "jr東海", "銀座線", "丸ノ内線", "日比谷線", "東西線",
+  "千代田線", "有楽町線", "半蔵門線", "南北線", "副都心線", "御堂筋線", "浅草線", "大江戸線", "中央線", "総武線",
+  "도쿄메트로", "도쿄 메트로", "오사카메트로", "오사카 메트로", "야마노테", "신칸센", "오다큐", "게이큐", "긴테쓰", "난카이",
+];
+
 /** Kinds of real name no list can hold. They read the text as written (case counts for a station code). */
 export const REAL_TRANSIT_PATTERNS: [string, RegExp][] = [
   // A line named "…ライン" / "…라인" (a through service, a branded line). オンライン / 온라인 is "online".
@@ -36,6 +50,7 @@ export const REAL_TRANSIT_PATTERNS: [string, RegExp][] = [
 export function realTransitIn(text: string): string[] {
   const lower = text.toLowerCase();
   return [
+    ...REAL_TRANSIT_NAMES.filter((w) => lower.includes(w)),
     ...REAL_TRANSIT.filter((w) => (/^[a-z0-9 -]+$/.test(w) ? new RegExp(`\\b${w}\\b`).test(lower) : lower.includes(w))),
     ...REAL_TRANSIT_PATTERNS.filter(([, re]) => re.test(text)).map(([name, re]) => `${name}: ${text.match(re)?.[0]}`),
   ];

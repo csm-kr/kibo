@@ -37,6 +37,7 @@ describe("the metro ticket machine names nothing real, wherever its words come f
   it("the check itself finds what it is for", () => {
     expect(realTransitIn("Take the Keiyo line to G19 with a Japan Rail Pass")).toEqual(expect.arrayContaining(["keiyo", "rail pass", "a station code: G19"]));
     expect(realTransitIn("湘南新宿ラインと都電、도큐 라인")).toEqual(expect.arrayContaining(["湘南", "都電", "도큐", "a ライン line name: ライン", "a 라인 line name: 라인"]));
+    expect(realTransitIn("Odakyu, 東急 and 야마노테")).toEqual(expect.arrayContaining(["odakyu", "東急", "야마노테"]));
     expect(realTransitIn("オンライン 온라인 #4A2A68 fare_180_200 K3 ¥180")).toEqual([]);
   });
 });
