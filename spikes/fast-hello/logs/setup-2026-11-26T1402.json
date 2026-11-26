@@ -1,0 +1,98 @@
+{
+  "mode": "setup",
+  "at": "2026-11-26T14:02:55.223Z",
+  "model": "gemini-3.8-live",
+  "greeting": "Hi! Eat here or take out? Hold the mic button while you talk.",
+  "runs": [
+    {
+      "variant": "full",
+      "voice": "default",
+      "tokenMs": 1244,
+      "setupMs": 1589,
+      "systemChars": 32315,
+      "toolsChars": 6767,
+      "helloMs": 726,
+      "promptTokens": 12500
+    },
+    {
+      "variant": "noMenu",
+      "voice": "default",
+      "tokenMs": 464,
+      "setupMs": 1966,
+      "systemChars": 1089,
+      "toolsChars": 6767,
+      "helloMs": null,
+      "promptTokens": 3068
+    },
+    {
+      "variant": "bare",
+      "voice": "default",
+      "tokenMs": 369,
+      "setupMs": 1218,
+      "systemChars": 122,
+      "toolsChars": 2,
+      "helloMs": 540,
+      "promptTokens": 595
+    },
+    {
+      "variant": "full",
+      "voice": "default",
+      "tokenMs": 577,
+      "setupMs": 1773,
+      "systemChars": 32315,
+      "toolsChars": 6767,
+      "helloMs": 688,
+      "promptTokens": 12500
+    },
+    {
+      "variant": "noMenu",
+      "voice": "default",
+      "tokenMs": 601,
+      "setupMs": 1661,
+      "systemChars": 1089,
+      "toolsChars": 6767,
+      "helloMs": null,
+      "promptTokens": 3068
+    },
+    {
+      "variant": "bare",
+      "voice": "default",
+      "tokenMs": 284,
+      "setupMs": 1192,
+      "systemChars": 122,
+      "toolsChars": 2,
+      "helloMs": 526,
+      "promptTokens": 595
+    },
+    {
+      "variant": "full",
+      "voice": "default",
+      "tokenMs": 587,
+      "setupMs": 2214,
+      "systemChars": 32315,
+      "toolsChars": 6767,
+      "helloMs": 793,
+      "promptTokens": 12500
+    },
+    {
+      "variant": "noMenu",
+      "voice": "default",
+      "tokenMs": 847,
+      "setupMs": 1670,
+      "systemChars": 1089,
+      "toolsChars": 6767,
+      "helloMs": null,
+      "promptTokens": 3068
+    },
+    {
+      "variant": "bare",
+      "voice": "default",
+      "tokenMs": 370,
+      "setupMs": 1246,
+      "systemChars": 122,
+      "toolsChars": 2,
+      "helloMs": 461,
+      "promptTokens": 595
+    }
+  ]
+}

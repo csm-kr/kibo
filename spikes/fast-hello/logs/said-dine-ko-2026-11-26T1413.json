@@ -1,0 +1,25 @@
+{
+  "mode": "said",
+  "at": "2026-11-26T14:13:54.395Z",
+  "model": "gemini-3.8-live",
+  "greeting": "안녕하세요! 드시고 가세요, 포장하세요? 마이크 버튼을 누른 채로 말씀해 주세요.",
+  "runs": [
+    {
+      "answer": "dine",
+      "lang": "ko",
+      "setupMs": 1814,
+      "audioChunksBeforeAnswer": 0,
+      "saidBeforeAnswer": "",
+      "heard": "",
+      "said": "",
+      "tools": [
+        {
+          "name": "setDineOption",
+          "args": {
+            "option": "eat_in"
+          }
+        }
+      ]
+    }
+  ]
+}

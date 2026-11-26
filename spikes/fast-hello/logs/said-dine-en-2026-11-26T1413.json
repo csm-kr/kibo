@@ -1,0 +1,42 @@
+{
+  "mode": "said",
+  "at": "2026-11-26T14:13:42.840Z",
+  "model": "gemini-3.8-live",
+  "greeting": "Hi! Eat here or take out? Hold the mic button while you talk.",
+  "runs": [
+    {
+      "answer": "dine",
+      "lang": "en",
+      "setupMs": 1628,
+      "audioChunksBeforeAnswer": 0,
+      "saidBeforeAnswer": "",
+      "heard": "",
+      "said": "",
+      "tools": [
+        {
+          "name": "setDineOption",
+          "args": {
+            "option": "eat_in"
+          }
+        }
+      ]
+    },
+    {
+      "answer": "dine",
+      "lang": "en",
+      "setupMs": 1582,
+      "audioChunksBeforeAnswer": 0,
+      "saidBeforeAnswer": "",
+      "heard": "",
+      "said": "",
+      "tools": [
+        {
+          "name": "setDineOption",
+          "args": {
+            "option": "eat_in"
+          }
+        }
+      ]
+    }
+  ]
+}

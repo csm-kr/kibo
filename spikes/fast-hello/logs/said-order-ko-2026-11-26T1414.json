@@ -1,0 +1,57 @@
+{
+  "mode": "said",
+  "at": "2026-11-26T14:14:28.899Z",
+  "model": "gemini-3.8-live",
+  "greeting": "안녕하세요! 드시고 가세요, 포장하세요? 마이크 버튼을 누른 채로 말씀해 주세요.",
+  "runs": [
+    {
+      "answer": "order",
+      "lang": "ko",
+      "setupMs": 1618,
+      "audioChunksBeforeAnswer": 0,
+      "saidBeforeAnswer": "",
+      "heard": "치즈버거 세트 두 개 주세요. 하나는 피클 빼고 음료는 제로 콜라랑 사이다로요.",
+      "said": "",
+      "tools": [
+        {
+          "name": "addToCart",
+          "args": {
+            "options": [
+              {
+                "groupId": "ingredients",
+                "optionIds": [
+                  "no_pickles"
+                ]
+              },
+              {
+                "optionIds": [
+                  "zero_cola"
+                ],
+                "groupId": "drink"
+              }
+            ],
+            "variant": "set",
+            "itemId": "cheese_burger",
+            "qty": 1
+          }
+        },
+        {
+          "name": "addToCart",
+          "args": {
+            "qty": 1,
+            "options": [
+              {
+                "groupId": "drink",
+                "optionIds": [
+                  "cider"
+                ]
+              }
+            ],
+            "variant": "set",
+            "itemId": "cheese_burger"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "mode": "setup",
+  "at": "2026-11-26T14:06:04.467Z",
+  "model": "gemini-3.8-live",
+  "greeting": "Hi! Eat here or take out? Hold the mic button while you talk.",
+  "runs": [
+    {
+      "variant": "bare",
+      "voice": "Sulafat",
+      "tokenMs": 604,
+      "setupMs": 8624,
+      "systemChars": 122,
+      "toolsChars": 2,
+      "helloMs": 515,
+      "promptTokens": 560
+    },
+    {
+      "variant": "bare",
+      "voice": "Sulafat",
+      "tokenMs": 492,
+      "setupMs": 2198,
+      "systemChars": 122,
+      "toolsChars": 2,
+      "helloMs": 468,
+      "promptTokens": 560
+    },
+    {
+      "variant": "bare",
+      "voice": "Sulafat",
+      "tokenMs": 523,
+      "setupMs": 2161,
+      "systemChars": 122,
+      "toolsChars": 2,
+      "helloMs": 634,
+      "promptTokens": 560
+    }
+  ]
+}
