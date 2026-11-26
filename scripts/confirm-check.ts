@@ -1,8 +1,9 @@
 // Measures the open-microphone confirm check (src/lib/agent/confirmCheck.ts) on fixed utterances: which it takes as a
 // confirmation, and how long each call takes, through the app's own text client (GEMINI_TEXT_BACKEND as set).
 // The fixtures are the speaker-gate bench's four bystander utterances that confirmed a payment with an open microphone
-// (I-455: f0045, f0040, f0006, f0004), the customer lines hold-oracle confirmed on, plain yes and no, a change at the
-// review, and the owner's phrasings, in English, Korean and Japanese.
+// (I-455: f0045, f0040, f0006, f0004; and Y f0004's one-word transcript, kibo-59 11-27), the customer lines
+// hold-oracle confirmed on, plain yes and no, a change at the review, and the owner's phrasings, in English, Korean
+// and Japanese.
 //   npx tsx --env-file=.env scripts/confirm-check.ts [runs per line, default 2]
 // Writes confirm-check.json through evidencePath (evidence/ only with EVIDENCE=1).
 
@@ -32,6 +33,7 @@ export const FIXTURES: { text: string; want: boolean; from: string }[] = [
   { text: "yes please, thank you", want: true, from: "polite tail (kibo-59)" },
   { text: "はい、お願いします", want: true, from: "third language (kibo-59)" },
   { text: "いいえ、まだです", want: false, from: "third language, no" },
+  { text: "강", want: false, from: "bystander fragment as Live heard it, Y f0004 ko chat@-10 (\"우리 언니가 다음 달에 강 근처로 이사 간대.\")" },
 ];
 
 async function main() {

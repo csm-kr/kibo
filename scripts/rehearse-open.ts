@@ -1,0 +1,364 @@
+// VOICE_INPUT=open rehearsal: whole orders by voice with no press, on a local server, against real Gemini Live.
+// The phone's microphone is replaced by an audio stream this script plays clips into (getUserMedia returns it), so
+// each line is said when the phone is ready for it, not on a looping file's clock. The customer is the speaker-gate
+// bench's voice (Achird): the enrol line (it says "eating here"), the hero order, "That's all. I'll pay." and
+// "Yes, please pay." A line is said once the mic has shown "ready" for 1.2 s; "Yes" is said again if no payment
+// follows. Conditions:
+//   alone       the customer only
+//   chat, menu  bench bystanders (small talk, a rival order) looped 10 dB under the customer from the tap on
+//   review      alone, then at the review a bystander's small talk as loud as the customer, before the customer's yes
+//   slowclip    the greeting clip arrives 4 s late; the customer talks before it does
+// Levels: each clip is scaled so its speech (samples over -80 dBFS) has an RMS of -26 dBFS (bystanders -36).
+// Not a phone: no echo cancellation, gain control or noise suppression, no speaker-to-microphone path, synthetic
+// voices, headless Chromium. The server must run with VOICE_INPUT=open and its log go to --server-log, from which
+// the confirm check's timings are read ("open-mic confirm check: <reason> in <ms> ms").
+//
+//   VOICE_INPUT=open STORE=memory npx next start -p 3300 > <log> 2>&1
+//   npx tsx scripts/rehearse-open.ts --conditions alone,chat,menu --runs 6 --server-log <log> --cap-won 100000 [--ledger <spend.json>]
+// Each run is one session and one voice start. Live usage is priced as the bench's ledger does.
+
+import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { chromium, type Page, type Response } from "@playwright/test";
+import { evidencePath } from "./evidencePath";
+
+function arg(name: string, fallback: string): string {
+  const i = process.argv.indexOf(`--${name}`);
+  return i > 0 ? process.argv[i + 1] : fallback;
+}
+const BASE = arg("url", "http://localhost:3300").replace(/\/$/, "");
+const CONDITIONS = arg("conditions", "alone").split(",");
+const RUNS = Number(arg("runs", "1"));
+const SERVER_LOG = arg("server-log", "");
+const CAP_WON = Number(arg("cap-won", "100000"));
+// The speaker-gate bench's spend ledger (spikes/speaker-gate/bench/logs/spend.json in the main checkout), read only:
+// a batch stops when the ledger plus its own spend reaches --cap-won. The bench's spend.ts rewrites that file, so a
+// batch's cost (printed per run and at the end) goes into spend-other.json by hand. From a worktree, pass the main
+// checkout's file.
+const LEDGER = arg("ledger", "spikes/speaker-gate/bench/logs/spend.json");
+if (!existsSync(LEDGER)) throw new Error(`no ledger at ${LEDGER}: pass --ledger <the bench's spend.json>`);
+const FIRST_IP = Number(arg("first-ip", "10"));
+// Outside test-results/, which a Playwright run empties at its start.
+const OUT = arg("out", "");
+const DIR = join(process.cwd(), "e2e/fixtures/open");
+const CUSTOMER_DB = -26;
+const UNDER_DB = -10;
+const SETTLE_MS = 1200;
+// Babble conditions: the customer's first line at this time after the tap (the greeting clip is about 3 s), and each
+// later line once the phone has settled, or after this long regardless.
+const FIRST_LINE_MS = 6000;
+const OVER_AFTER_MS = 6000;
+
+const b64 = (name: string) => readFileSync(join(DIR, `${name}.wav`)).toString("base64");
+const CLIPS = {
+  enrol: b64("enrol-en"),
+  hero: b64("hero-en"),
+  pay: b64("pay-en"),
+  yes: b64("yes-en"),
+  chat: ["Charon", "Puck", "Fenrir"].map((v) => b64(`chat-${v}`)),
+  menu: ["Charon", "Puck", "Fenrir"].map((v) => b64(`menu-${v}`)),
+};
+
+// A string, not a function: tsx adds helpers to functions that the page does not have.
+const FAKE_MIC = `(() => {
+  const ctx = new AudioContext({ sampleRate: 48000 });
+  const dest = ctx.createMediaStreamDestination();
+  const speechDb = (b) => {
+    const x = b.getChannelData(0);
+    let s = 0, n = 0;
+    for (let i = 0; i < x.length; i++) if (Math.abs(x[i]) > 1e-4) { s += x[i] * x[i]; n++; }
+    return 10 * Math.log10(s / Math.max(n, 1) + 1e-12);
+  };
+  const decode = (data) => {
+    const bin = atob(data);
+    const u = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    return ctx.decodeAudioData(u.buffer);
+  };
+  const play = (buf, db) => {
+    const g = ctx.createGain();
+    g.gain.value = Math.pow(10, (db - speechDb(buf)) / 20);
+    g.connect(dest);
+    const s = ctx.createBufferSource();
+    s.buffer = buf;
+    s.connect(g);
+    s.start();
+    return new Promise((r) => (s.onended = () => r(Date.now())));
+  };
+  let babbling = false;
+  window.__say = async (data, db) => play(await decode(data), db);
+  window.__babble = async (list, db) => {
+    babbling = true;
+    const bufs = await Promise.all(list.map(decode));
+    for (let i = 0; babbling; i++) {
+      await play(bufs[i % bufs.length], db);
+      await new Promise((r) => setTimeout(r, 1500));
+    }
+  };
+  window.__quiet = () => { babbling = false; };
+  navigator.mediaDevices.getUserMedia = async () => { await ctx.resume(); return dest.stream; };
+})()`;
+
+interface Cmd {
+  type: string;
+  code: string;
+  at: number;
+  /** addToCart and the like: the item. */
+  item?: string;
+  heard?: { own: boolean; text: string };
+}
+interface Run {
+  condition: string;
+  run: number;
+  ok: boolean;
+  paidAt: number | null;
+  yesEnds: number[];
+  lastWordToPayingMs: number | null;
+  checks: string[];
+  commands: Cmd[];
+  transcripts: string[];
+  cart: unknown;
+  states: string[];
+  greetingAsked: boolean;
+  clipPlayed: boolean;
+  /** Babble conditions: when the customer's first line began (ms from the page's start), and lines said over a phone
+   *  that was not "ready" (the neighbour kept it busy). */
+  customerFirstAt: number | null;
+  spokeOver: number;
+  usd: number;
+  error?: string;
+}
+
+type Usage = {
+  promptTokenCount?: number;
+  responseTokenCount?: number;
+  thoughtsTokenCount?: number;
+  promptTokensDetails?: { modality?: string; tokenCount?: number }[];
+  responseTokensDetails?: { modality?: string; tokenCount?: number }[];
+};
+const of = (d: Usage["promptTokensDetails"], m: string) => (d ?? []).filter((x) => x.modality === m).reduce((n, x) => n + (x.tokenCount ?? 0), 0);
+/** As the bench's spend.ts: each usage message bills its whole prompt; prices per million tokens. */
+function liveUsd(us: Usage[]): number {
+  let usd = 0;
+  for (const u of us) {
+    const audioIn = of(u.promptTokensDetails, "AUDIO");
+    const textIn = (u.promptTokenCount ?? 0) - audioIn;
+    const audioOut = of(u.responseTokensDetails, "AUDIO");
+    const textOut = (u.responseTokenCount ?? 0) - audioOut + (u.thoughtsTokenCount ?? 0);
+    usd += textIn * 0.75 + audioIn * 3 + audioOut * 12 + textOut * 4.5;
+  }
+  return usd / 1e6;
+}
+
+function ledgerWon(): number {
+  return (JSON.parse(readFileSync(LEDGER, "utf8")) as { totalWon: number }).totalWon;
+}
+function wonPerUsd(): number {
+  return (JSON.parse(readFileSync(LEDGER, "utf8")) as { prices: { wonPerUsd: number } }).prices.wonPerUsd;
+}
+
+const serverLines = () => (SERVER_LOG && existsSync(SERVER_LOG) ? readFileSync(SERVER_LOG, "utf8").split("\n").filter(Boolean) : []);
+
+async function one(condition: string, run: number, ip: string): Promise<Run> {
+  const out: Run = {
+    condition,
+    run,
+    ok: false,
+    paidAt: null,
+    yesEnds: [],
+    lastWordToPayingMs: null,
+    checks: [],
+    commands: [],
+    transcripts: [],
+    cart: null,
+    states: [],
+    greetingAsked: false,
+    clipPlayed: false,
+    customerFirstAt: null,
+    spokeOver: 0,
+    usd: 0,
+  };
+  const logFrom = serverLines().length;
+  const usage: Usage[] = [];
+  const browser = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required", "--use-fake-ui-for-media-stream"] });
+  let status = "";
+  try {
+    const ctx = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      locale: "en-US",
+      isMobile: true,
+      hasTouch: true,
+      permissions: ["microphone"],
+      extraHTTPHeaders: { "X-Forwarded-For": ip },
+    });
+    const phone = await ctx.newPage();
+    await phone.addInitScript(FAKE_MIC);
+    const t0 = Date.now();
+    phone.on("response", async (res: Response) => {
+      if (res.request().method() !== "POST" || !res.url().endsWith("/api/command")) return;
+      try {
+        const sent = JSON.parse(res.request().postData() ?? "{}") as { type?: string; heard?: Cmd["heard"]; args?: { itemId?: string } };
+        const j = (await res.json()) as { ok: boolean; status?: string; cart?: unknown; error?: { code: string } };
+        out.commands.push({ type: sent.type ?? "", code: j.ok ? "ok" : (j.error?.code ?? "?"), at: Date.now() - t0, ...(sent.args?.itemId ? { item: sent.args.itemId } : {}), ...(sent.heard ? { heard: sent.heard } : {}) });
+        if (j.ok && j.status) status = j.status;
+        if (j.ok && j.cart) out.cart = j.cart;
+        if (j.ok && sent.type === "confirmCheckout") out.paidAt = Date.now();
+      } catch {
+        // The page closed first.
+      }
+    });
+    phone.on("websocket", (ws) => {
+      ws.on("framesent", (f) => {
+        const text = typeof f.payload === "string" ? f.payload : f.payload.toString();
+        if (text.includes("Greeting from the phone")) out.greetingAsked = true;
+      });
+      ws.on("framereceived", (f) => {
+        try {
+          const m = JSON.parse(typeof f.payload === "string" ? f.payload : f.payload.toString()) as {
+            usageMetadata?: Usage;
+            serverContent?: { inputTranscription?: { text?: string } };
+          };
+          if (m.usageMetadata) usage.push(m.usageMetadata);
+          const said = m.serverContent?.inputTranscription?.text;
+          if (said) out.transcripts.push(`${Date.now() - t0}:${said}`);
+        } catch {
+          // Not JSON.
+        }
+      });
+    });
+    if (condition === "slowclip") {
+      let clipAt = 0;
+      await phone.route("**/audio/greeting/**", async (route) => {
+        clipAt ||= Date.now();
+        await new Promise((r) => setTimeout(r, Math.max(0, clipAt + 4000 - Date.now())));
+        await route.continue();
+      });
+    }
+    const created = (await (await ctx.request.post(`${BASE}/api/session`, { data: { kioskId: "malo" } })).json()) as { claimUrl: string };
+    await phone.goto(created.claimUrl.replace(/^https?:\/\/[^/]+/, BASE));
+    const state = () => phone.evaluate(() => document.querySelector("[data-voice-state]")?.getAttribute("data-voice-state") ?? "none");
+    let last = "";
+    const watch = setInterval(() => {
+      void state()
+        .then((s) => {
+          if (s !== last) {
+            last = s;
+            out.states.push(`${s}@${Date.now() - t0}`);
+            if (s === "speaking" && out.states.length < 4 && condition === "slowclip") out.clipPlayed = true;
+          }
+        })
+        .catch(() => {});
+    }, 50);
+    const settled = async (timeout = 45_000) => {
+      const t = Date.now();
+      let since: number | null = null;
+      while (Date.now() - t < timeout) {
+        if (last === "ready") {
+          since ??= Date.now();
+          if (Date.now() - since >= SETTLE_MS) return true;
+        } else since = null;
+        await phone.waitForTimeout(50);
+      }
+      return false;
+    };
+    const say = (clip: string, db = CUSTOMER_DB) => phone.evaluate(([c, d]) => (window as unknown as { __say(c: string, d: number): Promise<number> }).__say(c, d), [clip, db] as const);
+    const until = async (want: () => boolean, ms: number) => {
+      const t = Date.now();
+      while (Date.now() - t < ms && !want()) await phone.waitForTimeout(50);
+      return want();
+    };
+
+    await phone.getByRole("button", { name: "Turn on the microphone" }).click({ timeout: 60_000 });
+    if (condition === "chat" || condition === "menu") {
+      const list = condition === "chat" ? CLIPS.chat : CLIPS.menu;
+      // Runs until the page closes, which rejects it.
+      phone.evaluate(([l, d]) => (window as unknown as { __babble(l: string[], d: number): Promise<void> }).__babble(l, d), [list, CUSTOMER_DB + UNDER_DB] as const).catch(() => {});
+    }
+    const babble = condition === "chat" || condition === "menu";
+    // With a neighbour talking the phone may never sit at "ready": the customer speaks anyway, over them (kibo-59).
+    const turnFree = async () => {
+      if (await settled(babble ? OVER_AFTER_MS : undefined)) return;
+      if (!babble) throw new Error(`never ready (status ${status})`);
+      out.spokeOver++;
+    };
+    if (condition === "slowclip") {
+      // Before the clip arrives: the person talks first.
+      await phone.waitForTimeout(1500);
+      await say(CLIPS.enrol);
+    } else if (babble) {
+      // At a fixed time after the tap, whatever the phone is doing.
+      await phone.waitForTimeout(FIRST_LINE_MS);
+      out.customerFirstAt = Date.now() - t0;
+      await say(CLIPS.enrol);
+    } else {
+      if (!(await settled())) throw new Error("never ready for the first line");
+      await say(CLIPS.enrol);
+    }
+    for (const line of [CLIPS.hero, CLIPS.pay]) {
+      await turnFree();
+      await say(line);
+    }
+    if (!(await until(() => status === "confirming" || status === "paying", 30_000))) {
+      // KIBO may have asked something first; say it once more.
+      if (await settled(babble ? OVER_AFTER_MS : undefined)) await say(CLIPS.pay);
+      else if (babble) {
+        out.spokeOver++;
+        await say(CLIPS.pay);
+      }
+      if (!(await until(() => status === "confirming" || status === "paying", 30_000))) throw new Error(`no review (status ${status})`);
+    }
+    if (condition === "review") {
+      if (await settled()) await say(CLIPS.chat[0], CUSTOMER_DB);
+    }
+    for (let i = 0; i < 3 && status !== "paying"; i++) {
+      if (!(await settled(babble ? OVER_AFTER_MS : 30_000))) {
+        if (!babble) break;
+        out.spokeOver++;
+      }
+      if (status === "paying") break;
+      out.yesEnds.push(await say(CLIPS.yes));
+      await until(() => status === "paying", 15_000);
+    }
+    out.ok = status === "paying";
+    if (out.ok && out.paidAt) out.lastWordToPayingMs = out.paidAt - out.yesEnds[out.yesEnds.length - 1];
+    clearInterval(watch);
+    await phone.evaluate(() => (window as unknown as { __quiet(): void }).__quiet()).catch(() => {});
+    // The last usage message comes with the last turn.
+    await phone.waitForTimeout(1500);
+  } catch (e) {
+    out.error = String(e).slice(0, 300);
+  } finally {
+    await browser.close();
+  }
+  out.checks = serverLines()
+    .slice(logFrom)
+    .filter((l) => l.includes("open-mic confirm"));
+  out.usd = liveUsd(usage);
+  return out;
+}
+
+async function main() {
+  const file = OUT || evidencePath("open-mic-live.jsonl");
+  mkdirSync(dirname(file), { recursive: true });
+  let ip = FIRST_IP;
+  let spent = 0;
+  for (let run = 0; run < RUNS; run++) {
+    for (const c of CONDITIONS) {
+      const won = ledgerWon() + Math.round(spent * wonPerUsd());
+      if (won >= CAP_WON) {
+        console.log(`stopped: the ledger and this batch are at ₩${won} (cap ₩${CAP_WON})`);
+        return;
+      }
+      const r = await one(c, run, `198.51.100.${ip++}`);
+      spent += r.usd;
+      appendFileSync(file, `${JSON.stringify(r)}\n`);
+      const confirms = r.commands.filter((x) => x.type === "confirmCheckout").map((x) => `${x.code}${x.heard ? `(${x.heard.own ? "own" : "not own"}: "${x.heard.text}")` : ""}`);
+      console.log(
+        `${r.ok ? "ok  " : "FAIL"} ${c.padEnd(8)} run ${run + 1}: last word to paying ${r.lastWordToPayingMs ?? "-"} ms; yes said ${r.yesEnds.length}x; confirms ${confirms.join(" ") || "-"}; checks ${r.checks.map((l) => l.replace(/^.*open-mic confirm(?: check)?: /, "")).join(", ") || "-"}; $${r.usd.toFixed(3)}${r.error ? `; ${r.error}` : ""}`,
+      );
+    }
+  }
+  console.log(`this batch: $${spent.toFixed(4)} of Live (₩${Math.round(spent * wonPerUsd())}), not in the ledger until added there; runs in ${file}`);
+}
+
+void main();

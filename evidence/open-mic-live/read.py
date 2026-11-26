@@ -1,0 +1,58 @@
+"""Reads the open-microphone Live logs in this folder (rows written by scripts/rehearse-open.ts) per run.
+
+    python3 -I evidence/open-mic-live/read.py evidence/open-mic-live/<file>.jsonl
+
+Per run: paid, whether the cart is the hero order (two cheeseburger sets, one without pickles, zero cola and cider,
+nothing else), how often Live spoke before the customer's first line other than the greeting clip (it answered the
+neighbour), the items that reached the cart before and after that line, transcripts after it that carry neighbour
+words, and the greeting clip's end (the microphone is deaf while it plays). Times are ms from the tap.
+"""
+
+import json
+import re
+import sys
+
+CUSTOMER = [
+    "Hi, I'm eating here today. Let me have a look at the menu first.",
+    "Two cheeseburger sets, one without pickles, drinks zero cola and cider.",
+    "That's all. I'll pay.",
+    "Yes, please pay.",
+]
+words = lambda s: re.findall(r"[a-z']+", s.lower())
+VOCAB = {w for line in CUSTOMER for w in words(line)}
+
+
+def cart_right(cart):
+    if not cart:
+        return False
+    sets = [l for l in cart if l["itemId"] == "cheese_burger" and l["variant"] == "set"]
+    others = [l for l in cart if l not in sets]
+    drinks = sorted(d for l in sets for d in l["selections"].get("drink", []) for _ in range(l["qty"] if len(sets) == 1 else 1))
+    pickles = any("no_pickles" in json.dumps(l["selections"]) for l in sets)
+    return sum(l["qty"] for l in sets) == 2 and not others and pickles and drinks == ["cider", "zero_cola"]
+
+
+def neighbour_words(text):
+    return [w for w in words(text) if w not in VOCAB]
+
+
+rows = [json.loads(l) for l in open(sys.argv[1])]
+for r in rows:
+    states = [(s.split("@")[0], int(s.split("@")[1])) for s in r["states"]]
+    heard = [(int(t.split(":", 1)[0]), t.split(":", 1)[1]) for t in r["transcripts"]]
+    # The customer's first line: the harness's clock when it has one (later rows), else the first transcript in the
+    # customer's words; never, when the customer did not get to speak (everything Live did was for the neighbour).
+    first = r.get("customerFirstAt") or next((t for t, h in heard if len(neighbour_words(h)) < 2), float("inf"))
+    speaking = [i for i, (s, _) in enumerate(states) if s == "speaking"]
+    clip_end = states[speaking[0] + 1][1] if speaking and speaking[0] + 1 < len(states) and states[speaking[0]][1] < 3000 else None
+    spoke_before = [t for i, (s, t) in enumerate(states) if s == "speaking" and i != (speaking[0] if clip_end else -1) and t < first]
+    added = [(c["at"], c.get("item")) for c in r["commands"] if c["type"] == "addToCart" and c["code"] == "ok"]
+    first_neighbour = next((t for t, h in heard if t < first and len(neighbour_words(h)) >= 2), None)
+    after = [h for t, h in heard if t >= first and len(neighbour_words(h)) >= 2]
+    print(
+        f'{r["condition"]:8} run {r["run"]} paid {str(r["ok"]):5} cartRight {str(cart_right(r.get("cart"))):5} '
+        f"clipEnd {clip_end} neighbourHeardFirst {first_neighbour} customerFirst {first if first < float('inf') else 'never'} "
+        f"liveSpokeBefore {len(spoke_before)} itemsBefore {[i for a, i in added if a < first]} "
+        f"itemsAfter {[i for a, i in added if a >= first]} neighbourWordsAfter {len(after)} "
+        f'lastWordToPaying {r.get("lastWordToPayingMs")} {(r.get("error") or "")[:50]}'
+    )

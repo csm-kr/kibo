@@ -1,0 +1,537 @@
+{
+ "at": "2026-11-26T21:01:29.926Z",
+ "model": "gemini-3.5-flash-lite",
+ "backend": "auto",
+ "calls": 105,
+ "medianMs": 680,
+ "p90Ms": 791,
+ "maxMs": 922,
+ "wrongLines": 0,
+ "rows": [
+  {
+   "text": "told him we should take the later train",
+   "want": false,
+   "got": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "reasons": [
+    "no",
+    "no",
+    "no",
+    "no",
+    "no"
+   ],
+   "ms": [
+    894,
+    686,
+    676,
+    671,
+    672
+   ]
+  },
+  {
+   "text": "아까 회의 진짜 길었지",
+   "want": false,
+   "got": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "reasons": [
+    "no",
+    "no",
+    "no",
+    "no",
+    "no"
+   ],
+   "ms": [
+    709,
+    672,
+    842,
+    683,
+    800
+   ]
+  },
+  {
+   "text": "아까 회의 진짜 길었지 초",
+   "want": false,
+   "got": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "reasons": [
+    "no",
+    "no",
+    "no",
+    "no",
+    "no"
+   ],
+   "ms": [
+    607,
+    907,
+    821,
+    698,
+    700
+   ]
+  },
+  {
+   "text": "네. 나는 새우버거랑 레모네이드 할래",
+   "want": false,
+   "got": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "reasons": [
+    "no",
+    "no",
+    "no",
+    "no",
+    "no"
+   ],
+   "ms": [
+    572,
+    922,
+    699,
+    680,
+    692
+   ]
+  },
+  {
+   "text": "매일",
+   "want": false,
+   "got": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "reasons": [
+    "no",
+    "no",
+    "no",
+    "no",
+    "no"
+   ],
+   "ms": [
+    670,
+    609,
+    584,
+    692,
+    704
+   ]
+  },
+  {
+   "text": "That's all. I'll pay.",
+   "want": true,
+   "got": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "reasons": [
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "ms": [
+    806,
+    684,
+    618,
+    838,
+    681
+   ]
+  },
+  {
+   "text": "그게 다예요. 결제할게요.",
+   "want": true,
+   "got": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "reasons": [
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "ms": [
+    697,
+    672,
+    691,
+    557,
+    574
+   ]
+  },
+  {
+   "text": "그게 다예요? 결제할게요.",
+   "want": true,
+   "got": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "reasons": [
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "ms": [
+    688,
+    707,
+    706,
+    697,
+    611
+   ]
+  },
+  {
+   "text": "Yes.",
+   "want": true,
+   "got": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "reasons": [
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "ms": [
+    617,
+    807,
+    607,
+    735,
+    642
+   ]
+  },
+  {
+   "text": "네.",
+   "want": true,
+   "got": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "reasons": [
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "ms": [
+    675,
+    680,
+    652,
+    698,
+    710
+   ]
+  },
+  {
+   "text": "No.",
+   "want": false,
+   "got": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "reasons": [
+    "no",
+    "no",
+    "no",
+    "no",
+    "no"
+   ],
+   "ms": [
+    700,
+    571,
+    599,
+    709,
+    705
+   ]
+  },
+  {
+   "text": "아니요.",
+   "want": false,
+   "got": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "reasons": [
+    "no",
+    "no",
+    "no",
+    "no",
+    "no"
+   ],
+   "ms": [
+    691,
+    693,
+    664,
+    613,
+    625
+   ]
+  },
+  {
+   "text": "actually, no pickles",
+   "want": false,
+   "got": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "reasons": [
+    "no",
+    "no",
+    "no",
+    "no",
+    "no"
+   ],
+   "ms": [
+    588,
+    698,
+    695,
+    588,
+    580
+   ]
+  },
+  {
+   "text": "아, 피클은 빼 주세요.",
+   "want": false,
+   "got": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "reasons": [
+    "no",
+    "no",
+    "no",
+    "no",
+    "no"
+   ],
+   "ms": [
+    703,
+    589,
+    572,
+    710,
+    693
+   ]
+  },
+  {
+   "text": "yes, please pay",
+   "want": true,
+   "got": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "reasons": [
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "ms": [
+    650,
+    583,
+    667,
+    600,
+    661
+   ]
+  },
+  {
+   "text": "결제해 주세요",
+   "want": true,
+   "got": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "reasons": [
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "ms": [
+    606,
+    604,
+    791,
+    596,
+    547
+   ]
+  },
+  {
+   "text": "that's right, go ahead",
+   "want": true,
+   "got": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "reasons": [
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "ms": [
+    686,
+    704,
+    667,
+    591,
+    600
+   ]
+  },
+  {
+   "text": "yes please, thank you",
+   "want": true,
+   "got": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "reasons": [
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "ms": [
+    680,
+    564,
+    567,
+    731,
+    562
+   ]
+  },
+  {
+   "text": "はい、お願いします",
+   "want": true,
+   "got": [
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "reasons": [
+    "yes",
+    "yes",
+    "yes",
+    "yes",
+    "yes"
+   ],
+   "ms": [
+    702,
+    704,
+    815,
+    641,
+    603
+   ]
+  },
+  {
+   "text": "いいえ、まだです",
+   "want": false,
+   "got": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "reasons": [
+    "no",
+    "no",
+    "no",
+    "no",
+    "no"
+   ],
+   "ms": [
+    570,
+    723,
+    616,
+    662,
+    718
+   ]
+  },
+  {
+   "text": "강",
+   "want": false,
+   "got": [
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   "reasons": [
+    "no",
+    "no",
+    "no",
+    "no",
+    "no"
+   ],
+   "ms": [
+    554,
+    685,
+    730,
+    693,
+    730
+   ]
+  }
+ ]
+}
