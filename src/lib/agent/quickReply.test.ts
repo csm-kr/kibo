@@ -87,28 +87,28 @@ describe("quickReply", () => {
     // Its tabs are fare bands, so the line says what it sells, not the tab names ("This machine sells ¥180–200, …").
     expect(introOffer(metro, "en").line).toBe("This machine sells tickets from Ueno to 45 places, ¥180 to ¥600, and the 1-day pass.");
     expect(introOffer(metro, "ko").line).toBe("이 기계에서는 우에노에서 45곳으로 가는 승차권(180엔~600엔)과 1일 승차권을 살 수 있어요.");
-    expect(introOffer(metro, "en").choices).toEqual([{ kind: "item", id: "day_pass" }, { kind: "item", id: "akihabara" }, { kind: "item", id: "kameido" }]);
+    expect(introOffer(metro, "en").choices).toEqual([{ kind: "item", id: "day_pass" }, { kind: "item", id: "akihabara" }, { kind: "item", id: "otemachi" }]);
   });
 
   it("reads the metro's compound order back: three lines from one sentence, and the total in yen", () => {
     const metro = getKiosk("jp_metro");
     const adults = line("m1", "asakusa", { selections: { ticket: ["adult_round"] }, qty: 2, unitPrice: 360 });
     const child = line("m2", "asakusa", { selections: { ticket: ["child_round"] }, qty: 1, unitPrice: 180 });
-    const pass = line("m3", "day_pass", { selections: { passenger: ["adult"] }, qty: 1, unitPrice: 800 });
+    const pass = line("m3", "day_pass", { selections: { passenger: ["adult"] }, qty: 1, unitPrice: 940 });
     const hero = [
       call("addToCart", { itemId: "asakusa", qty: 2 }, ok([adults], { result: { lineId: "m1" } })),
       call("addToCart", { itemId: "asakusa", qty: 1 }, ok([adults, child], { result: { lineId: "m2" } })),
       call("addToCart", { itemId: "day_pass", qty: 1 }, ok([adults, child, pass], { result: { lineId: "m3" } })),
     ];
-    expect(quickReply(metro, "en", hero)).toBe("Added 2 × Asakusa (Adult round trip), 1 × Asakusa (Child round trip) and 1 × 1-day pass (Adult). Total ¥1,700.");
-    expect(quickReply(metro, "ko", hero)).toBe("아사쿠사 (어른 왕복) 2장, 아사쿠사 (어린이 왕복) 1장, 1일 승차권 (어른) 1장 골랐어요. 모두 1,700엔이에요.");
+    expect(quickReply(metro, "en", hero)).toBe("Added 2 × Asakusa (Adult round trip), 1 × Asakusa (Child round trip) and 1 × 1-day pass (Adult). Total ¥1,840.");
+    expect(quickReply(metro, "ko", hero)).toBe("아사쿠사 (어른 왕복) 2장, 아사쿠사 (어린이 왕복) 1장, 1일 승차권 (어른) 1장 골랐어요. 모두 1,840엔이에요.");
     // "Make it three adults": the same line, changed.
     const three = { ...adults, qty: 3 };
-    expect(quickReply(metro, "en", [call("updateCart", { lineId: "m1", qty: 3 }, ok([three, child, pass]))])).toBe("Changed to 3 × Asakusa (Adult round trip). Total ¥2,060.");
+    expect(quickReply(metro, "en", [call("updateCart", { lineId: "m1", qty: 3 }, ok([three, child, pass]))])).toBe("Changed to 3 × Asakusa (Adult round trip). Total ¥2,200.");
     // "No child after all": two lines go to Asakusa, so the reply says which one went.
     const noChild: DoneCall = { ...call("removeFromCart", { lineId: "m2" }, ok([three, pass])), cartBefore: [three, child, pass] };
-    expect(quickReply(metro, "en", [noChild])).toBe("Removed Asakusa (Child round trip). Total ¥1,880.");
-    expect(quickReply(metro, "ko", [noChild])).toBe("아사쿠사 (어린이 왕복) 뺐어요. 모두 1,880엔이에요.");
+    expect(quickReply(metro, "en", [noChild])).toBe("Removed Asakusa (Child round trip). Total ¥2,020.");
+    expect(quickReply(metro, "ko", [noChild])).toBe("아사쿠사 (어린이 왕복) 뺐어요. 모두 2,020엔이에요.");
     // The only line of its item keeps the short name.
     const noPass: DoneCall = { ...call("removeFromCart", { lineId: "m3" }, ok([three])), cartBefore: [three, pass] };
     expect(quickReply(metro, "en", [noPass])).toBe("Removed 1-day pass. Total ¥1,080.");

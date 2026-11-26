@@ -110,7 +110,7 @@ describe("choices on the yen metro ticket machine", () => {
     expect(choicePrice(metro, { kind: "item", id: "asakusa" }, "ko")).toBe("180엔");
     expect(choicePrice(metro, { kind: "item", id: "asakusa" }, "en")).toBe("¥180");
     expect(choicePrice(metro, { kind: "item", id: "hachioji" }, "en")).toBe("¥600");
-    expect(choicePrice(metro, { kind: "item", id: "day_pass" }, "en")).toBe("¥800");
+    expect(choicePrice(metro, { kind: "item", id: "day_pass" }, "en")).toBe("¥940");
     expect(choicePrice(metro, { kind: "option", id: "child" }, "en")).toBeNull();
   });
 

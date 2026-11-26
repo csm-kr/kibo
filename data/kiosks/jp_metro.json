@@ -285,11 +285,11 @@
       "name": {
         "ko": "오차노미즈",
         "en": "Ochanomizu",
-        "ja": "御茶ノ水"
+        "ja": "お茶の水"
       },
       "kana": "おちゃのみず",
       "aliases": [
-        "お茶の水",
+        "御茶ノ水",
         "御茶の水",
         "오챠노미즈"
       ],
@@ -800,6 +800,94 @@
       ]
     },
     {
+      "itemId": "otemachi",
+      "name": {
+        "ko": "오테마치",
+        "en": "Otemachi",
+        "ja": "大手町"
+      },
+      "kana": "おおてまち",
+      "aliases": [
+        "Ootemachi",
+        "Ohtemachi",
+        "오오테마치"
+      ],
+      "category": "fare_220_260",
+      "image": "/kiosks/jp_metro/place.svg",
+      "kcal": null,
+      "badge": null,
+      "allergens": [],
+      "soldOut": false,
+      "availableHours": null,
+      "variants": [
+        {
+          "variant": "single",
+          "price": 220
+        }
+      ],
+      "optionGroups": [
+        {
+          "groupId": "ticket",
+          "name": {
+            "ko": "승차권 종류",
+            "en": "Ticket type",
+            "ja": "券種"
+          },
+          "appliesTo": [
+            "single"
+          ],
+          "required": true,
+          "min": 1,
+          "max": 1,
+          "defaultOptionIds": [
+            "adult_oneway"
+          ],
+          "options": [
+            {
+              "optionId": "adult_oneway",
+              "name": {
+                "ko": "어른 편도",
+                "en": "Adult one way",
+                "ja": "大人片道"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            },
+            {
+              "optionId": "adult_round",
+              "name": {
+                "ko": "어른 왕복",
+                "en": "Adult round trip",
+                "ja": "大人往復"
+              },
+              "priceDelta": 220,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_oneway",
+              "name": {
+                "ko": "어린이 편도",
+                "en": "Child one way",
+                "ja": "こども片道"
+              },
+              "priceDelta": -110,
+              "soldOut": false
+            },
+            {
+              "optionId": "child_round",
+              "name": {
+                "ko": "어린이 왕복",
+                "en": "Child round trip",
+                "ja": "こども往復"
+              },
+              "priceDelta": 0,
+              "soldOut": false
+            }
+          ]
+        }
+      ]
+    },
+    {
       "itemId": "kameido",
       "name": {
         "ko": "가메이도",
@@ -1230,93 +1318,6 @@
       ]
     },
     {
-      "itemId": "tokyo",
-      "name": {
-        "ko": "도쿄",
-        "en": "Tokyo",
-        "ja": "東京"
-      },
-      "kana": "とうきょう",
-      "aliases": [
-        "토쿄",
-        "동경"
-      ],
-      "category": "fare_220_260",
-      "image": "/kiosks/jp_metro/place.svg",
-      "kcal": null,
-      "badge": null,
-      "allergens": [],
-      "soldOut": false,
-      "availableHours": null,
-      "variants": [
-        {
-          "variant": "single",
-          "price": 220
-        }
-      ],
-      "optionGroups": [
-        {
-          "groupId": "ticket",
-          "name": {
-            "ko": "승차권 종류",
-            "en": "Ticket type",
-            "ja": "券種"
-          },
-          "appliesTo": [
-            "single"
-          ],
-          "required": true,
-          "min": 1,
-          "max": 1,
-          "defaultOptionIds": [
-            "adult_oneway"
-          ],
-          "options": [
-            {
-              "optionId": "adult_oneway",
-              "name": {
-                "ko": "어른 편도",
-                "en": "Adult one way",
-                "ja": "大人片道"
-              },
-              "priceDelta": 0,
-              "soldOut": false
-            },
-            {
-              "optionId": "adult_round",
-              "name": {
-                "ko": "어른 왕복",
-                "en": "Adult round trip",
-                "ja": "大人往復"
-              },
-              "priceDelta": 220,
-              "soldOut": false
-            },
-            {
-              "optionId": "child_oneway",
-              "name": {
-                "ko": "어린이 편도",
-                "en": "Child one way",
-                "ja": "こども片道"
-              },
-              "priceDelta": -110,
-              "soldOut": false
-            },
-            {
-              "optionId": "child_round",
-              "name": {
-                "ko": "어린이 왕복",
-                "en": "Child round trip",
-                "ja": "こども往復"
-              },
-              "priceDelta": 0,
-              "soldOut": false
-            }
-          ]
-        }
-      ]
-    },
-    {
       "itemId": "ikebukuro",
       "name": {
         "ko": "이케부쿠로",
@@ -1401,15 +1402,15 @@
       ]
     },
     {
-      "itemId": "shimbashi",
+      "itemId": "shinbashi",
       "name": {
         "ko": "신바시",
-        "en": "Shimbashi",
+        "en": "Shinbashi",
         "ja": "新橋"
       },
       "kana": "しんばし",
       "aliases": [
-        "Shinbashi",
+        "Shimbashi",
         "심바시"
       ],
       "category": "fare_220_260",
@@ -1579,11 +1580,12 @@
       "name": {
         "ko": "요쓰야",
         "en": "Yotsuya",
-        "ja": "四ツ谷"
+        "ja": "四谷"
       },
       "kana": "よつや",
       "aliases": [
-        "四谷",
+        "四ツ谷",
+        "四ッ谷",
         "요츠야"
       ],
       "category": "fare_220_260",
@@ -3991,7 +3993,7 @@
       "variants": [
         {
           "variant": "single",
-          "price": 800
+          "price": 940
         }
       ],
       "optionGroups": [
@@ -4029,7 +4031,7 @@
                 "en": "Child",
                 "ja": "こども"
               },
-              "priceDelta": -400,
+              "priceDelta": -470,
               "soldOut": false
             }
           ]

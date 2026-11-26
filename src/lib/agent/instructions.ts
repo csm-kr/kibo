@@ -6,7 +6,7 @@ import type { KioskData, Locale, LocalizedName, OptionGroup } from "@/types/menu
 import type { CartLine, DineOption, Session, SessionStatus } from "@/types/session";
 import { choiceLabel, choiceQuestion } from "./choices";
 import { cartForModel } from "./mapping";
-import { menuForModel } from "./menu";
+import { hasJapanese, menuForModel } from "./menu";
 
 // System instructions shared by Gemini Live and /api/chat. They hold no session id or token:
 // the model only needs the menu and the current order. Food lines (dine option, dessert upsell) appear only on
@@ -110,11 +110,14 @@ function stationTicketLines(kiosk: KioskData, station: LocalizedName): string[] 
       : []),
     ...(pass && passenger ? [`The ${pass.name.en} is its own item, not a destination: its passenger option is ${kinds(passenger)}; ${passenger.defaultOptionIds.join(", ")} is the default. Add it only when the user asks for a pass.`] : []),
     "A later change (\"make it three adults\", \"no child after all\", \"one way after all\") changes the lines already in the cart with updateCart or removeFromCart, by their lineIds; never add a second line for the same ticket.",
-    "The user says a place name, often with an accent or misheard by a sound or two, in any language: take the destination in the menu data whose name.ko, name.en or aliases it clearly is.",
+    "The user says a place name, often with an accent or misheard by a sound or two, in any language: take the destination in the menu data whose name.ko, name.en, name.ja or aliases it clearly is.",
     "If no destination was said, or the name could be more than one destination, call offerChoices with pick_item and the destinations it could be (at most 6), then ask which one. Never guess a destination.",
     "If the user asks for a place that is not in the menu data, never pick another ticket for them.",
-    "Say in one sentence that this machine does not sell a ticket to it, then call offerChoices with pick_item and at most 5 tickets from the menu data, then {kind: staff, id: staff} last, and ask which one. Call callStaff only when the user asks for staff or taps that choice.",
+    "Say in one sentence that this machine does not sell a ticket to that place, without saying the place's name, then call offerChoices with pick_item and at most 5 tickets from the menu data, then {kind: staff, id: staff} last, and ask which one. Call callStaff only when the user asks for staff or taps that choice.",
     "The menu's categories are fare bands (the range of adult one-way fares in yen), not lines: this machine has no lines. Never name a line, operator, train, station, pass or card that is not in the menu data, and never say how many stops or minutes a ride takes: the data does not have them.",
+    // The independent check, 11-27: "It does not have operator information such as Tokyo Metro or JR" and "does not
+    // sell a ticket to Tokyo Skytree" put a real name the customer said into KIBO's own sentence.
+    "The user may name an operator, a line, a train, a station, a pass, a card, an attraction or a place that is not in the menu data: never repeat that name, not even to say this machine does not have it. Say \"that\" or \"that place\", or say \"This machine sells tickets to the places on its screen only.\"",
     "",
   ];
 }
@@ -144,7 +147,15 @@ function parts(kiosk: KioskData, opts: OrderOptions): { rules: string[]; order: 
     `The phone is set to ${LANGUAGES[language].english}. Use ${LANGUAGES[language].english} only until the user says something; the phone's language is not the user's language.`,
     "Reply in the language of the user's latest own words, spoken or typed: English words get an English reply, Korean words a Korean reply, Japanese words a Japanese reply, and so on, even when the phone or the kiosk screens are another language.",
     "A choice button's label sent as the user's message is not their own words: keep the language of their earlier words.",
-    `Item names: use name.ko for Korean speakers and name.en for everyone else; never translate or invent item names. Prices are in ${kiosk.currency === "JPY" ? "Japanese yen" : "Korean won"}.`,
+    // A machine whose own screen has Japanese (11-27): a Japanese speaker heard "YokohamaのAdult round trip", because
+    // this line gave everyone but Korean speakers name.en and no tool result had a Japanese name. The other kiosks'
+    // text stays as it was (R-011).
+    ...(hasJapanese(kiosk)
+      ? [
+          `Item names: use name.ko for Korean speakers, name.ja for Japanese speakers and name.en for everyone else, and option names the same way; never translate or invent item names. Prices are in ${kiosk.currency === "JPY" ? "Japanese yen" : "Korean won"}.`,
+          "A cart line in a tool result or in Current order also has nameJa and optionsJa: to a Japanese speaker say those, never its name and options.",
+        ]
+      : [`Item names: use name.ko for Korean speakers and name.en for everyone else; never translate or invent item names. Prices are in ${kiosk.currency === "JPY" ? "Japanese yen" : "Korean won"}.`]),
     ...(vocabulary
       ? [
           `On this machine an item is a "${vocabulary.item.en}" (${vocabulary.item.ko}) and the chosen items are "${vocabulary.cart.en}" (${vocabulary.cart.ko}).`,
@@ -206,9 +217,10 @@ function parts(kiosk: KioskData, opts: OrderOptions): { rules: string[]; order: 
       : ["A word like \"zero\" right before a drink is part of its name when the menu data has that item (\"zero cola\" is one Zero cola), not a quantity."]),
     // Owner 11-27: the typed reply is a server sentence that ends with the total (quickReply), but a spoken reply is the
     // model's own and this line never asked for the total, so voice did not say it. The tool result already holds it.
-    // Station machines only: the other kiosks' text stays byte-identical (R-011); they have the same gap.
+    // Station machines only: the other kiosks' text stays byte-identical (R-011); they have the same gap. The example
+    // amount is no demo order's total, so a total heard in a demo was read from the tool result.
     station
-      ? "After a change, read back briefly what changed, using the names in the tool result, then say the new total once, in the user's language: the total of the last tool result, in yen (\"Total 1,700 yen.\", \"모두 1,700엔이에요.\"). One request that made several calls gets one read-back and one total, after all of them returned."
+      ? "After a change, read back briefly what changed, using the names in the tool result, then say the new total once, in the user's language: the total of the last tool result, in yen (\"Total 1,240 yen.\", \"모두 1,240엔이에요.\"). One request that made several calls gets one read-back and one total, after all of them returned."
       : "After a change, read back briefly what changed, using the names in the tool result.",
     station
       ? "When the user asks you to read back the order, also say any question that is still open (Open question in Current order)."

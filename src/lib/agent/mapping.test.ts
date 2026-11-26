@@ -124,6 +124,16 @@ describe("toolCallToCommand", () => {
 });
 
 describe("toolResult", () => {
+  // Orchestrator 11-27: the model reads names from the tool result, which is in the phone's Korean or English, so a
+  // Japanese speaker heard English names. A machine with Japanese names gives them on every cart line.
+  it("gives each cart line its Japanese name and options on a machine whose screen has Japanese, and nowhere else", () => {
+    const metro = getKiosk("jp_metro");
+    const line = { lineId: "l1", itemId: "sangenjaya", variant: "single" as const, qty: 1, selections: { ticket: ["adult_oneway"] }, unitPrice: 340 };
+    const out = toolResult(metro, "en", { ok: true, response: { ...response, cart: [line], total: 340 } }) as { cart: object[] };
+    expect(out.cart).toEqual([{ lineId: "l1", name: "Sangenjaya", variant: "single", options: ["Adult one way"], qty: 1, unitPrice: 340, nameJa: "三軒茶屋", optionsJa: ["大人片道"] }]);
+    expect(JSON.stringify(toolResult(k, "en", { ok: true, response }))).not.toMatch(/nameJa|optionsJa/);
+  });
+
   const response: CommandResponse = {
     ok: true,
     status: "ordering",

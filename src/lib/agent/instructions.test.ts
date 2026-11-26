@@ -236,8 +236,12 @@ describe("buildInstructions", () => {
     // Owner 11-27 (round 3): the typed reply is a server sentence that ends with the total (quickReply), but a spoken
     // reply is the model's own, and it was only told to read back what changed, so voice never said the total.
     it("says the new total once after a change, in the user's language, on voice and in the text agent", () => {
-      const line = 'After a change, read back briefly what changed, using the names in the tool result, then say the new total once, in the user\'s language: the total of the last tool result, in yen ("Total 1,700 yen.", "모두 1,700엔이에요."). One request that made several calls gets one read-back and one total, after all of them returned.';
+      const line = 'After a change, read back briefly what changed, using the names in the tool result, then say the new total once, in the user\'s language: the total of the last tool result, in yen ("Total 1,240 yen.", "모두 1,240엔이에요."). One request that made several calls gets one read-back and one total, after all of them returned.';
       expect(t).toContain(line);
+      // The example is no demo order's total, so a spoken total is read from the tool result (orchestrator 11-27):
+      // the hero (two adults and a child to Asakusa, round trip, and the pass), its follow-up with three adults, a pass alone.
+      const rules = t.slice(0, t.lastIndexOf("<menu_data>"));
+      for (const total of ["1,840", "2,200", "940", "1,700", "1,800"]) expect(rules, total).not.toContain(total);
       expect(chatInstructions(metro, { locale: "ko" }).system).toContain(line);
       expect(t).not.toContain("After a change, read back briefly what changed, using the names in the tool result.");
       // The food kiosks and the airport machine keep the shared line (R-011); they have the same gap.
@@ -258,7 +262,7 @@ describe("buildInstructions", () => {
     });
 
     it("matches a spoken place to the data by its names and aliases, asks when two could be meant, and never guesses", () => {
-      expect(t).toMatch(/place name[^.]*name\.ko, name\.en or aliases/);
+      expect(t).toMatch(/place name[^.]*name\.ko, name\.en, name\.ja or aliases/);
       expect(t).toMatch(/offerChoices with pick_item and the destinations it could be/);
       expect(t).toMatch(/Never guess a destination/);
     });
@@ -267,6 +271,16 @@ describe("buildInstructions", () => {
       expect(t).toMatch(/a place that is not in the menu data, never pick another ticket for them/);
       expect(t).toMatch(/offerChoices with pick_item and at most 5 tickets from the menu data, then \{kind: staff, id: staff\} last/);
       expect(t).toMatch(/Call callStaff only when the user asks for staff/);
+    });
+
+    // The independent check, 11-27: "It does not have operator information such as Tokyo Metro or JR", "does not sell a
+    // ticket to Tokyo Skytree". A real name the customer said came back in KIBO's own sentence.
+    it("never repeats a name the customer said that is not in its data: an operator, a line, a pass, a card, an attraction, a place", () => {
+      expect(t).toContain("Say in one sentence that this machine does not sell a ticket to that place, without saying the place's name, then call offerChoices");
+      expect(t).not.toMatch(/does not sell a ticket to it\b/);
+      expect(t).toContain('The user may name an operator, a line, a train, a station, a pass, a card, an attraction or a place that is not in the menu data: never repeat that name, not even to say this machine does not have it. Say "that" or "that place", or say "This machine sells tickets to the places on its screen only."');
+      // The airport machine keeps its own line (R-011).
+      expect(rail).not.toMatch(/never repeat that name/);
     });
 
     it("has none of the airport machine's words, and no food (I-453)", () => {
@@ -294,12 +308,37 @@ describe("buildInstructions", () => {
       const menu = menuBlock(t) as { items: { itemId: string; name: Record<string, string>; aliases?: string[] }[] };
       expect(menu).toEqual(menuForModel(metro));
       const asakusa = menu.items.find((i) => i.itemId === "asakusa")!;
-      expect(asakusa.name).toEqual({ ko: "아사쿠사", en: "Asakusa" });
-      expect(asakusa.aliases).toEqual(["浅草", "あさくさ"]);
-      expect(menu.items.find((i) => i.itemId === "kichijoji")!.aliases).toEqual(expect.arrayContaining(["吉祥寺", "きちじょうじ", "키치조지"]));
+      expect(asakusa.name).toEqual({ ko: "아사쿠사", en: "Asakusa", ja: "浅草" });
+      expect(asakusa.aliases).toEqual(["あさくさ"]);
+      expect(menu.items.find((i) => i.itemId === "kichijoji")!.aliases).toEqual(expect.arrayContaining(["きちじょうじ", "키치조지"]));
       expect(menu.items.find((i) => i.itemId === "day_pass")!.aliases).toBeUndefined();
       // Outside the menu data the text has no Japanese.
       expect(t.slice(0, t.lastIndexOf("<menu_data>"))).not.toMatch(/[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/u);
+    });
+
+    // The independent check, 11-27: a Japanese speaker heard "YokohamaのAdult round trip". The text said "name.ko for
+    // Korean speakers and name.en for everyone else", and neither the menu nor a tool result had a Japanese name.
+    it("gives a Japanese speaker the Japanese names, on the machines whose own screen has them", () => {
+      const NAMES_JA = "Item names: use name.ko for Korean speakers, name.ja for Japanese speakers and name.en for everyone else, and option names the same way; never translate or invent item names.";
+      const LINES_JA = "A cart line in a tool result or in Current order also has nameJa and optionsJa: to a Japanese speaker say those, never its name and options.";
+      const NAMES = "Item names: use name.ko for Korean speakers and name.en for everyone else; never translate or invent item names.";
+      for (const text of [t, chatInstructions(metro, { locale: "ko" }).system, rail]) {
+        expect(text).toContain(NAMES_JA);
+        expect(text).toContain(LINES_JA);
+        expect(text).not.toContain(NAMES);
+      }
+      const menu = menuBlock(t) as { items: { itemId: string; name: Record<string, string>; groups: { options: { id: string; name: Record<string, string> }[] }[] }[] };
+      const sangenjaya = menu.items.find((i) => i.itemId === "sangenjaya")!;
+      expect(sangenjaya.name.ja).toBe("三軒茶屋");
+      expect(sangenjaya.groups[0].options.map((o) => o.name.ja)).toEqual(["大人片道", "大人往復", "こども片道", "こども往復"]);
+      expect(menu.items.find((i) => i.itemId === "day_pass")!.name.ja).toBe("1日乗車券");
+      // A kiosk without Japanese names keeps its text (R-011).
+      for (const id of ["malo", "doughhouse", "bunsik"]) {
+        const other = buildInstructions(getKiosk(id), { locale: "en" });
+        expect(other, id).toContain(NAMES);
+        expect(other, id).not.toMatch(/name\.ja|nameJa/);
+        expect(other.slice(other.lastIndexOf("<menu_data>")), id).not.toMatch(/"ja"/);
+      }
     });
 
     it("other kiosks' menus carry no aliases", () => {
