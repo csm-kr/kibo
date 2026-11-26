@@ -551,8 +551,17 @@ test("P3: the connection drops while the mic is held: the hold ends with a hint,
  * The token waits for `open()`, so the phone stays on "Connecting…" until then. `clip`: the phone's prepared
  * greeting is there.
  */
-async function recordingLive(page: Page, opts: { clip?: boolean } = {}) {
+async function recordingLive(page: Page, opts: { clip?: boolean | "slow"; failFirstToken?: boolean } = {}) {
   if (!opts.clip) await noGreetingClip(page);
+  // "slow": every clip request waits for `clipArrives()`, as on a slow network, from the page's own preload on.
+  let clipArrives = () => {};
+  const clipHeld = new Promise<void>((r) => (clipArrives = r));
+  if (opts.clip === "slow")
+    await page.route("**/audio/greeting/**", async (route) => {
+      await clipHeld;
+      await route.continue();
+    });
+  const greetings: string[] = [];
   let socket: { send(m: string): void; close(): void } | null = null;
   let open = () => {};
   const held = new Promise<void>((r) => (open = r));
@@ -566,6 +575,11 @@ async function recordingLive(page: Page, opts: { clip?: boolean } = {}) {
   };
   await page.route("**/api/live-token", async (route) => {
     tokens++;
+    // "failFirstToken": the first voice start fails upstream after a moment, with the clip already playing.
+    if (opts.failFirstToken && tokens === 1) {
+      await new Promise((r) => setTimeout(r, 1000));
+      return route.fulfill({ status: 502, json: { ok: false, error: { code: "UPSTREAM", message: "The assistant is not available right now." } } });
+    }
     await held;
     await route.fulfill({ json: { ok: true, token: "fake", model: "gemini-3.8-live", expiresAt: Date.now() + 180_000, voiceSeconds: 600 } });
   });
@@ -584,13 +598,21 @@ async function recordingLive(page: Page, opts: { clip?: boolean } = {}) {
       else if (text.includes("realtimeInput")) {
         frames++;
         note("audio");
-      } else if (text.includes("Greeting from the phone")) note("greeting");
+      } else if (text.includes("Greeting from the phone")) {
+        note("greeting");
+        greetings.push(text);
+      }
       else if (text.includes('"role":"model"')) note("said");
     });
   });
   const voice = Buffer.alloc(3 * 24000 * 2).toString("base64");
   return {
     open: () => open(),
+    clipArrives: () => clipArrives(),
+    /** What Live was asked to greet with, as sent. */
+    greetings: () => greetings,
+    /** Live drops the connection (a retry: the phone reconnects). */
+    drop: () => socket!.close(),
     sent: () => sent,
     frames: () => frames,
     /** Requests for a voice start, and connections the phone closed. */
@@ -749,6 +771,159 @@ test.describe("the first hello", () => {
     expect(live.tokens()).toBe(1);
     await expect.poll(() => live.closed()).toBe(1);
     expect(live.sent()).toEqual([]);
+  });
+});
+
+// The review of the first hello (11-27): a clip that comes late, a retry under it, and a tap that answers it.
+test.describe("the first hello, late or cut short", () => {
+  // Its own address for the per-IP session limit (R-005).
+  test.use({ extraHTTPHeaders: { "X-Forwarded-For": "192.0.2.144" } });
+
+  /** Counts stopped audio sources on the page: the phone's clip cut off shows here. */
+  const countStops = (page: Page) =>
+    page.addInitScript(() => {
+      const w = window as unknown as { __stops: number };
+      w.__stops = 0;
+      const stop = AudioBufferSourceNode.prototype.stop;
+      AudioBufferSourceNode.prototype.stop = function (this: AudioBufferSourceNode, when?: number) {
+        w.__stops++;
+        return stop.call(this, when);
+      };
+    });
+  const stops = (page: Page) => page.evaluate(() => (window as unknown as { __stops: number }).__stops);
+  const DINE_LINE = "Hi! Eat here or take out? Hold the mic button while you talk.";
+
+  test("P2: a slow clip that arrives under a hold is not played, and Live is not asked to greet: only the words go up", async ({ page, request }) => {
+    const live = await recordingLive(page, { clip: "slow" });
+    live.open();
+    await openPhone(page, request);
+    await page.getByRole("button", { name: "Turn on the microphone" }).click();
+    const mic = micButton(page);
+    await expect.poll(() => live.connected()).toBe(true);
+    await expect(mic).not.toHaveAttribute("data-voice-state", "starting");
+    await holdMic(page);
+    await expect(mic).toHaveAttribute("data-voice-state", "listening");
+    live.clipArrives();
+    await page.waitForTimeout(1000);
+    await page.mouse.up();
+    await expect.poll(() => live.sent()).toEqual(["audio", "end"]);
+    await page.waitForTimeout(1500);
+    expect(live.sent()).toEqual(["audio", "end"]);
+    await expect(mic).not.toHaveAttribute("data-voice-state", "speaking");
+    await expect(page.getByText(DINE_LINE)).toHaveCount(0);
+  });
+
+  test("P2: a slow clip that arrives after the person spoke is not played after their words, and Live is not asked to greet", async ({ page, request }) => {
+    const live = await recordingLive(page, { clip: "slow" });
+    live.open();
+    await openPhone(page, request);
+    await page.getByRole("button", { name: "Turn on the microphone" }).click();
+    const mic = micButton(page);
+    await expect.poll(() => live.connected()).toBe(true);
+    await expect(mic).not.toHaveAttribute("data-voice-state", "starting");
+    await holdMic(page);
+    await page.waitForTimeout(1000);
+    await page.mouse.up();
+    await expect.poll(() => live.sent()).toEqual(["audio", "end"]);
+    live.clipArrives();
+    await page.waitForTimeout(1500);
+    expect(live.sent()).toEqual(["audio", "end"]);
+    await expect(mic).not.toHaveAttribute("data-voice-state", "speaking");
+    await expect(page.getByText(DINE_LINE)).toHaveCount(0);
+  });
+
+  test("P2: a dine option tapped while the clip is still on its way: the dine question's clip is not played, and Live greets with the line for the new screen", async ({ page, request }) => {
+    const live = await recordingLive(page, { clip: "slow" });
+    live.open();
+    await openPhone(page, request);
+    await page.getByRole("button", { name: "Turn on the microphone" }).click();
+    await expect.poll(() => live.connected()).toBe(true);
+    await page.getByRole("button", { name: "Eat here" }).click();
+    await expect(screenOf(page)).not.toHaveAttribute("data-phone-screen", "dine");
+    live.clipArrives();
+    await expect.poll(() => live.sent()).toContain("greeting");
+    expect(live.sent()).not.toContain("said");
+    expect(live.greetings().join(" ")).toContain("Hi! What would you like?");
+    expect(live.greetings().join(" ")).not.toContain("Eat here or take out?");
+  });
+
+  test("P2: Live's connection is retried while the phone's clip plays: the clip goes on to its end", async ({ page, request }) => {
+    await countStops(page);
+    const live = await recordingLive(page, { clip: true });
+    live.open();
+    await openPhone(page, request);
+    await page.getByRole("button", { name: "Turn on the microphone" }).click();
+    const mic = micButton(page);
+    await expect(mic).toHaveAttribute("data-voice-state", "speaking");
+    await expect.poll(() => live.sent()).toEqual(["said"]);
+    live.drop();
+    await expect.poll(() => live.tokens()).toBe(2);
+    expect(await stops(page)).toBe(0);
+    await expect(mic).toHaveAttribute("data-voice-state", "speaking");
+    await expect(mic).toHaveAttribute("data-voice-state", "ready", { timeout: 10_000 });
+    expect(await stops(page)).toBe(0);
+  });
+
+  test("P2: the first voice start fails while the clip plays: the next one says the greeting again, shown once, and Live is told", async ({ page, request }) => {
+    const live = await recordingLive(page, { clip: true, failFirstToken: true });
+    live.open();
+    await openPhone(page, request);
+    await page.getByRole("button", { name: "Turn on the microphone" }).click();
+    const mic = micButton(page);
+    await expect(mic).toHaveAttribute("data-voice-state", "speaking");
+    await expect(mic).toHaveAttribute("data-voice-state", "error", { timeout: 5000 });
+    await expect(page.getByText(DINE_LINE)).toHaveCount(1);
+    await mic.click();
+    await expect(mic).toHaveAttribute("data-voice-state", "speaking");
+    await expect.poll(() => live.sent()).toEqual(["said"]);
+    await expect(page.getByText(DINE_LINE)).toHaveCount(1);
+  });
+
+  test("P2: once a token said the relay (Vertex, another voice), a later voice start lets Live greet instead of the phone's clip", async ({ page, request }) => {
+    const sent: string[] = [];
+    let sockets = 0;
+    let current: { close(o: { code: number }): Promise<void> } | null = null;
+    await page.route("**/api/live-token", (route) => route.fulfill({ json: { ok: true, mode: "relay", url: "ws://relay.test/live" } }));
+    await page.routeWebSocket(/relay\.test/, (ws) => {
+      sockets++;
+      current = ws;
+      const n = sockets;
+      let ready = false;
+      ws.onMessage((m) => {
+        const text = String(m);
+        if (!ready) {
+          ready = true;
+          return ws.send(JSON.stringify({ relay: { model: "gemini-live", expiresAt: Date.now() + 180_000, voiceSeconds: 600 } }));
+        }
+        if (text.includes("Greeting from the phone")) sent.push(`${n}:greeting`);
+        else if (text.includes('"role":"model"')) sent.push(`${n}:said`);
+      });
+    });
+    await openPhone(page, request);
+    await page.getByRole("button", { name: "Turn on the microphone" }).click();
+    const mic = micButton(page);
+    // The first start cannot know: the clip plays at the tap, before the token says where voice goes.
+    await expect(mic).toHaveAttribute("data-voice-state", "speaking");
+    await expect.poll(() => sent).toEqual(["1:said"]);
+    // The relay ends this voice start (busy).
+    await current!.close({ code: 4429 });
+    await expect(mic).toHaveAttribute("data-voice-state", "error");
+    await mic.click();
+    await expect.poll(() => sent).toEqual(["1:said", "2:greeting"]);
+    await expect(mic).not.toHaveAttribute("data-voice-state", "speaking");
+  });
+
+  test("P2: a dine option tapped while the clip plays answers it: the clip stops", async ({ page, request }) => {
+    await countStops(page);
+    const live = await recordingLive(page, { clip: true });
+    live.open();
+    await openPhone(page, request);
+    await page.getByRole("button", { name: "Turn on the microphone" }).click();
+    const mic = micButton(page);
+    await expect(mic).toHaveAttribute("data-voice-state", "speaking");
+    await page.getByRole("button", { name: "Eat here" }).click();
+    await expect.poll(() => stops(page)).toBe(1);
+    await expect(mic).not.toHaveAttribute("data-voice-state", "speaking");
   });
 });
 

@@ -73,6 +73,8 @@ export interface LiveVoiceOptions {
   greeting?: string | null;
   /** That line as a prepared clip (src/lib/voice/greetingClip.ts): the phone says it at once and Live does not. */
   greetingClip?: string | null;
+  /** The line is already on screen (an earlier voice start said it and failed): it is said again, not shown again. */
+  greetingShown?: boolean;
   /** "open": no press, the gate decides when the microphone goes to Live; a hold still works and wins. Default "hold". */
   input?: VoiceInput;
   /** Open microphone: someone kept talking under the gate's bar for about 3 s; suggest holding the button. */
@@ -139,6 +141,8 @@ interface Run {
   greeter: ReturnType<typeof greeter>;
   /** The phone has said the greeting from its clip, or knows it cannot: Live may be told, or asked to greet. */
   clipDecided: boolean;
+  /** The phone's own greeting while it plays: it does not depend on the connection, so a retry lets it finish. */
+  clip: AudioBufferSourceNode | null;
 }
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -186,6 +190,9 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
   let finger = false;
   // Whose words each utterance was, and what Live heard, for a spoken confirm (heard.ts; the server decides).
   const said = heardLog();
+  // A token sent voice to the relay (Vertex Live): its voice is not the clip's (median pitch 108 to 130 Hz against the
+  // clip's 229 Hz en, 207 Hz ko; kibo-fd 11-27), so later voice starts let Live greet itself.
+  let relayed = false;
 
   /** No connection: the first one is being made, or a lost one is being made again. */
   const linkState = (r: Run): VoiceState => (r.retries > 0 ? "reconnecting" : "connecting");
@@ -231,8 +238,11 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
     if (text) o.onAiText(text);
   }
 
-  function stopPlayback(r: Run) {
+  /** `keepClip`: the phone's greeting plays on (a retried connection); Live's own audio stops. */
+  function stopPlayback(r: Run, keepClip = false) {
+    const clip = keepClip && r.clip && r.sources.has(r.clip) ? r.clip : null;
     for (const src of r.sources) {
+      if (src === clip) continue;
       src.onended = null;
       try {
         src.stop();
@@ -241,8 +251,19 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
       }
     }
     r.sources.clear();
+    if (clip) return void r.sources.add(clip);
+    r.clip = null;
     r.playEnd = 0;
     r.mutedUntil = performance.now() + MUTE_TAIL_MS;
+  }
+
+  /** The person answered the greeting by a tap (a choice or a dine option): the phone's clip stops. */
+  function hush() {
+    const r = run;
+    if (!r?.clip || r.stopped) return;
+    r.playEnd = r.ctx.currentTime;
+    // onended takes it out of the sources and settles the mic.
+    r.clip.stop();
   }
 
   /** Frees everything the run holds; safe to call again for resources acquired after a stop. */
@@ -339,6 +360,7 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
     if (step.kind === "close") release(true);
     else if (step.kind === "hint") o.onQuiet?.();
     else if (step.kind === "open" && !hold.held) {
+      r.greeter.skip();
       hold.press(performance.now());
       said.spoke(step.own);
       // Everything but the frame now: sendFrame takes that one.
@@ -391,6 +413,8 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
     const r = run;
     // Before the microphone is open ("starting") nothing could be kept, so that press does not count.
     if (!r || r.stopped || hold.held || !r.worklet) return;
+    // Once the person has started to speak, this voice start plays and asks for no greeting (review 11-27).
+    r.greeter.skip();
     if (!r.live) {
       // Connecting, or reconnecting: what is said now waits and goes up when the connection opens (heldBack.ts).
       // The phone's own greeting gives way like the AI's voice: the person comes first.
@@ -457,7 +481,7 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
     playBuffer(r, buf);
   }
 
-  function playBuffer(r: Run, buf: AudioBuffer) {
+  function playBuffer(r: Run, buf: AudioBuffer): AudioBufferSourceNode {
     const src = r.ctx.createBufferSource();
     src.buffer = buf;
     src.connect(r.ctx.destination);
@@ -468,11 +492,13 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
     setState("speaking");
     src.onended = () => {
       r.sources.delete(src);
+      if (r.clip === src) r.clip = null;
       if (r.sources.size > 0) return;
       r.mutedUntil = performance.now() + MUTE_TAIL_MS;
       // A gap between audio chunks of one reply keeps "speaking"; turnComplete then moves on.
       if (!r.stopped && !turns.responding) settle(r);
     };
+    return src;
   }
 
   function runTools(r: Run, id: string, calls: FunctionCall[]) {
@@ -627,6 +653,7 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
     const t = await liveToken({ sessionId, token: deviceToken, locale, ...aiLang });
     if (r.stopped) return;
     r.direct = t.mode === "direct";
+    if (t.mode === "relay") relayed = true;
     // The countdown runs from the first token of this start (the relay's arrives when it is ready); reconnects keep it.
     if (t.mode === "direct" && r.deadline === 0) startClock(r, t.voiceSeconds);
     const id = crypto.randomUUID();
@@ -715,7 +742,8 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
     }
     r.catching = false;
     flushText(r);
-    stopPlayback(r);
+    // The phone's greeting does not depend on the connection: it finishes (the review of 11-27, finding 2).
+    stopPlayback(r, true);
     r.dropReply = false;
     turns = turnsReducer(turns, { type: "responseEnd" });
     const old = r.live;
@@ -728,7 +756,7 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
     }
     if (r.retries >= MAX_RETRIES) return end(r, "error", pt("voiceFailed", o.locale));
     r.retries++;
-    setState(hold.held ? "listening" : "reconnecting");
+    setState(hold.held ? "listening" : r.sources.size > 0 ? "speaking" : "reconnecting");
     await wait(RETRY_DELAY_MS);
     if (r.stopped) return;
     try {
@@ -777,6 +805,7 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
       offers: offerTracker(),
       greeter: greeter(),
       clipDecided: false,
+      clip: null,
     };
     run = r;
     setState("starting");
@@ -832,13 +861,17 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
    * person already talks. With the AI voice off the line is only shown, as Live's would be.
    */
   async function sayGreeting(r: Run) {
-    const clip = o.greetingClip ? await loadClip(o.greetingClip) : null;
-    if (r.stopped) return;
+    // The clip and its line are taken together: if the screen moved on while the clip loaded (a dine option tapped),
+    // it is not played, and Live gets the line for the screen now (the review of 11-27, finding 1).
+    const url = relayed ? null : o.greetingClip;
     const line = o.greeting ?? null;
-    if (clip && !hold.held && !back.waiting && r.greeter.canPlay(line, o.status)) {
+    const clip = url ? await loadClip(url) : null;
+    if (r.stopped) return;
+    const same = o.greetingClip === url && (o.greeting ?? null) === line;
+    if (clip && same && !hold.held && !back.waiting && r.greeter.canPlay(line, o.status)) {
       r.greeter.played(line);
-      o.onAiText(line);
-      if (o.voiceOutput) playBuffer(r, clip);
+      if (!o.greetingShown) o.onAiText(line);
+      if (o.voiceOutput) r.clip = playBuffer(r, clip);
     }
     r.clipDecided = true;
     greetLate(r);
@@ -896,6 +929,7 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
   function sendText(text: string): boolean {
     const r = run;
     if (!r?.live || r.stopped) return false;
+    r.greeter.skip();
     try {
       r.live.sendClientContent({ turns: [{ role: "user", parts: [{ text }] }], turnComplete: true });
     } catch {
@@ -911,6 +945,7 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
   return {
     start,
     sendText,
+    hush,
     /** The finger: it always wins over the gate, and what it holds becomes the gate's level (openMic.ts). */
     press() {
       finger = true;
@@ -944,6 +979,8 @@ export function useLiveVoice(opts: LiveVoiceOptions): {
   /** The mic button went down: the microphone goes to Live until `release`. */
   press(): void;
   release(): void;
+  /** A tap answered the greeting (a choice or a dine option): the phone's clip stops. */
+  hush(): void;
   secondsLeft: number | null;
 } {
   const [state, setState] = useState<VoiceState>("off");
@@ -978,5 +1015,5 @@ export function useLiveVoice(opts: LiveVoiceOptions): {
     };
   }, [voice]);
 
-  return { state, start: voice.start, stop: voice.stop, sendText: voice.sendText, press: voice.press, release: voice.release, secondsLeft };
+  return { state, start: voice.start, stop: voice.stop, sendText: voice.sendText, press: voice.press, release: voice.release, hush: voice.hush, secondsLeft };
 }

@@ -152,11 +152,19 @@ export function AssistantPanel(props: Props) {
   const limited = props.chatLimit !== undefined && chat.sent >= props.chatLimit;
   // The AI's first line (owner 10-17): spoken when voice opens, or the first bubble when typing, while nothing has
   // been said yet and before the review. Phone only: /demo's laptop column keeps its own examples first.
-  const greetingIs =
-    mode === "phone" && chat.messages.length === 0 && (session?.status === "connected" || session?.status === "ordering")
+  const greetingFor =
+    mode === "phone" && (session?.status === "connected" || session?.status === "ordering")
       ? greetingKey(session.status, kiosk.dineOptions !== undefined)
       : null;
+  const greetingIs = chat.messages.length === 0 ? greetingFor : null;
   const greeting = greetingIs && lt(greetingIs, language, kiosk.domain);
+  const open = mode === "phone" && props.voiceInput === "open";
+  // By voice the greeting also says how to answer: the mic is held to talk (I-431). Open mode needs no press.
+  const voiceLine = greetingFor && `${lt(greetingFor, language, kiosk.domain)}${open ? "" : ` ${lt("greetingHold", language)}`}`;
+  // A voice start that ended before Live heard anything (its token failed under the clip) leaves only the phone's
+  // greeting on screen: the next start says it again, without a second bubble (the review of 11-27, finding 9).
+  const greetingShown = chat.messages.length === 1 && chat.messages[0].role === "model" && chat.messages[0].text === voiceLine;
+  const voiceGreeting = greetingIs || greetingShown ? greetingFor : null;
 
   // The text field sits behind [Type] in the dock and, once open, stays open for this order until the user closes it
   // (UX C3). /demo opens it at once: a judge on a laptop types more often than they talk.
@@ -188,7 +196,6 @@ export function AssistantPanel(props: Props) {
   const voiceInBar = mode === "phone" && Boolean(props.largeText) && narrow;
   /** One plain sentence in the dock: why voice stopped, or the noise suggestion. */
   const [voiceNote, setVoiceNote] = useState<string | null>(null);
-  const open = mode === "phone" && props.voiceInput === "open";
   /** Open mode: the mic is held now, so its words say [release] rather than offering the hold. */
   const [finger, setFinger] = useState(false);
   const openMic = open ? { finger } : undefined;
@@ -220,9 +227,9 @@ export function AssistantPanel(props: Props) {
     getCart: () => session?.cart ?? [],
     getSession: () => session,
     onAction: props.onActions ? (action) => props.onActions?.([action]) : undefined,
-    // By voice the greeting also says how to answer: the mic is held to talk (I-431). Open mode needs no press.
-    greeting: greeting && (open ? greeting : `${greeting} ${lt("greetingHold", language)}`),
-    greetingClip: greetingIs && greetingClipUrl(greetingIs, language, open),
+    greeting: voiceGreeting && voiceLine,
+    greetingClip: voiceGreeting && greetingClipUrl(voiceGreeting, language, open),
+    greetingShown,
   });
   const voiceOpen = voiceConnected(voice.state);
 
@@ -272,6 +279,8 @@ export function AssistantPanel(props: Props) {
    * typed "yes" carries it so the server can match it (voice reads it from the session itself).
    */
   async function speak(text: string): Promise<SendResult> {
+    // The person answered: the phone's greeting stops (review 11-27, finding 6).
+    voice.hush();
     if (voiceOpen && voice.sendText(text)) {
       chat.voice("user", text);
       props.onUserTurn?.();
@@ -322,6 +331,7 @@ export function AssistantPanel(props: Props) {
    */
   const [afterDine, setAfterDine] = useState<{ option: DineOption; voice: boolean } | null>(null);
   async function chooseDine(option: DineOption) {
+    voice.hush();
     const asked = session?.pendingChoice?.templateId === "pick_dine";
     if (!(await command("setDineOption", { option }))) return;
     if (voiceOpen ? asked : chat.held !== null) setAfterDine({ option, voice: voiceOpen });
