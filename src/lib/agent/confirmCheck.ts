@@ -11,7 +11,9 @@ import { textGenerateOn } from "./model";
 
 /** Flash-Lite unless CONFIRM_CHECK_MODEL names another; it is served on both backends (scripts/confirm-check.ts, 11-27). */
 export const confirmCheckModel = () => process.env.CONFIRM_CHECK_MODEL ?? "gemini-3.5-flash-lite";
-export const CONFIRM_CHECK_MS = 3000;
+// A hung call only. The first call of a server process is slow (client and credentials, measured 1.9 s to over 3 s
+// on 11-27; at 3 s a genuine first "Yes, please pay." was refused), and a fallback to Vertex is a second call.
+export const CONFIRM_CHECK_MS = 6000;
 
 const SYSTEM = [
   "A customer is ordering at a kiosk by voice. Their order is on screen and the assistant asked them to check it and confirm the payment.",

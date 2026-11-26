@@ -249,8 +249,15 @@ export async function pairSession(
 async function openMicGuard(store: SessionStore, cmd: Command): Promise<boolean | undefined> {
   if (voiceInput() !== "open" || cmd.type !== "confirmCheckout" || cmd.source !== "voice" || process.env.CONFIRM_TAP_ONLY === "1") return undefined;
   if ((await store.get(cmd.sessionId))?.status !== "confirming") return undefined;
-  if (!cmd.heard?.own) return false;
-  return (await isConfirmation(cmd.heard.text)).ok;
+  if (!cmd.heard?.own) {
+    console.info("open-mic confirm: not the customer's");
+    return false;
+  }
+  const t = Date.now();
+  const check = await isConfirmation(cmd.heard.text);
+  // The reason and the time only, never the words: the delay a spoken yes adds before paying.
+  console.info(`open-mic confirm check: ${check.reason} in ${Date.now() - t} ms`);
+  return check.ok;
 }
 
 export async function runCommand(
