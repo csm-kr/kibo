@@ -21,9 +21,14 @@ customer's first line, neighbour words after it, the greeting clip's end):
 
     python3 -I evidence/open-mic-live/read.py evidence/open-mic-live/<file>.jsonl
 
-`field-build.jsonl` predates `customerFirstAt`, so for its `chat` and `menu` rows `read.py` takes the first
-transcript in the customer's words as the start, which is approximate; 9 of those 12 rows ended before the customer
-said a line ("never ready").
+`field-build.jsonl` predates `customerFirstAt`. In 8 of its 12 `chat` and `menu` rows the harness gave up before
+the customer's first line ("never ready for the first line"), so the customer said nothing; `read.py` counts
+everything in those rows as before the customer. In 3 more the customer spoke and the harness then gave up ("status
+ordering"); there `read.py` takes the first transcript of four or more words nearly all in the customer's lines as
+the start, which is approximate. From this file: Live answered the neighbour before the customer in 6 of 6 `chat`
+runs; a neighbour item reached the cart before the customer's order in 3 of 6 `menu` runs (runs 2 and 5 before the
+customer said anything; run 4's lemonade at 31.8 s, after the customer's first line at 21.2 s and before the order
+at 58.5 s). `field-build.jsonl` rows carry no item name in `commands`; the `cart` does.
 
 ## Fields
 

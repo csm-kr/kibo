@@ -40,9 +40,15 @@ rows = [json.loads(l) for l in open(sys.argv[1])]
 for r in rows:
     states = [(s.split("@")[0], int(s.split("@")[1])) for s in r["states"]]
     heard = [(int(t.split(":", 1)[0]), t.split(":", 1)[1]) for t in r["transcripts"]]
-    # The customer's first line: the harness's clock when it has one (later rows), else the first transcript in the
-    # customer's words; never, when the customer did not get to speak (everything Live did was for the neighbour).
-    first = r.get("customerFirstAt") or next((t for t, h in heard if len(neighbour_words(h)) < 2), float("inf"))
+    # The customer's first line: the harness's clock when it has one (later rows). Older rows: never, when the harness
+    # gave up waiting for its first line (everything Live did was for the neighbour); else the first transcript of four
+    # or more words nearly all in the customer's lines.
+    if r.get("customerFirstAt"):
+        first = r["customerFirstAt"]
+    elif "never ready for the first line" in (r.get("error") or ""):
+        first = float("inf")
+    else:
+        first = next((t for t, h in heard if len(words(h)) >= 4 and len(neighbour_words(h)) <= len(words(h)) // 4), float("inf"))
     speaking = [i for i, (s, _) in enumerate(states) if s == "speaking"]
     clip_end = states[speaking[0] + 1][1] if speaking and speaking[0] + 1 < len(states) and states[speaking[0]][1] < 3000 else None
     spoke_before = [t for i, (s, t) in enumerate(states) if s == "speaking" and i != (speaking[0] if clip_end else -1) and t < first]
