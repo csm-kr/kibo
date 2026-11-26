@@ -62,14 +62,22 @@ The digital mix in `spikes/speaker-gate/bench/` screens ideas; a person with a r
   and note the seconds. Best: the recorder on `/mic-test` of the candidate revision (branch `feat/field-open`,
   `de79504`), which records through the app's own microphone path, plays the greeting clip at the start, shows the
   cues, and saves a WAV and a JSON of marks on the phone (nothing is sent); send both files to the computer. Any
-  voice recorder also works, without the greeting part. Then
-  `npx tsx spikes/speaker-gate/field/levelgap.mts <recording> --customer 10-16,35-41` (your own times) prints the
+  voice recorder also works, without the greeting part. Keep the WAV and the JSON under the names the page gave
+  them, side by side: the script reads the greeting's span and the cue times from the JSON, and without it it
+  guesses and can flip the answer. Then
+  `npx tsx spikes/speaker-gate/field/levelgap.mts <recording>` (add `--customer 10.3-16.1,35.2-41` with the times
+  you hear on playback: the cue times can be a second off and that alone can change the answer) prints the
   customer's level, the loud other talk, the gap in dB, what the no-press gate would send at depth 6, 5 and 4, and
   an answer in words: hold to talk (gap under 6 dB; the bench measured only 10 and 0 dB), or which depth to use.
-  With a `/mic-test` file (its name ends in `-clip-<start>-<end>`; or pass `--clip 0.5-3.4`) it also compares the
-  room's level while the greeting played with the level after it: the no-press gate's first-sentence rule sets its
-  bar from the greeting's seconds, so a shift over 2 dB either way means the phone's echo cancellation or gain
-  control breaks that rule on this phone. Have someone talk nearby through the greeting, or the comparison is empty.
+  With a `/mic-test` file it also answers the first sentence and barge-in. The no-press gate sets its first bar
+  from the talk it hears during the greeting (+4 dB), so the script computes that bar the way the phone does and
+  compares the room's level during the greeting with the level after it: a gap over 8.2 dB with a shift within
+  2 dB says the +4 bar works here; a louder room during the greeting puts the bar too high (the customer is held
+  out and the app offers hold); a quieter one puts it too low (the neighbour can go first), so hold to talk.
+  Either answer saying hold to talk wins over the depth rule. Have someone talk nearby through the greeting, or
+  it prints that the comparison cannot be made. Barge-in: if KIBO's own voice reaches the microphone within about
+  6 dB of the customer's order, voice barge-in is ruled out on that phone. The thresholds come from replays of
+  synthetic voices (`spikes/speaker-gate/field/firstline/`), and a 10 dB gap reads only about 0.7 dB over the line.
   Without `--customer` the script guesses the times and marks its answer provisional. Limits it prints itself: one
   recording, and a voice recorder's own processing differs from the app's microphone settings. At equal level even
   a perfect press got 1 or 2 of 6 on the bench's multi-turn sessions.
