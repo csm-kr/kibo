@@ -193,7 +193,7 @@ body {
    phrase only when it cannot fit its line. Kiosk canvas only (the phone's Japanese lines are unchanged); in the base
    layer, so a utility such as the pair URL's break-all still wins. */
 /* Headings balance their lines and paragraphs avoid a lone last word ("SKYLINE AIRPORT / RAIL", "…카드를 넣어 /
-   주세요"; kibo-fd's tidy table rows 1, 5, 6, 13, 14, 18). Only line breaks move. In the base layer, so a utility
+   주세요"; kibo-fd's tidy table rows 1, 5, 6, 13, 14, 18; dd for the landing's lists). Only line breaks move. In the base layer, so a utility
    such as `text-balance` or `whitespace-nowrap` still wins. */
 @layer base {
   h1,
@@ -202,7 +202,8 @@ body {
     text-wrap: balance;
   }
   p,
-  li {
+  li,
+  dd {
     text-wrap: pretty;
   }
 }

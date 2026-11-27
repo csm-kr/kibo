@@ -225,6 +225,22 @@ test.describe("other kiosk data", () => {
     });
   }
 
+  // kibo-fd's row 21: MALO with larger text moved its language row 104px between 한국어 and English, the same way.
+  test("malo K1 with larger text keeps its title and language row in place in both languages", async ({ page }) => {
+    await page.goto("/kiosk?k=malo");
+    const root = kioskRoot(page);
+    await readClaim(page);
+    await root.getByRole("button", { name: "큰 글씨 · 낮은 화면" }).click();
+    const tops = async () => ({
+      title: Math.round((await root.getByRole("heading", { level: 1 }).boundingBox())!.y),
+      languages: Math.round((await root.getByRole("group").boundingBox())!.y),
+    });
+    const ko = await tops();
+    await root.getByRole("group").getByRole("button", { name: "English" }).click();
+    await expect(root.getByRole("group").getByRole("button", { name: "English" })).toHaveAttribute("aria-pressed", "true");
+    expect(await tops()).toEqual(ko);
+  });
+
   test("airport rail ticket machine: K1, K3, K4 passenger step, K6 to K8", async ({ page }, info) => {
     await page.clock.install();
     await page.goto("/kiosk?k=airport_rail");
@@ -477,6 +493,8 @@ test.describe("other kiosk data", () => {
       // A child round trip 180 + two adult round trips 720 + a day pass 800 (data/kiosks/jp_metro.json).
       await expect(root.getByText("1,840円", { exact: true }).last()).toBeVisible();
       await check(page, info, "K6-metro-review");
+      // kibo-fd's row 22: under the staff banner the third line sat cut at the total sheet with no fade.
+      await expect.poll(() => hiddenWithoutCue(page, "[data-review-list]", "[data-review-more]")).toBe(false);
 
       await page.getByRole("button", { name: "お支払い", exact: true }).click();
       await expect(page.getByRole("heading", { name: "お支払い方法を選んでください" })).toBeVisible();

@@ -379,11 +379,11 @@ function Attract(props: {
         </button>
       </div>
       <PairCode kiosk={kiosk} claimUrl={claimUrl} pairCode={props.pairCode} pairUrl={props.pairUrl} className={`mx-12 mt-8 flex-none ${CARD_SHADOW}`} />
-      {/* Three languages and the large-text button do not fit one row in English or Japanese, so the button always
-          takes its own row there: in Korean too, or the screen jumps 104px under the finger on a language tap
-          (kibo-fd's tidy table row 2). Two languages fit one row in every language. */}
+      {/* Three languages, or two with larger text, and the large-text button do not fit one row in every language, so
+          the button then always takes its own row: in Korean too, or the screen jumps 104px under the finger on a
+          language tap (kibo-fd's tidy table rows 2 and 21). Two languages at the default size fit one row in each. */}
       <div
-        className={`flex flex-none gap-4 px-12 py-10 ${kiosk.locales.length > 2 ? "flex-col items-start" : "flex-wrap items-center justify-between"}`}
+        className={`flex flex-none gap-4 px-12 py-10 ${kiosk.locales.length > 2 || large ? "flex-col items-start" : "flex-wrap items-center justify-between"}`}
       >
         {kiosk.locales.length > 1 ? (
           // One segmented control: the chosen language is the dark half.

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { CommandReply } from "@/lib/client/api";
 import { findItem, localName } from "@/lib/adapters/catalog";
 import type { CommandType } from "@/lib/commands/schemas";
@@ -12,6 +12,7 @@ import { Header } from "./KioskScreen";
 import { ITEM_SIZES, KioskImage } from "./KioskImage";
 import { isSign, PlaceSign } from "./PlaceSign";
 import { KioskToolbar } from "./KioskToolbar";
+import { useMoreBelow } from "./MenuScreen";
 import { ModalLayer } from "./ModalLayer";
 import { CARD_SHADOW, FOCUS, SCRIM } from "./styles";
 
@@ -35,6 +36,8 @@ export function ReviewScreen(props: {
   const { locale, domain } = kiosk;
   const [busy, setBusy] = useState(false);
   const [removing, setRemoving] = useState<CartLine | null>(null);
+  const list = useRef<HTMLUListElement>(null);
+  const more = useMoreBelow(list, session.cart.length);
 
   /** One command at a time, so a double tap cannot send a second confirm. */
   async function run(type: CommandType, args: object, opts?: { cartVersion?: number }) {
@@ -59,20 +62,24 @@ export function ReviewScreen(props: {
       />
       <h1 className="k-text-72 flex-none px-12 pt-12 pb-8 font-bold">{kt("reviewTitle", locale, domain)}</h1>
 
-      <ul className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-12 pb-8">
-        {session.cart.map((line) => (
-          <ReviewLine
-            key={line.lineId}
-            kiosk={kiosk}
-            line={line}
-            disabled={busy}
-            onLess={() =>
-              line.qty <= 1 ? setRemoving(line) : void run("updateCart", { lineId: line.lineId, changes: { qty: line.qty - 1 } })
-            }
-            onMore={() => void run("updateCart", { lineId: line.lineId, changes: { qty: line.qty + 1 } })}
-          />
-        ))}
-      </ul>
+      {/* A line cut at the total sheet (the staff banner takes its room) fades out, as the menu and K8 do (kibo-fd row 22). */}
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        <ul ref={list} data-review-list className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-12 pb-8">
+          {session.cart.map((line) => (
+            <ReviewLine
+              key={line.lineId}
+              kiosk={kiosk}
+              line={line}
+              disabled={busy}
+              onLess={() =>
+                line.qty <= 1 ? setRemoving(line) : void run("updateCart", { lineId: line.lineId, changes: { qty: line.qty - 1 } })
+              }
+              onMore={() => void run("updateCart", { lineId: line.lineId, changes: { qty: line.qty + 1 } })}
+            />
+          ))}
+        </ul>
+        {more && <div aria-hidden data-review-more className="pointer-events-none absolute right-0 bottom-0 left-0 h-24 bg-linear-to-b from-(--k-bg)/0 to-(--k-bg)" />}
+      </div>
 
       <section className="relative z-10 flex flex-none flex-col gap-8 rounded-t-[48px] bg-white px-12 py-10 shadow-[0_-12px_32px_rgb(30_27_24/0.12)]">
         {kiosk.dineOptions && (

@@ -1065,6 +1065,9 @@ test.describe("the first press", () => {
     await phone("addToCart", cheeseSet("zero_cola"), { utteranceSeq: 1 });
     await holdMic(page);
     await expect(mic).toHaveAttribute("data-voice-state", "listening");
+    // The hold has sent audio, so there is a stream to close (kibo-fd 11-28: a review that opened before the first
+    // frame left nothing to end, and this failed 5 to 8 times in 15; a hold with no audio rightly sends no end).
+    await expect.poll(() => live.sent()).toContain("audio");
 
     await phone("requestCheckout", {}, { utteranceSeq: 1 });
     await expect(screenOf(page)).toHaveAttribute("data-phone-screen", "confirm");
@@ -1434,6 +1437,35 @@ test.describe("the metro ticket machine on the phone", () => {
     // Row 4: the hint under the pay button kept "言っ / て" apart; the shorter line breaks nowhere inside a word.
     await expect(page.getByText("「はい」でもOKです。")).toBeVisible();
     await check(page, info, "P4-metro-confirm-ja", [VIEWPORTS[0]]);
+    await ctx.close();
+  });
+
+  // kibo-fd's row 23: with larger text at 360 and 390 the ja hint broke as 「はい」で / もOKです。
+  test("in 日本語 with larger text the yes hint under the pay button keeps でも whole", async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: VIEWPORTS[1], locale: "en-US", isMobile: true, hasTouch: true, extraHTTPHeaders: { "X-Forwarded-For": "192.0.2.221" } });
+    const page = await ctx.newPage();
+    await page.addInitScript(() => {
+      localStorage.setItem("kibo.phone.aiLang", "ja");
+      localStorage.setItem("kibo.phone.largeText", "on");
+    });
+    const s = await openPhone(page, ctx.request, "jp_metro");
+    await page.getByRole("button", { name: "Type instead" }).click();
+    for (const line of HERO_LINES) await s.phone("addToCart", line, { utteranceSeq: 1 });
+    await s.phone("requestCheckout", {}, { utteranceSeq: 2 });
+    await page.getByRole("button", { name: "Hide keyboard", exact: true }).click();
+    const hint = page.getByText("「はい」でもOKです。");
+    for (const vp of [VIEWPORTS[1], VIEWPORTS[0]]) {
+      await page.setViewportSize(vp);
+      const lines = await hint.evaluate((el) => {
+        const text = el.firstChild!;
+        const at = (text.textContent ?? "").indexOf("でも");
+        const range = document.createRange();
+        range.setStart(text, at);
+        range.setEnd(text, at + 2);
+        return new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top))).size;
+      });
+      expect(lines, `${vp.width}`).toBe(1);
+    }
     await ctx.close();
   });
 
