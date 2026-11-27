@@ -169,7 +169,7 @@ interface Run {
   cuts: { at: number; from: string; line: string | null; releasedAt?: number }[];
   /** Barge-in at the end of the run (the mic's data-barge-* attributes): cuts that went up, cuts found to be echo
    *  (dropped, nothing sent), and whether it turned itself off. */
-  barge: { heard: number; echo: number; off: boolean } | null;
+  barge: { heard: number; echo: number; off: boolean; attrs: string[] } | null;
   usd: number;
   error?: string;
 }
@@ -233,6 +233,8 @@ async function one(condition: string, run: number, ip: string): Promise<Run> {
   const browser = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required", "--use-fake-ui-for-media-stream"] });
   let status = "";
   let watch: ReturnType<typeof setInterval> | undefined;
+  /** Reads the mic's data-barge-* attributes into the row (also on a failed run, before the page closes). */
+  let readBarge: () => Promise<void> = async () => {};
   try {
     const ctx = await browser.newContext({
       viewport: { width: 390, height: 844 },
@@ -244,6 +246,16 @@ async function one(condition: string, run: number, ip: string): Promise<Run> {
     });
     const phone = await ctx.newPage();
     await phone.addInitScript(FAKE_MIC);
+    readBarge = async () => {
+      // A string, not a function: tsx names inner functions with a helper the page does not have (__name).
+      out.barge ??= await phone
+        .evaluate<NonNullable<Run["barge"]>>(
+          `(() => { const m = document.querySelector("[data-voice-state]"); const n = (a) => Number((m && m.getAttribute(a)) || 0);
+            return { heard: n("data-barge-heard"), echo: n("data-barge-echo"), off: !!(m && m.hasAttribute("data-barge-off")),
+              attrs: m ? Array.from(m.attributes, (a) => a.name).filter((a) => a.startsWith("data-barge-")) : [] }; })()`,
+        )
+        .catch((e) => (console.error("barge read:", String(e).slice(0, 120)), null));
+    };
     if (FAKE_LIVE) {
       await phone.route("**/api/live-token", (route) =>
         route.fulfill({ json: { ok: true, token: "fake", model: "fake-live", expiresAt: Date.now() + 180_000, voiceSeconds: 600 } }),
@@ -257,15 +269,24 @@ async function one(condition: string, run: number, ip: string): Promise<Run> {
             return ws.send(JSON.stringify({ setupComplete: {} }));
           }
           if (!text.includes("audioStreamEnd")) return;
-          const said = SAYS[out.lines.at(-1)?.clip ?? ""];
-          if (said) {
-            ws.send(JSON.stringify({ serverContent: { inputTranscription: { text: said } } }));
-            // A routed socket's frames do not reach the page's websocket events: the transcript is recorded here.
-            out.transcripts.push(`${Date.now() - t0}:${said}`);
-          }
-          ws.send(JSON.stringify({ serverContent: { turnComplete: true } }));
+          // As Live, it answers a moment after the turn ends, not inside the clip still playing.
+          setTimeout(() => answerFake(ws), 1500);
         });
       });
+    }
+    /** --fake-live's answer to a turn: the transcript of the clip just said, then a short spoken reply. */
+    function answerFake(ws: { send(m: string): void }) {
+      const said = SAYS[out.lines.at(-1)?.clip ?? ""];
+      if (said) {
+        ws.send(JSON.stringify({ serverContent: { inputTranscription: { text: said } } }));
+        // A routed socket's frames do not reach the page's websocket events: the transcript is recorded here.
+        out.transcripts.push(`${Date.now() - t0}:${said}`);
+      }
+      // 0.8 s of a tone at -30 dBFS, 24 kHz PCM, so --wait sees KIBO answer.
+      const pcm = Buffer.alloc(24_000 * 0.8 * 2);
+      for (let i = 0; i < pcm.length / 2; i++) pcm.writeInt16LE(Math.round(32767 * Math.SQRT2 * 10 ** (-30 / 20) * Math.sin((2 * Math.PI * 180 * i) / 24_000)), i * 2);
+      ws.send(JSON.stringify({ serverContent: { modelTurn: { parts: [{ inlineData: { mimeType: "audio/pcm;rate=24000", data: pcm.toString("base64") } }] } } }));
+      ws.send(JSON.stringify({ serverContent: { turnComplete: true } }));
     }
     const t0 = Date.now();
     phone.on("response", async (res: Response) => {
@@ -457,13 +478,7 @@ async function one(condition: string, run: number, ip: string): Promise<Run> {
       await until(() => status === "paying", 15_000);
     }
     out.ok = status === "paying";
-    out.barge = await phone
-      .evaluate(() => {
-        const m = document.querySelector("[data-voice-state]");
-        const n = (a: string) => Number(m?.getAttribute(a) ?? 0);
-        return { heard: n("data-barge-heard"), echo: n("data-barge-echo"), off: m?.hasAttribute("data-barge-off") ?? false };
-      })
-      .catch(() => null);
+    await readBarge();
     if (out.ok && out.paidAt) out.lastWordToPayingMs = out.paidAt - out.yesEnds[out.yesEnds.length - 1];
     await phone.evaluate(() => (window as unknown as { __quiet(): void }).__quiet()).catch(() => {});
     // The last usage message comes with the last turn.
@@ -473,6 +488,7 @@ async function one(condition: string, run: number, ip: string): Promise<Run> {
   } finally {
     // Also on a failed run: a poll left running keeps the process alive after the batch (11-27).
     clearInterval(watch);
+    await readBarge();
     await browser.close();
   }
   out.checks = serverLines()
