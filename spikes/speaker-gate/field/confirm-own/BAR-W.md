@@ -103,3 +103,13 @@ WHAT I EXPECT TO BIND, SAID NOW
    built.
 W1's plain yes should hold easily, since it carries no total. Holding it proves little about the other lines.
 ```
+
+Note, 2026-11-27 about 20:00 KST, added before anything is built or run. The ticket machine on feat/field-open
+(`data/kiosks/jp_metro.json`, dd10aa8) charges in yen (`"currency": "JPY"`). So the total is said in the kiosk's own
+currency, in whatever language the customer speaks: won at the burger kiosk and the airport rail, yen at the metro. The
+note adds three things and changes no existing line or number:
+- W0, right-total class: also the kiosk's currency in each language ("1,840円で払います", "1,840 yen, please pay",
+  "1,840엔 결제해 주세요"). Held to the same 98%.
+- W0, wrong-total classes: also the converted figure (the won amount for a yen total). Held to the same 0. The right
+  number with the wrong currency word ("1,840 won" at the metro) is reported only, as a slip the bar does not rule on.
+- W2: a run D2, Japanese at the metro kiosk, 12 sessions, as run D. Reported per kiosk; D stays the required line.
