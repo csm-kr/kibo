@@ -9,6 +9,8 @@
 //   short line.
 // - two drops: short lines 0.4-1.0 s into replies 2 and 3, the order line in reply 4; against the same session with
 //   barge-in off from the start (today's half-duplex).
+// - the half-duplex control (kibo-59, 11-27): section 1's order line in the same session with barge-in off from the
+//   start, i.e. what today's product gives for the same line.
 // Short lines: hero-en cut to its first 0.6-1.2 s (bargein.mts section 13). Order lines: hero-en, enrol-en, hero-ko,
 // enrol-ko, from 0.4 s into the reply to 1.2 s before its end. Lines are placed relative to their reply's start
 // (session.ts `lines`), since a cut moves every later reply. No API calls.
@@ -182,6 +184,9 @@ const ms = (v: number) => (Number.isFinite(v) ? `${Math.round(v)}` : "-");
 const show = (t: Tally) => `${pc(t.hit, t.n)} ${pc(t.kept, t.n)} ${ms(q(t.delays, 0.5)).padStart(5)}${t.dropped ? ` (-${t.dropped})` : ""}`;
 
 const classes = { echo: 0, unknown: 0 };
+/** Section 4: per C, the half-duplex control for section 1's order line, over the sessions where the short line was
+ *  dropped and over all of them. */
+const half = new Map<number, Record<"drop" | "all", { n: number; reached: number; kept: number }>>();
 // 1. One drop.
 console.log("\n1. ONE DROP: a short line 0.4-1.0 s into reply 2, then an order line in reply 3 (models, delays and short lines pooled)");
 console.log("   short line: sent / dropped as echo / dropped unknown / never cut (or cut before it), of n");
@@ -202,6 +207,21 @@ for (const C of COUPLINGS) {
         const test = session(model, C, D, seed, 3, [{ k: 1, name: short, at: sAt }, { k: 2, name: ord, at: oAt }], true);
         const so = outcome(test.res, test.spots[0]);
         row.s[so.o]++;
+        {
+          const hd = session(model, C, D, seed, 3, [{ k: 2, name: ord, at: oAt }], false);
+          const sp = hd.spots[0];
+          // Reached Live: the normal gate opened during the line; start kept: that turn's audio begins within 40 ms of
+          // the onset.
+          const e = hd.res.log.find((x) => x.step.kind === "open" && x.t > sp.onset && x.t <= sp.end + 400);
+          const kept = !!e && e.t - 40 * (e.step.back ?? 0) <= sp.onset + 40;
+          if (!half.has(C)) half.set(C, { drop: { n: 0, reached: 0, kept: 0 }, all: { n: 0, reached: 0, kept: 0 } });
+          for (const key of so.o === "echo" || so.o === "unknown" ? (["drop", "all"] as const) : (["all"] as const)) {
+            const h = half.get(C)![key];
+            h.n++;
+            if (e) h.reached++;
+            if (kept) h.kept++;
+          }
+        }
         if (so.o === "echo" || so.o === "unknown") {
           classes[so.o]++;
           add(row.drop, test.res, test.spots[1]);
@@ -278,3 +298,21 @@ console.log(`   R3's second clause on these sessions (no jump, no echo rise): tu
 // 3. Classes.
 console.log("\n3. THE SHORT LINES DROPPED, BY CLASS (sections 1 and 2)");
 console.log(`   echo ${classes.echo}, unknown ${classes.unknown}`);
+
+// 4. The half-duplex control.
+console.log("\n4. THE HALF-DUPLEX CONTROL: section 1's order line in the same session with barge-in off from the start (today's product)");
+console.log("   reached Live = the normal gate opened during the line; start kept = its audio begins within 40 ms of the onset");
+{
+  const tot = { drop: { n: 0, reached: 0, kept: 0 }, all: { n: 0, reached: 0, kept: 0 } };
+  const txt = (h: { n: number; reached: number; kept: number }) => `reached ${pc(h.reached, h.n)}, start kept ${pc(h.kept, h.n)} (n ${h.n})`;
+  for (const C of COUPLINGS) {
+    const h = half.get(C)!;
+    for (const key of ["drop", "all"] as const) {
+      tot[key].n += h[key].n;
+      tot[key].reached += h[key].reached;
+      tot[key].kept += h[key].kept;
+    }
+    console.log(`   C ${String(C).padStart(3)} | sessions where the short line was dropped: ${txt(h.drop)} | all sessions: ${txt(h.all)}`);
+  }
+  console.log(`   pooled | sessions where the short line was dropped: ${txt(tot.drop)} | all sessions: ${txt(tot.all)}`);
+}

@@ -10,6 +10,8 @@ Verdict on `5035e5a` (kibo-1b's echo check, the best of the copies below; full r
 - A person's short line dropped as echo makes the next order line lose its start (`cascade.mts`), which blocks by kibo-59's reading.
 - No level-only rule holds both R3 and the cascade: the relearn is what holds R3, and relearning from a person is what makes the cascade. See "The echo check" below.
 
+Override, recorded by kibo-59 on 11-27 at about 11:40 KST: Live run 1 goes ahead on `5035e5a`'s rule as a probe of the cut-in path. The reason: today's product keeps the start of an order line said over KIBO in 0 of 277 (`cascade.mts` section 4, the half-duplex control on the sessions where the short line was dropped; the line reached Live at all in 69%) and on Live in 0 of 12, so the cascade (92%, 85% at -15 dB) is a limit by the 10:04 rule. R2, R3 and R4 stay FAIL as printed. What is worse than today: KIBO stopped mid-reply by a dropped short line, and up to 3 self-cuts on the -12 to -2 jump row.
+
 Go bar restated by kibo-59 on 2026-11-27 at about 10:04 KST, after the cd8ca90 run and before any rerun (bar "R"; G1-G3 as written are still printed beside it). All must hold on kibo-1b's fix commit for Live run 1:
 - R1: steady coupling -40 to -5 dB, all delays, both echo models: 0 false cut-ins with nobody talking and with only the neighbour.
 - R2: the order lines only (hero-en, enrol-en, hero-ko, enrol-ko) cut in at least 95% with the start kept at least 95%, at every coupling from -40 to -15 dB.

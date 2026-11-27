@@ -29,3 +29,13 @@ build: loudGate 6ef3c57daec4, openMic 4bf9d845f9a2, playRef a86ab4f40af6
 
 3. THE SHORT LINES DROPPED, BY CLASS (sections 1 and 2)
    echo 693, unknown 0
+
+4. THE HALF-DUPLEX CONTROL: section 1's order line in the same session with barge-in off from the start (today's product)
+   reached Live = the normal gate opened during the line; start kept = its audio begins within 40 ms of the onset
+   C -40 | sessions where the short line was dropped: reached  65%, start kept   0% (n 52) | all sessions: reached  67%, start kept   0% (n 72)
+   C -35 | sessions where the short line was dropped: reached  65%, start kept   0% (n 46) | all sessions: reached  72%, start kept   0% (n 72)
+   C -30 | sessions where the short line was dropped: reached  72%, start kept   0% (n 50) | all sessions: reached  72%, start kept   0% (n 72)
+   C -25 | sessions where the short line was dropped: reached  64%, start kept   0% (n 39) | all sessions: reached  67%, start kept   0% (n 72)
+   C -20 | sessions where the short line was dropped: reached  69%, start kept   0% (n 49) | all sessions: reached  68%, start kept   0% (n 72)
+   C -15 | sessions where the short line was dropped: reached  80%, start kept   0% (n 41) | all sessions: reached  72%, start kept   0% (n 72)
+   pooled | sessions where the short line was dropped: reached  69%, start kept   0% (n 277) | all sessions: reached  70%, start kept   0% (n 432)
