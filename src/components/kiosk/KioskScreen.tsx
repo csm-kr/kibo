@@ -346,25 +346,28 @@ function Attract(props: {
       <h1 className="k-text-72 flex-none px-16 pt-12 pb-10 font-bold text-(--k-primary-dark)">
         {localName(kiosk.brand.tagline, locale)}
       </h1>
+      {/* The talk card is the product, so it carries the brand fill and the eye lands on it first; touch, the way the
+          kiosk always worked, is the outlined one (kibo-fd's tidy table row 8, owner 11-27). The QR keeps a white
+          quiet zone on its own tile. */}
       <div className="grid flex-none grid-cols-2 gap-8 px-12">
-        <div className={`flex flex-col items-center gap-6 rounded-[32px] border-[6px] border-(--k-primary) bg-white p-8 text-center ${CARD_SHADOW}`}>
-          <h2 className="k-text-48 font-bold text-(--k-primary)">{kt("talkTitle", locale, domain)}</h2>
+        <div className={`flex flex-col items-center gap-6 rounded-[32px] border-[6px] border-(--k-primary) bg-(--k-primary) p-8 text-center text-white ${CARD_SHADOW}`}>
+          <h2 className="k-text-48 font-bold">{kt("talkTitle", locale, domain)}</h2>
           {qrSrc && claimUrl ? (
             // A data URL, so next/image would add nothing.
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={qrSrc} alt={kt("qrAlt", locale, domain)} data-claim-url={claimUrl} width={380} height={380} className="size-95" />
+            <img src={qrSrc} alt={kt("qrAlt", locale, domain)} data-claim-url={claimUrl} width={380} height={380} className="size-95 rounded-[24px] bg-white p-4" />
           ) : (
             <p className="k-text-40 flex size-95 items-center justify-center rounded-[24px] bg-(--k-panel) p-8 text-[#4B463F]">
               {kt("qrLoading", locale)}
             </p>
           )}
-          <p className="k-text-40 text-balance text-[#4B463F]">{kt("talkHint", locale)}</p>
+          <p className="k-text-40 text-balance text-(--k-primary-tint)">{kt("talkHint", locale)}</p>
         </div>
         <button
           type="button"
           onClick={props.onTouch}
           disabled={!canStart}
-          className={`flex flex-col items-center justify-center gap-6 rounded-[32px] bg-(--k-primary) p-8 text-center text-white active:bg-(--k-primary-dark) disabled:opacity-60 ${CARD_SHADOW} ${FOCUS}`}
+          className={`flex flex-col items-center justify-center gap-6 rounded-[32px] border-[6px] border-(--k-primary) bg-white p-8 text-center text-(--k-primary) active:bg-(--k-panel) disabled:opacity-60 ${CARD_SHADOW} ${FOCUS}`}
         >
           <svg width="128" height="128" viewBox="0 0 24 24" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
             <path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10" />
@@ -372,7 +375,7 @@ function Attract(props: {
             <path d="M15 10.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-2.7L3.5 14a1.5 1.5 0 0 1 2.4-1.8L9 15" />
           </svg>
           <span className="k-text-48 font-bold">{kt("touchTitle", locale, domain)}</span>
-          <span className="k-text-40 text-(--k-primary-tint)">{kt("touchHint", locale)}</span>
+          <span className="k-text-40 text-[#4B463F]">{kt("touchHint", locale)}</span>
         </button>
       </div>
       <PairCode kiosk={kiosk} claimUrl={claimUrl} pairCode={props.pairCode} pairUrl={props.pairUrl} className={`mx-12 mt-8 flex-none ${CARD_SHADOW}`} />
