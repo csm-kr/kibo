@@ -174,6 +174,6 @@ When an issue class in `docs/ISSUE.md` is seen for the **3rd time**, it becomes 
 - Check: a step that adds or changes a per-address limit writes in `docs/ARCHITECTURE.md` what 30 people at one address get in the limit's window, and what the screen shows at the limit; a limit that can be reached by honest use ends the oldest holder or waits and retries instead of leaving a screen dead.
 
 ### R-037 (proposed): A control on a phone page is built from the shared styles (`src/components/assistant/styles.ts`), and its size and the gap around it are checked at 320 wide
-- From: `target-size` — I-001 (seen 10-12/session), I-333 (10-15/session), I-476 (11-27/session)
+- From: `target-size` — I-001 (seen 10-12/session), I-333 (10-15/session), I-476 (11-27/session), I-493 (11-27/session)
 - Why: three times a target the phones need was missed: the prototype's 44px buttons, a 0px gap under the demo's 56px tabs after a rebuild, a hand-made 28px checkbox on `/mic-test` that also missed the focus ring the shared styles carry.
 - Check: a button, link, switch or select a step adds on a phone page uses `PRIMARY`, `SECONDARY` or `FOCUS` with `min-h-15` (or states why not), and the page's QA spec reaches the state where it shows at 320 wide, where the H check (target and focus ring) runs.
