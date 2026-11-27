@@ -29,7 +29,7 @@ async function startOnScreen(page: Page): Promise<DemoSession> {
   await page.getByRole("button", { name: "Try it on this screen" }).click();
   const json = (await (await created).json()) as DemoSession & { ok: boolean };
   expect(json.ok).toBe(true);
-  await expect(page.getByRole("heading", { name: "Kiosk · unchanged, learned by KIBO" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Kiosk · as installed, learned by KIBO" })).toBeVisible();
   return json;
 }
 

@@ -19,7 +19,7 @@ export interface DemoPlace {
   /** Who it is for, one sentence (docs/PRD.md personas). */
   persona: string;
   /**
-   * The kiosk column's caption on D2, "Kiosk · unchanged": what it is (bold) and a note (#1 E). `noteWide`: the note
+   * The kiosk column's caption on D2, "Kiosk · as installed": what it is (bold) and a note (#1 E). `noteWide`: the note
    * shows from 1366px wide only, where the kiosk's step beside it still has room for two lines (#1 24).
    */
   caption: { name: string; note: string; noteWide?: boolean };
@@ -39,7 +39,7 @@ export const DEMO_ENVIRONMENTS: DemoEnvironment[] = [
     short: "burger shop",
     how: "MALO BURGER · connected directly",
     persona: "Sunja (72) orders lunch in one sentence.",
-    caption: { name: "Kiosk", note: "unchanged" },
+    caption: { name: "Kiosk", note: "as installed" },
     image: "/landing/place-malo.webp",
   },
   {
@@ -48,7 +48,7 @@ export const DEMO_ENVIRONMENTS: DemoEnvironment[] = [
     short: "airport rail",
     how: "SKYLINE AIRPORT RAIL · ticket machine",
     persona: "Mei, a visitor, buys tickets in English while the machine shows Korean.",
-    caption: { name: "Ticket machine", note: "unchanged", noteWide: true },
+    caption: { name: "Ticket machine", note: "as installed", noteWide: true },
     image: "/landing/place-airport_rail.webp",
   },
   {
@@ -59,7 +59,7 @@ export const DEMO_ENVIRONMENTS: DemoEnvironment[] = [
     short: "Japan metro",
     how: "KOHAKU METRO · ticket machine",
     persona: "Jiho, a visitor, buys tickets in Korean while the machine shows Japanese.",
-    caption: { name: "Ticket machine", note: "unchanged", noteWide: true },
+    caption: { name: "Ticket machine", note: "as installed", noteWide: true },
     image: "/landing/place-jp_metro.webp",
   },
   {
@@ -69,7 +69,7 @@ export const DEMO_ENVIRONMENTS: DemoEnvironment[] = [
     short: "pizza shop",
     how: "Doughhouse · no integration, learned by KIBO Learn",
     persona: "Our development pizza kiosk: KIBO learned it once and replays orders without AI.",
-    caption: { name: "Kiosk", note: "unchanged, learned by KIBO" },
+    caption: { name: "Kiosk", note: "as installed, learned by KIBO" },
     image: "/landing/place-doughhouse.webp",
     learned: true,
   },
@@ -81,7 +81,7 @@ export const DEMO_ENVIRONMENTS: DemoEnvironment[] = [
     short: "bunsik shop",
     how: "Boribyeol Bunsik · learned blind by KIBO Learn",
     persona: "Built by another AI agent; KIBO learned it the first time it saw it and replays orders without AI.",
-    caption: { name: "Kiosk", note: "unchanged, learned by KIBO" },
+    caption: { name: "Kiosk", note: "as installed, learned by KIBO" },
     image: "/landing/place-bunsik.webp",
     learned: true,
   },

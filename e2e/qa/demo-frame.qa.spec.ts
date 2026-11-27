@@ -18,7 +18,7 @@ const VIEWPORTS = [
 const TOPBAR: Profile = { route: "/demo", root: "[data-demo-topbar]", minFont: 16, minTarget: 56 };
 /** The question a place tab asks while the order has lines and is not paid. */
 const LEAVE: Profile = { route: "/demo", root: "dialog[open]", minFont: 16, minTarget: 56 };
-/** The kiosk column's caption row: "1 Kiosk · unchanged" and the kiosk's step in English. */
+/** The kiosk column's caption row: "1 Kiosk · as installed" and the kiosk's step in English. */
 const KIOSK_CAPTION: Profile = { route: "/demo", root: 'section[aria-labelledby="demo-kiosk-caption"] > div', minFont: 16, minTarget: 56 };
 /** The card stand-in under the kiosk at payment. */
 const READER: Profile = { route: "/demo", root: "[data-card-reader]", minFont: 16, minTarget: 56 };

@@ -176,7 +176,7 @@ test.describe(() => {
   test("three white column cards start on one line, their numbered captions on one line, at every judge size (#1 E, R-022)", async ({ page, request }) => {
     const s = await start(page);
     await command(request, s.deviceToken, { sessionId: s.sessionId, type: "setDineOption", args: { option: "eat_in" }, source: "button" });
-    await expect(page.getByRole("heading", { name: "Kiosk · unchanged" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Kiosk · as installed" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Your phone" })).toBeVisible();
     for (const vp of SIZES) {
       await page.setViewportSize(vp);

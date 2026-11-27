@@ -173,7 +173,7 @@ describe("demoKioskStep", () => {
   const malo = getKiosk("malo");
   const rail = getKiosk("airport_rail");
 
-  // /demo says it in the kiosk column's caption row, after "Kiosk · unchanged", so each line names the step and what
+  // /demo says it in the kiosk column's caption row, after "Kiosk · as installed", so each line names the step and what
   // to do in two short lines at most, with no "Kiosk:" of its own (#1 E).
   it("names every kiosk step from the dine question to the order number (#1 E, #1 item 19, I-248, R-024)", () => {
     expect(demoKioskStep(malo, session("connected"), false)).toBe("Eat here or take out: answer on either screen.");

@@ -1,6 +1,6 @@
 // The /demo column cards (docs/UI_GUIDE.md "/demo frame", issue #1 batch E): white, the sheet radius and the phone's
 // one soft shadow, each with a numbered caption row of one height, so the three columns start and read on one line
-// (R-022): "1 Kiosk · unchanged", "2 Your phone", "3" with the scenarios and "What the AI did".
+// (R-022): "1 Kiosk · as installed", "2 Your phone", "3" with the scenarios and "What the AI did".
 
 /** A column card; its width comes from the caller. */
 export const COLUMN = "flex h-full min-h-0 flex-col overflow-hidden rounded-sheet bg-white text-ink shadow-card";
@@ -29,7 +29,7 @@ export function ColumnNumber({ n }: { n: number }) {
 }
 
 /**
- * "1 Kiosk · unchanged": the number, the name in bold and an optional note in muted. A `noteWide` note gives way below
+ * "1 Kiosk · as installed": the number, the name in bold and an optional note in muted. A `noteWide` note gives way below
  * 1366px wide, where a long name would leave the kiosk's step too little room (#1 24); screen readers still hear it.
  * No number when the column is alone (the judge's own phone): there is no order to look in.
  */

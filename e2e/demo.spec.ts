@@ -37,7 +37,7 @@ test("judge path: intro, order on both halves, confirm, card stand-in, order num
 
   const s = await startDemo(page, "Try it on this screen");
   expect(s.deviceToken).toBeTruthy();
-  await expect(page.getByRole("heading", { name: "Kiosk · unchanged" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Kiosk · as installed" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Your phone", exact: true })).toBeVisible();
   // The demo's phone is connected from the start, so both halves ask for the dine option.
   await expect(kioskRoot(page)).toHaveAttribute("data-screen", "dine");

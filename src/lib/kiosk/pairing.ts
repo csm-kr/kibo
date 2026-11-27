@@ -98,7 +98,7 @@ export function kioskStep(kiosk: KioskData, session: Session, numberShown = fals
 }
 
 /**
- * /demo's step line, in the kiosk column's caption row after "Kiosk · unchanged" (#1 E): every step from D2's dine
+ * /demo's step line, in the kiosk column's caption row after "Kiosk · as installed" (#1 E): every step from D2's dine
  * question to the order number (#1 item 19, I-248), as "<step>: <what to do or know>." in two short lines at most, so
  * the row keeps its 56px and the kiosk under it never moves. The screen comes from kioskScreen, so a phone's add
  * before the dine option reads as the menu, as the kiosk shows it. `numberShown`: past the receipt question (#1 item 13).

@@ -50,7 +50,7 @@ async function startMetroDemo(page: Page, query = ""): Promise<DemoSession> {
   await page.getByRole("button", { name: "Try it on this screen" }).click();
   const json = (await (await created).json()) as DemoSession & { ok: boolean };
   expect(json.ok).toBe(true);
-  await expect(page.getByRole("heading", { name: "Ticket machine · unchanged" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Ticket machine · as installed" })).toBeVisible();
   // A ticket machine never asks eat-in or take-out: the phone goes straight to talking. A cold dev server compiles the
   // session stream first, which took longer than the default 5 s when this was the run's first test.
   await expect(phoneScreen(page)).toHaveAttribute("data-phone-screen", "talk", { timeout: 30_000 });
