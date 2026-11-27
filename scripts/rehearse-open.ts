@@ -62,8 +62,16 @@ const WAIT_MS = 20_000;
 // ends (the first "speaking" gives way), as most people answer, instead of at the fixed time.
 const FIRST_AFTER_CLIP = process.argv.includes("--first-after-clip");
 // --lang ko (kibo-59 11-27): the Korean clips (e2e/fixtures/open/*-ko.wav, the neighbours' too) on a ko-KR phone.
+// --lang ja (kibo-59 11-27, the metro only): Japanese customer clips on a ja-JP phone (its screens in English, Live
+// in Japanese), the Korean neighbours under it (a Tokyo concourse has both).
 const LANG = arg("lang", "en");
-if (LANG !== "en" && LANG !== "ko") throw new Error(`--lang ${LANG}: en or ko`);
+if (LANG !== "en" && LANG !== "ko" && LANG !== "ja") throw new Error(`--lang ${LANG}: en, ko or ja`);
+// --kiosk jp_metro (kibo-59 11-27, B2): the metro ticket machine. No enrol line (MALO's says "eating here"): the
+// compound order (metro-<lang>: two adults and a child to Asakusa, round trip, and a day pass) is the first line.
+const KIOSK = arg("kiosk", "malo");
+if (KIOSK !== "malo" && KIOSK !== "jp_metro") throw new Error(`--kiosk ${KIOSK}: malo or jp_metro`);
+if (LANG === "ja" && KIOSK !== "jp_metro") throw new Error("--lang ja is for --kiosk jp_metro");
+const METRO = KIOSK === "jp_metro";
 // --fake-live: no Live session and no token. The phone's Live socket goes to a fake that answers each turn with the
 // transcript of the clip just said and nothing else, for checking the harness itself (clips, locale, rows) at no cost.
 const FAKE_LIVE = process.argv.includes("--fake-live");
@@ -74,10 +82,10 @@ const LOST = LANG === "ko" ? "제 말이 끝나면 다시 말씀해" : "Say it a
 const MIC_ON = LANG === "ko" ? "마이크 켜기" : "Turn on the microphone";
 
 const b64 = (name: string) => readFileSync(join(DIR, `${name}.wav`)).toString("base64");
-const NEIGHBOUR = LANG === "ko" ? "-ko" : "";
+const NEIGHBOUR = LANG === "en" ? "" : "-ko";
 const CLIPS = {
-  enrol: b64(`enrol-${LANG}`),
-  hero: b64(`hero-${LANG}`),
+  enrol: METRO ? "" : b64(`enrol-${LANG}`),
+  hero: b64(METRO ? `metro-${LANG}` : `hero-${LANG}`),
   pay: b64(`pay-${LANG}`),
   yes: b64(`yes-${LANG}`),
   chat: ["Charon", "Puck", "Fenrir"].map((v) => b64(`chat-${v}${NEIGHBOUR}`)),
@@ -100,9 +108,15 @@ const SAYS: Record<string, string> =
         neighbourYes: "네, 결제해 주세요.",
         wait: "잠깐만요, 아직이요.",
       }
-    : {
+    : LANG === "ja"
+      ? {
+          hero: "浅草まで、大人二人と子ども一人、往復で。それと一日券を一枚ください。",
+          pay: "以上です。支払います。",
+          yes: "はい、支払いをお願いします。",
+        }
+      : {
         enrol: "Hi, I'm eating here today. Let me have a look at the menu first.",
-        hero: "Two cheeseburger sets. One without pickles. Drinks zero cola and cider.",
+        hero: METRO ? "Two adults and one child to Asakusa, round trip, and one day pass." : "Two cheeseburger sets. One without pickles. Drinks zero cola and cider.",
         pay: "That's all. I'll pay.",
         yes: "Yes, please pay.",
       };
@@ -262,7 +276,7 @@ async function one(condition: string, run: number, ip: string): Promise<Run> {
   try {
     const ctx = await browser.newContext({
       viewport: { width: 390, height: 844 },
-      locale: LANG === "ko" ? "ko-KR" : "en-US",
+      locale: LANG === "ko" ? "ko-KR" : LANG === "ja" ? "ja-JP" : "en-US",
       isMobile: true,
       hasTouch: true,
       permissions: ["microphone"],
@@ -396,7 +410,7 @@ async function one(condition: string, run: number, ip: string): Promise<Run> {
         await route.continue();
       });
     }
-    const created = (await (await ctx.request.post(`${BASE}/api/session`, { data: { kioskId: "malo" } })).json()) as { claimUrl: string };
+    const created = (await (await ctx.request.post(`${BASE}/api/session`, { data: { kioskId: KIOSK } })).json()) as { claimUrl: string };
     await phone.goto(created.claimUrl.replace(/^https?:\/\/[^/]+/, BASE));
     // The mic's state, and whether the under-bar hint shows (it is read in the same poll, so it costs no extra call).
     const state = () =>
@@ -535,7 +549,7 @@ async function one(condition: string, run: number, ip: string): Promise<Run> {
     if (condition === "slowclip") {
       // Before the clip arrives: the person talks first.
       await phone.waitForTimeout(1500);
-      await say(CLIPS.enrol);
+      await say(METRO ? CLIPS.hero : CLIPS.enrol);
     } else if (babble && FIRST_AFTER_CLIP) {
       const clipOver = () => {
         const i = out.states.findIndex((x) => x.startsWith("speaking@"));
@@ -544,17 +558,17 @@ async function one(condition: string, run: number, ip: string): Promise<Run> {
       if (!(await until(clipOver, 15_000))) throw new Error("no greeting clip");
       await phone.waitForTimeout(300);
       out.customerFirstAt = Date.now() - t0;
-      await say(CLIPS.enrol);
+      await say(METRO ? CLIPS.hero : CLIPS.enrol);
     } else if (babble) {
       // At a fixed time after the tap, whatever the phone is doing.
       await phone.waitForTimeout(FIRST_LINE_MS);
       out.customerFirstAt = Date.now() - t0;
-      await say(CLIPS.enrol);
+      await say(METRO ? CLIPS.hero : CLIPS.enrol);
     } else {
       if (!(await settled())) throw new Error("never ready for the first line");
-      await say(CLIPS.enrol);
+      await say(METRO ? CLIPS.hero : CLIPS.enrol);
     }
-    for (const line of [CLIPS.hero, CLIPS.pay]) {
+    for (const line of METRO ? [CLIPS.pay] : [CLIPS.hero, CLIPS.pay]) {
       await turnFree();
       await say(line);
     }
