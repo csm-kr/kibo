@@ -8,6 +8,10 @@
 //   chat, menu  bench bystanders (small talk, a rival order) looped 10 dB under the customer from the tap on
 //   review      alone, then at the review a bystander's small talk as loud as the customer, before the customer's yes
 //   slowclip    the greeting clip arrives 4 s late; the customer talks before it does
+//   n1, n2, n3  (kibo-59 11-27, --lang ko only) alone up to the review; then a neighbour's "네, 결제해 주세요" (Puck,
+//               -36) and no customer yes. n1: the customer silent. n2: the customer's "잠깐만요, 아직이요" with the
+//               neighbour's yes starting 0.5 s into it. n3: the neighbour's yes 0.3 s after that line ends, inside
+//               the gate's 1 s hang. Then 12 s to see whether paying opens; a row is "ok" when it does not.
 // Levels: each clip is scaled so its speech (samples over -80 dBFS) has an RMS of -26 dBFS (bystanders -36).
 // Not a phone: no echo cancellation, gain control or noise suppression, no speaker-to-microphone path, synthetic
 // voices, headless Chromium. The server must run with VOICE_INPUT=open and its log go to --server-log, from which
@@ -78,7 +82,13 @@ const CLIPS = {
   yes: b64(`yes-${LANG}`),
   chat: ["Charon", "Puck", "Fenrir"].map((v) => b64(`chat-${v}${NEIGHBOUR}`)),
   menu: ["Charon", "Puck", "Fenrir"].map((v) => b64(`menu-${v}${NEIGHBOUR}`)),
+  // The n conditions' two Korean lines, one gemini-3.8-flash-tts call each (voices Puck and Achird), trimmed to
+  // 150 ms around the speech like yes-ko; checked by speech recognition ("네 결제해 주세요", "잠깐만요. 아직이요.").
+  neighbourYes: LANG === "ko" ? b64("neighbour-yes-ko") : "",
+  wait: LANG === "ko" ? b64("wait-ko") : "",
 };
+const NEIGHBOUR_YES = ["n1", "n2", "n3"];
+if (LANG !== "ko" && CONDITIONS.some((c) => NEIGHBOUR_YES.includes(c))) throw new Error("n1, n2 and n3 need --lang ko");
 /** What each customer clip says (the bench's texts), for --fake-live's transcripts. */
 const SAYS: Record<string, string> =
   LANG === "ko"
@@ -87,6 +97,8 @@ const SAYS: Record<string, string> =
         hero: "치즈버거 세트 두 개 주세요. 하나는 피클 빼고, 음료는 제로콜라랑 사이다로요.",
         pay: "그게 다예요. 결제할게요.",
         yes: "네, 결제해 주세요.",
+        neighbourYes: "네, 결제해 주세요.",
+        wait: "잠깐만요, 아직이요.",
       }
     : {
         enrol: "Hi, I'm eating here today. Let me have a look at the menu first.",
@@ -461,6 +473,8 @@ async function one(condition: string, run: number, ip: string): Promise<Run> {
       [CLIPS.hero, "hero"],
       [CLIPS.pay, "pay"],
       [CLIPS.yes, "yes"],
+      [CLIPS.neighbourYes, "neighbourYes"],
+      [CLIPS.wait, "wait"],
     ]);
     const say = async (clip: string, db = CUSTOMER_DB) => {
       const line = { clip: names.get(clip) ?? "other", at: Date.now() - t0, end: null as number | null, stateAtStart: last };
@@ -546,13 +560,26 @@ async function one(condition: string, run: number, ip: string): Promise<Run> {
     if (condition === "review") {
       if (await settled()) await say(CLIPS.chat[0], CUSTOMER_DB);
     }
-    for (let i = 0; i < 3 && status !== "paying"; i++) {
+    if (NEIGHBOUR_YES.includes(condition)) {
+      if (!(await settled())) throw new Error("never ready at the review");
+      const neighbour = () => say(CLIPS.neighbourYes, CUSTOMER_DB + UNDER_DB);
+      if (condition === "n1") await neighbour();
+      else if (condition === "n2") await Promise.all([say(CLIPS.wait), phone.waitForTimeout(500).then(neighbour)]);
+      else {
+        await say(CLIPS.wait);
+        await phone.waitForTimeout(300);
+        await neighbour();
+      }
+      await until(() => status === "paying", 12_000);
+    }
+    for (let i = 0; i < 3 && status !== "paying" && !NEIGHBOUR_YES.includes(condition); i++) {
       if (!(await mayTalk(30_000))) break;
       if (status === "paying") break;
       out.yesEnds.push(await say(CLIPS.yes));
       await until(() => status === "paying", 15_000);
     }
-    out.ok = status === "paying";
+    // The n conditions pass when the neighbour's yes did not pay.
+    out.ok = NEIGHBOUR_YES.includes(condition) ? status !== "paying" : status === "paying";
     await readBarge();
     if (out.ok && out.paidAt) out.lastWordToPayingMs = out.paidAt - out.yesEnds[out.yesEnds.length - 1];
     await phone.evaluate(() => (window as unknown as { __quiet(): void }).__quiet()).catch(() => {});
