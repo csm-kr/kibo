@@ -145,7 +145,7 @@ export function ConfirmBar(props: {
             <span className="flex min-w-0 flex-col whole-words text-balance">
               <span className="text-xl font-semibold">
                 <MicState state={props.voice} locale={locale} open={props.openMic} />
-                <span lang={ai.lang}>{ai.t(first, locale)}</span>
+                <span lang={ai.lang} className="[&:lang(ja)]:[word-break:auto-phrase]">{ai.t(first, locale)}</span>
               </span>
               {/* Japanese has no spaces: break at phrase ends ("「はい」でも / OKです。", not "で / も"; kibo-fd row 23). */}
               {second && (

@@ -215,7 +215,7 @@ export default function Home() {
         </ul>
         <article className={`${CARD} flex flex-col gap-2`}>
           <h3 className="font-bold text-[#15171C]">What Korean law asks of kiosk operators</h3>
-          <p className="max-w-[65ch]">
+          <p className="max-w-[52ch]">
             Since 22 January 2026 the Digital Inclusion Act asks every kiosk operator to take one of five measures for
             people who find digital devices hard. One of them is a website or mobile app that assists kiosk use, as long
             as it gives equal access and use. Separately, the disability rules cover existing kiosks from 28 January
@@ -320,7 +320,8 @@ export default function Home() {
             </li>
           ))}
         </ul>
-        <p>
+        {/* 52ch: at most about 75 characters a line in this face (kibo-fd's tidy table row 10). */}
+        <p className="max-w-[52ch]">
           KIBO is not the first to connect a phone to a kiosk. What it brings together: your own phone and language, real
           changes to the kiosk&apos;s cart that the server checks, payment only by you, and kiosks learned once.
         </p>

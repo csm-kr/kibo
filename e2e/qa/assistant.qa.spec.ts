@@ -1441,7 +1441,7 @@ test.describe("the metro ticket machine on the phone", () => {
   });
 
   // kibo-fd's row 23: with larger text at 360 and 390 the ja hint broke as 「はい」で / もOKです。
-  test("in 日本語 with larger text the yes hint under the pay button keeps でも whole", async ({ browser }) => {
+  test("in 日本語 with larger text the pay button's title and yes hint keep タップして and でも whole", async ({ browser }) => {
     const ctx = await browser.newContext({ viewport: VIEWPORTS[1], locale: "en-US", isMobile: true, hasTouch: true, extraHTTPHeaders: { "X-Forwarded-For": "192.0.2.221" } });
     const page = await ctx.newPage();
     await page.addInitScript(() => {
@@ -1453,18 +1453,24 @@ test.describe("the metro ticket machine on the phone", () => {
     for (const line of HERO_LINES) await s.phone("addToCart", line, { utteranceSeq: 1 });
     await s.phone("requestCheckout", {}, { utteranceSeq: 2 });
     await page.getByRole("button", { name: "Hide keyboard", exact: true }).click();
-    const hint = page.getByText("「はい」でもOKです。");
+    // kibo-fd on 272a464: the pill's title above it broke as タップし / て開始 at 360.
+    const parts = [
+      { el: page.getByText("「はい」でもOKです。"), words: "でも" },
+      { el: page.getByText("タップして開始", { exact: true }), words: "タップして" },
+    ];
     for (const vp of [VIEWPORTS[1], VIEWPORTS[0]]) {
       await page.setViewportSize(vp);
-      const lines = await hint.evaluate((el) => {
-        const text = el.firstChild!;
-        const at = (text.textContent ?? "").indexOf("でも");
-        const range = document.createRange();
-        range.setStart(text, at);
-        range.setEnd(text, at + 2);
-        return new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top))).size;
-      });
-      expect(lines, `${vp.width}`).toBe(1);
+      for (const { el, words } of parts) {
+        const lines = await el.evaluate((node, words) => {
+          const text = node.firstChild!;
+          const at = (text.textContent ?? "").indexOf(words);
+          const range = document.createRange();
+          range.setStart(text, at);
+          range.setEnd(text, at + words.length);
+          return new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top))).size;
+        }, words);
+        expect(lines, `${words} at ${vp.width}`).toBe(1);
+      }
     }
     await ctx.close();
   });
