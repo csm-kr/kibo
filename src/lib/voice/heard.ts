@@ -1,7 +1,8 @@
 // VOICE_INPUT=open: what the phone tells the server about the utterance behind a spoken confirmCheckout (the `heard`
 // field, src/lib/session/service.ts). An utterance is everything sent between two answers, so it is the customer's
 // only if every stretch of it was: a finger hold or a typed line, or a gate turn judged theirs when it closed
-// (openMic.ts `own`: enough of its speech at the customer's level, I-517; one still open when the reply began is not)
+// (openMic.ts `own`; with OWN_RULE on, enough of its speech at the customer's level, I-517, and one still open when the
+// reply began is not)
 // that ended in the gate's current epoch: a turn let in before the anchor last changed hands (a louder
 // customer lifted it, or a hold re-anchored it) was let in at someone else's level (I-471). The text is Live's
 // transcript of it, for the server's check that it is a confirmation.
@@ -24,12 +25,12 @@ export function heardLog() {
       gateOpen = epoch !== undefined;
       if (gateOpen) epochs.push(epoch!);
     },
-    /** The latest gate turn ended, in this epoch, with the gate's verdict (none: it was cut off still open, so not the
-     *  customer's); nothing if it already had. */
-    ended(epoch: number, own = false): void {
+    /** The latest gate turn ended, in this epoch, with the gate's verdict; none (cut off still open): the verdict it
+     *  opened with (OWN_RULE off, 540a1f1), or not the customer's if it had none; nothing if it already had ended. */
+    ended(epoch: number, own?: boolean): void {
       if (gateOpen) {
         epochs[epochs.length - 1] = epoch;
-        pending[pending.length - 1] = own;
+        pending[pending.length - 1] = own ?? pending[pending.length - 1] ?? false;
       }
       gateOpen = false;
     },

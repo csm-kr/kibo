@@ -27,7 +27,7 @@ const mix = (a: Float32Array, b: Float32Array) => Float32Array.from({ length: Ma
 const quiet = (s: number) => new Float32Array(Math.round(s * RATE));
 
 function verdict(lang: "ko" | "en", test: Float32Array, offsetMs: number, ownReference: "current" | "highest"): boolean {
-  const m = openMic({ ownReference, ownShare: SHARE });
+  const m = openMic({ ownRule: true, ownReference, ownShare: SHARE });
   const parts: Float32Array[] = [quiet(1.5 + offsetMs / 1000)];
   for (const l of ["enrol", "hero", "pay"]) parts.push(line(`${l}-${lang}`, -26), quiet(1.6));
   parts.push(test, quiet(1.6));

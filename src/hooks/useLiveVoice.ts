@@ -431,7 +431,7 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
     else if (step.kind === "bargeHeard" && r.checking) {
       // The customer talked on after KIBO stopped: what waited goes up (the frame loop's catchUp).
       r.checking = false;
-      said.spoke(null, undefined, mic.epoch());
+      said.spoke(step.own, undefined, mic.epoch());
       o.onBarge?.(mic.bargeLog());
       return true;
     } else if (step.kind === "bargeDropped" && r.checking) {
@@ -454,7 +454,7 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
       r.greeter.skip();
       hold.press(performance.now());
       r.checking = step.kind === "barge" && step.hold;
-      if (!r.checking) said.spoke(null, undefined, mic.epoch());
+      if (!r.checking) said.spoke(step.own, undefined, mic.epoch());
       if (step.kind === "barge") o.onBarge?.(mic.bargeLog());
       // Everything but the frame now: sendFrame takes that one.
       for (const earlier of (step.kind === "barge" ? played : heard).slice(-step.back, -1)) if (!back.add(earlier)) break;
@@ -1058,7 +1058,7 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
       finger = true;
       const cut = mic.press();
       // A gate turn the press cut short ends here with its verdict, before the hold re-anchors.
-      said.ended(mic.epoch(), cut === true);
+      said.ended(mic.epoch(), cut ?? undefined);
       said.spoke(true);
       // A finger during the check after a voice cut-in: the finger's word wins, and what waited goes up with the hold.
       if (run?.checking) {

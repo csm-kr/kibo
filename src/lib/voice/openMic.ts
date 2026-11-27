@@ -46,6 +46,12 @@ export const BARGE_OVER_REF_DB = 8;
  *  there (the anchor is the loud part of their speech). */
 export const BARGE_UNDER_ANCHOR_DB = 6;
 
+/** Whether the per-turn level rule below decides `own`. Off (kibo-59 11-27, after kibo-fd's verdict): it fails bar T,
+ *  refusing the customer's own yes on Live even alone, and no member of its family passes; off, `own` is what it was
+ *  at 540a1f1 (the turn opened at the customer's anchored level, not running on out of the cap). Kept, switched, for
+ *  kibo-fd's bench and VOICE_GATE_LOG. */
+export const OWN_RULE = false;
+
 /** I-517 (P0: on Live a neighbour's "네, 결제해 주세요" 10 dB under the customer paid, since every gate turn after
  *  anchoring counted as the customer's). A turn is the customer's (`own`, heard.ts and the server's confirm guard) only
  *  if, of the speech frames that went up in it, at least OWN_SHARE and at least OWN_MIN_FRAMES sit within
@@ -116,17 +122,18 @@ function quantile(xs: number[], p: number): number {
 /** What a turn was judged on (I-517), for the rehearsal's gate log: the reference anchor and bar (null before
  *  anchoring), each frame's dB from the turn's first frame that went up, and how many were speech and near. */
 export type TurnLevels = { anchor: number | null; bar: number | null; frames: number[]; speech: number; near: number };
-/** `own` on a close: the turn was the customer's (OWN_SHARE above; heard.ts; the server's confirm guard). */
+/** `own` on a close: the turn was the customer's (heard.ts; the server's confirm guard). On an opening (open, barge,
+ *  bargeHeard): with OWN_RULE off, the verdict already, which the close repeats; with it on, null until the close. */
 export type MicStep =
   | { kind: "none" }
-  | { kind: "open"; back: number }
+  | { kind: "open"; back: number; own: boolean | null }
   | { kind: "close"; own: boolean; turn: TurnLevels }
   | { kind: "hint" }
   /** Barge-in: stop KIBO; `back` reaches into the frames heard while deaf. `hold`: the cut looks like KIBO's risen
    *  echo, so nothing goes up until the check after it; else the turn opens now as "open" does. */
-  | { kind: "barge"; back: number; hold: boolean }
+  | { kind: "barge"; back: number; hold: boolean; own: boolean | null }
   /** The check after a held cut: the customer talked on, so the held turn goes up and stays open as "open" does. */
-  | { kind: "bargeHeard" }
+  | { kind: "bargeHeard"; own: boolean | null }
   /** The held cut is dropped. `echo`: its sound ended with KIBO, so it was KIBO's echo (relearnt); false: KIBO began
    *  to play again before the check ended. */
   | { kind: "bargeDropped"; echo: boolean }
@@ -137,8 +144,8 @@ const NONE: MicStep = { kind: "none" };
 export type BargeLog = { heard: number; echo: number; off: boolean };
 
 /** The own rule's switches, for kibo-fd's offline judging without a patch (spikes/neighbour-yes/rule.mts). */
-export type OwnRules = { ownReference: "current" | "highest"; ownShare: number };
-export function openMic(rules: OwnRules = { ownReference: OWN_REFERENCE, ownShare: OWN_SHARE }) {
+export type OwnRules = { ownRule: boolean; ownReference: "current" | "highest"; ownShare: number };
+export function openMic(rules: OwnRules = { ownRule: OWN_RULE, ownReference: OWN_REFERENCE, ownShare: OWN_SHARE }) {
   const g = loudGate();
   /** The last frames' levels and whether each was speech, for the turn a step opens. */
   const ring: { db: number; speech: boolean }[] = [];
@@ -178,9 +185,11 @@ export function openMic(rules: OwnRules = { ownReference: OWN_REFERENCE, ownShar
 
   const couplingDb = () => (coupling.length >= COUPLING_MIN_FRAMES ? quantile(coupling, COUPLING_QUANTILE) : COUPLING_DEFAULT_DB);
 
-  /** A turn opens with the last `back` frames (the one just heard included), which go up with it. */
-  function startTurn(back: number) {
+  /** A turn opens with the last `back` frames (the one just heard included), which go up with it; its `own` now
+   *  (OWN_RULE off), or null (on: judged at the close). */
+  function startTurn(back: number): boolean | null {
     turn = { frames: ring.slice(-back), anchored: g.anchored, fromCap: g.fromCap };
+    return rules.ownRule ? null : g.anchored && !g.fromCap;
   }
   /** The open turn ends: whether it was the customer's, and what that was judged on. */
   function judge(): { own: boolean; turn: TurnLevels } {
@@ -191,7 +200,8 @@ export function openMic(rules: OwnRules = { ownReference: OWN_REFERENCE, ownShar
     const frames = t?.frames ?? [];
     const speech = frames.filter((f) => f.speech);
     const near = bar === null ? 0 : speech.filter((f) => f.db >= bar).length;
-    const own = t !== null && t.anchored && !t.fromCap && near >= OWN_MIN_FRAMES && near >= rules.ownShare * speech.length;
+    const opened = t !== null && t.anchored && !t.fromCap;
+    const own = rules.ownRule ? opened && near >= OWN_MIN_FRAMES && near >= rules.ownShare * speech.length : opened;
     return { own, turn: { anchor, bar, frames: frames.map((f) => f.db), speech: speech.length, near } };
   }
 
@@ -259,11 +269,10 @@ export function openMic(rules: OwnRules = { ownReference: OWN_REFERENCE, ownShar
       underMs = 0;
       hinted = false;
       log.heard++;
-      startTurn(back);
-      return { kind: "barge", back, hold: false };
+      return { kind: "barge", back, hold: false, own: startTurn(back) };
     }
     check = { levels: [], voiced: 0, back };
-    return { kind: "barge", back, hold: true };
+    return { kind: "barge", back, hold: true, own: rules.ownRule ? null : false };
   }
 
   /** One frame after a cut, KIBO silent: nothing reaches the gate until the check ends. */
@@ -280,8 +289,7 @@ export function openMic(rules: OwnRules = { ownReference: OWN_REFERENCE, ownShar
       log.heard++;
       underMs = 0;
       hinted = false;
-      startTurn(c.back + c.levels.length);
-      return { kind: "bargeHeard" };
+      return { kind: "bargeHeard", own: startTurn(c.back + c.levels.length) };
     }
     if (c.levels.length < ECHO_TAIL_FRAMES + CHECK_FRAMES) return NONE;
     check = null;
@@ -349,8 +357,7 @@ export function openMic(rules: OwnRules = { ownReference: OWN_REFERENCE, ownShar
         const segs = g.segments();
         const start = segs[segs.length - 1][0];
         const back = Math.min(LOOK_BACK_FRAMES, Math.round((heard * FRAME_MS - start) / FRAME_MS));
-        startTurn(back);
-        return { kind: "open", back };
+        return { kind: "open", back, own: startTurn(back) };
       }
       if (was && !open) return { kind: "close", ...judge() };
       if (open) turn?.frames.push(entry);

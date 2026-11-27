@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { frameDb } from "./loudGate";
-import { LOOK_BACK_FRAMES, openMic, OWN_SHARE, QUIET_HINT_MS, type MicStep } from "./openMic";
+import { LOOK_BACK_FRAMES, openMic, OWN_REFERENCE, OWN_SHARE, QUIET_HINT_MS, type MicStep, type OwnRules } from "./openMic";
 import { playRef } from "./playRef";
 
 const F = 40;
@@ -163,8 +163,8 @@ describe("openMic: the greeting clip's window", () => {
 });
 
 /** A customer anchored at -20 dBFS by their first turn. */
-function anchored() {
-  const m = openMic();
+function anchored(rules?: OwnRules) {
+  const m = openMic(rules);
   feed(m, [...q(500), ...t(-20, 3000), ...q(1500)]);
   expect(m.level()).toBeCloseTo(-20, 0);
   return m;
@@ -580,36 +580,38 @@ describe("openMic barge-in: the check after the cut (I-474)", () => {
 // I-517 (P0, Live 11-27): a neighbour's "네, 결제해 주세요" 10 dB under the customer opened the gate on two loud frames,
 // and every gate turn after anchoring was "own", so it paid. Now a turn is the customer's only if enough of its own
 // speech frames sit within OWN_UNDER_ANCHOR_DB of the anchor. Floor here: -70 (speech from -60); anchor -20, bar -26.
+// The rule is off by default since kibo-fd's verdict (kibo-59 11-27): these tests switch it on.
+const ON: OwnRules = { ownRule: true, ownReference: OWN_REFERENCE, ownShare: OWN_SHARE };
 const close = (steps: { step: MicStep }[]) => steps.map((s) => s.step).filter((s): s is Extract<MicStep, { kind: "close" }> => s.kind === "close");
 describe("openMic own per turn (I-517)", () => {
   it("a neighbour 14 dB under whose two loud frames open the gate is not the customer's", () => {
-    const m = anchored();
+    const m = anchored(ON);
     const steps = feed(m, [...t(-34, 800), -25, -25, ...t(-34, 320), ...q(1500)]);
     expect(steps.map((s) => s.step.kind)).toEqual(["open", "close"]);
     expect(close(steps)[0].own).toBe(false);
   });
 
   it("the customer's yes at their level is theirs, and so is a bare 0.3 s \"네\"", () => {
-    const m = anchored();
+    const m = anchored(ON);
     expect(close(feed(m, [...q(500), ...t(-20, 1300), ...q(1500)]))[0].own).toBe(true);
     expect(close(feed(m, [...q(500), ...t(-20, 300), ...q(1500)]))[0].own).toBe(true);
   });
 
   it("the customer's yes 3 dB under their level is theirs; a turn too short to judge (3 near frames) is not", () => {
-    const m = anchored();
+    const m = anchored(ON);
     expect(close(feed(m, [...q(500), ...t(-23, 1300), ...q(1500)]))[0].own).toBe(true);
     expect(close(feed(m, [...q(500), ...t(-20, 120), ...q(1500)]))[0].own).toBe(false);
   });
 
   it("a limit, on record: a turn the customer's own words dominate stays theirs with a neighbour's yes inside it; a level rule cannot refuse that, the words check must", () => {
-    const m = anchored();
+    const m = anchored(ON);
     // The customer's "잠깐만요, 아직이요" (1.2 s at their level), the neighbour's yes 14 dB under running on 1 s after.
     expect(close(feed(m, [...q(500), ...t(-20, 1200), ...t(-34, 1000), ...q(1500)]))[0].own).toBe(true);
   });
 
   it("after an order's worth of downward learning: against the current anchor a voice 7.5 dB under the first one is the customer's; against the highest since anchoring it is not", () => {
     for (const ownReference of ["current", "highest"] as const) {
-      const m = openMic({ ownReference, ownShare: OWN_SHARE });
+      const m = openMic({ ownRule: true, ownReference, ownShare: OWN_SHARE });
       feed(m, [...q(500), ...t(-20, 3000), ...q(1500)]);
       // Three later turns 2.5 dB softer: the anchor learns down 0.5 dB per 0.6 s to them.
       for (let i = 0; i < 3; i++) feed(m, [...t(-22.5, 3000), ...q(1500)]);
@@ -620,7 +622,7 @@ describe("openMic own per turn (I-517)", () => {
   });
 
   it("a finger on an open gate turn closes it with its verdict; with no turn open there is none", () => {
-    const m = anchored();
+    const m = anchored(ON);
     expect(m.press()).toBeNull();
     m.release();
     feed(m, [...q(500), ...t(-20, 1000)]);
@@ -631,7 +633,7 @@ describe("openMic own per turn (I-517)", () => {
   });
 
   it("the close says what it judged: the reference anchor and bar, each frame's dB, and the near and speech counts", () => {
-    const m = anchored();
+    const m = anchored(ON);
     const c = close(feed(m, [...t(-34, 800), -25, -25, ...t(-34, 320), ...q(1500)]))[0];
     expect(c.turn.anchor).toBeCloseTo(-20, 0);
     expect(c.turn.bar).toBeCloseTo(-26, 0);
@@ -641,9 +643,37 @@ describe("openMic own per turn (I-517)", () => {
   });
 
   it("a barge cut's turn is judged the same way when it closes", () => {
-    const m = anchored();
+    const m = anchored(ON);
     const steps = playback(m, kiboVoice(4000), -20, { talker: noise(-20, 1500, 3), talkFromMs: 2000, afterMs: 3000 });
     expect(kinds(steps)).toEqual(["sent", "close"]);
     expect(close(steps)[0].own).toBe(true);
+  });
+});
+
+// kibo-fd's verdict (11-27): the per-turn level rule fails bar T (the customer's own yes refused on Live, even alone),
+// and no member of its family passes. Off by default, `own` means what it meant at 540a1f1: the gate took the turn
+// at the customer's anchored level and not running on out of the cap, decided when it opens.
+describe("openMic own with the level rule off (the default)", () => {
+  it("a turn's own is decided when it opens and the close repeats it: a neighbour 14 dB under after anchoring is own, as at 540a1f1", () => {
+    const m = anchored();
+    const steps = feed(m, [...t(-34, 800), -25, -25, ...t(-34, 320), ...q(1500)]);
+    expect(steps.map((s) => s.step)).toMatchObject([{ kind: "open", own: true }, { kind: "close", own: true }]);
+  });
+
+  it("the first turn (no level yet) is not own, at its open and its close", () => {
+    const steps = feed(openMic(), [...q(500), ...t(-20, 3000), ...q(1500)]);
+    expect(steps.map((s) => s.step)).toMatchObject([{ kind: "open", own: false }, { kind: "close", own: false }]);
+  });
+
+  it("a finger on an open gate turn gives that turn's open-time own", () => {
+    const m = anchored();
+    feed(m, [...q(1500), ...t(-34, 400), -25, -25, ...t(-34, 200)]);
+    expect(m.press()).toBe(true);
+  });
+
+  it("with the rule on, an open carries no own (null): it is judged at the close", () => {
+    const m = anchored(ON);
+    const steps = feed(m, [...q(500), ...t(-20, 1300), ...q(1500)]);
+    expect(steps.map((s) => s.step)).toMatchObject([{ kind: "open", own: null }, { kind: "close", own: true }]);
   });
 });

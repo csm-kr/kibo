@@ -91,4 +91,21 @@ describe("heardLog", () => {
     h.answered(4);
     expect(h.of(4, 0).own).toBe(false);
   });
+
+  it("with the level rule off a gate turn carries its open-time own (540a1f1): ended() without a verdict keeps it", () => {
+    const h = heardLog();
+    // A turn the reply cut short, still open, was own when it opened.
+    h.spoke(true, undefined, 0);
+    h.ended(0);
+    h.answered(1);
+    expect(h.of(1, 0).own).toBe(true);
+    // Never closed at all.
+    h.spoke(true, undefined, 0);
+    h.answered(2);
+    expect(h.of(2, 0).own).toBe(true);
+    h.spoke(false, undefined, 0);
+    h.ended(0);
+    h.answered(3);
+    expect(h.of(3, 0).own).toBe(false);
+  });
 });
