@@ -411,9 +411,9 @@ test.describe("open microphone (VOICE_INPUT=open)", () => {
   });
 });
 
-// kibo-59 11-27: a held yes at the review is the customer's whatever a neighbour does around it. A press drops the
-// gate stretches before it from the utterance (heard.ts pressed), and after the release the gate stays shut until the
-// reply begins (openMic.ts SHUT_AFTER_HOLD_MS).
+// kibo-59 11-27: a held yes at the review is the customer's whatever a neighbour does after it: after a real hold's
+// release the gate stays shut until the reply begins (openMic.ts SHUT_AFTER_HOLD_MS). Gate stretches before the press
+// stay in the utterance with their verdicts (REVIEW-1b: one Live activity cannot be split).
 test.describe("P4: a held yes with the open microphone (VOICE_INPUT=open)", () => {
   test.use({ locale: "ko-KR", viewport: SMALL[0], isMobile: false, hasTouch: false, extraHTTPHeaders: { "X-Forwarded-For": "192.0.2.217" } });
 
@@ -459,10 +459,11 @@ test.describe("P4: a held yes with the open microphone (VOICE_INPUT=open)", () =
     await confirmed(page, live, "네, 결제해 주세요.");
   });
 
-  test("a neighbour's babble that opened the gate just before the press, and one just after the release, change nothing", async ({ page, request }) => {
+  test("a neighbour's babble that opened the gate just before the press stays in the utterance (not the customer's); one just after the release changes nothing", async ({ page, request }) => {
     const live = await toReview(page, request);
     // The neighbour at the customer's level opens the gate; the customer presses while it is open.
-    const babble = say(page, "chat-Puck-ko", -26);
+    // Left playing past the test's end, which rejects it.
+    void say(page, "chat-Puck-ko", -26).catch(() => {});
     await expect.poll(() => live.sent().length, { timeout: 5000 }).toBeGreaterThan(2);
     await down(page);
     await say(page, "yes-ko");
@@ -471,14 +472,34 @@ test.describe("P4: a held yes with the open microphone (VOICE_INPUT=open)", () =
     const upTo = live.sent().length;
     // The neighbour talks on after the release, and starts again: the gate stays shut until the reply (here 2.5 s
     // later, inside SHUT_AFTER_HOLD_MS), so nothing more goes up.
-    void say(page, "chat-Fenrir-ko", -26);
+    void say(page, "chat-Fenrir-ko", -26).catch(() => {});
     await page.waitForTimeout(2500);
     expect(live.sent().length).toBe(upTo);
-    void babble;
-    await confirmed(page, live, "네, 결제해 주세요.");
+    // One Live activity carries the neighbour's words from before the press (REVIEW-1b 5): the hold re-anchored the
+    // gate, so the stretch it let in at the old level is not the customer's (I-471, as at 540a1f1).
+    const confirm = page.waitForRequest((r) => r.url().endsWith("/api/command") && r.postDataJSON()?.type === "confirmCheckout");
+    live.call("네, 결제해 주세요.", "confirmCheckout");
+    expect((await confirm).postDataJSON().heard).toMatchObject({ own: false, held: false });
   });
 
-  test("a spoken yes refused as not the customer's: the review says to hold and say yes, until the customer's next turn", async ({ page, request }, info) => {
+  test("a tap, or a hold with no words, does not shut the gate: the customer's yes right after it goes up (REVIEW-1b 1, 3)", async ({ page, request }) => {
+    const live = await toReview(page, request);
+    for (const ms of [120, 700]) {
+      await down(page);
+      await page.waitForTimeout(ms);
+      await page.mouse.up();
+      await expect(mic(page)).not.toHaveAttribute("data-voice-state", "listening");
+      const before = live.sent().length;
+      await page.waitForTimeout(300);
+      await say(page, "yes-ko");
+      await expect.poll(() => live.sent().length, { timeout: 5000 }).toBeGreaterThan(before);
+      await expect.poll(() => live.sent().at(-1), { timeout: 5000 }).toBe("end");
+      live.answer("");
+      await expect(mic(page)).toHaveAttribute("data-voice-state", "ready", { timeout: 8000 });
+    }
+  });
+
+  test("a spoken yes refused as not the customer's: the review says to hold and say yes until the customer's next act; a voice opening the gate leaves it (REVIEW-1b 8)", async ({ page, request }, info) => {
     const live = await toReview(page, request);
     // The server's refusal of a voice that is not the customer's (machine.ts CONFIRM_AGAIN), as it answers it.
     await page.route("**/api/command", async (route) => {
@@ -495,7 +516,14 @@ test.describe("P4: a held yes with the open microphone (VOICE_INPUT=open)", () =
     await expect(page.getByText("누른 채 \"네\"", { exact: true })).toBeVisible();
     await expect(page.locator("[data-phone-screen]")).toHaveAttribute("data-phone-screen", "confirm");
     await check(page, info, "P4-open-confirm-again-ko-large");
-    // The customer holds the mic: their next turn answers it.
+    // Someone talks without a press (the gate opens): the notice and the words stay.
+    await say(page, "yes-ko");
+    await expect.poll(() => live.sent().at(-1), { timeout: 5000 }).toBe("end");
+    await expect(page.getByText("한 번 더 확인할게요. 버튼을 누른 채 '네'라고 말씀해 주세요.")).toBeVisible();
+    live.answer("");
+    await expect(mic(page)).toHaveAttribute("data-voice-state", "ready", { timeout: 8000 });
+    await expect(page.getByText("누른 채 \"네\"", { exact: true })).toBeVisible();
+    // The customer holds the mic: their act answers it.
     await down(page);
     await expect(page.getByText("한 번 더 확인할게요. 버튼을 누른 채 '네'라고 말씀해 주세요.")).toHaveCount(0);
     await page.mouse.up();

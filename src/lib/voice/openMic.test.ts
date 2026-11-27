@@ -79,6 +79,8 @@ describe("openMic", () => {
     expect(feed(m, t(-32, 2000))).toEqual([]);
     m.release();
     expect(m.level()).toBeCloseTo(-32, 0);
+    // A real hold: the gate waits for the reply (below).
+    m.answered();
     expect(feed(m, [...q(1500), ...t(-32, 1000)]).map((s) => s.step.kind)).toEqual(["open"]);
   });
 
@@ -678,32 +680,71 @@ describe("openMic own with the level rule off (the default)", () => {
   });
 });
 
-// kibo-59 11-27: a held yes at the review must be the customer's whatever a neighbour does after the release.
-describe("openMic: after a hold, the gate stays shut until the reply begins", () => {
-  it("a neighbour talking right after the release opens nothing; once the reply has begun the gate hears again", () => {
+// kibo-59 11-27: a held yes at the review must be the customer's whatever a neighbour does after the release. Only
+// a real hold shuts the gate: the finger's own frames, at least SHORT_HOLD_MS, with speech in them (REVIEW-1b 1-3).
+describe("openMic: after a real hold, the gate stays shut until the reply begins", () => {
+  const hearsAgain = (m: ReturnType<typeof openMic>) => expect(feed(m, [...t(-20, 1500), ...q(1500)]).map((s) => s.step.kind)).toEqual(["open", "close"]);
+
+  it("a hold that carried speech is real: a neighbour talking right after the release opens nothing; once the reply has begun the gate hears again", () => {
     const m = anchored();
     m.press();
     feed(m, t(-20, 1000));
-    m.release(true);
+    expect(m.release()).toBe(true);
+    expect(m.shut()).toBe(true);
     expect(feed(m, [...t(-20, 2000), ...q(1500)])).toEqual([]);
     m.answered();
-    expect(feed(m, [...t(-20, 1500), ...q(1500)]).map((s) => s.step.kind)).toEqual(["open", "close"]);
+    expect(m.shut()).toBe(false);
+    hearsAgain(m);
   });
 
-  it("a tap (no turn went up) leaves the gate hearing", () => {
+  it("a tap is not real and leaves the gate hearing, even 1 s into a gate turn (short is timed from the finger)", () => {
     const m = anchored();
     m.press();
-    m.release(false);
-    expect(feed(m, [...t(-20, 1500), ...q(1500)]).map((s) => s.step.kind)).toEqual(["open", "close"]);
+    feed(m, t(-20, 120));
+    expect(m.release()).toBe(false);
+    hearsAgain(m);
+    // A neighbour's turn is open; the finger taps 1 s in.
+    feed(m, [...q(500), ...t(-20, 1000)]);
+    m.press();
+    feed(m, t(-20, 120));
+    expect(m.release()).toBe(false);
+    expect(m.shut()).toBe(false);
   });
 
-  it("no reply within 5 s: the gate hears again (the phone has gone back to ready)", () => {
+  it("a silent hold (room noise only) is not real: no shut", () => {
+    const m = anchored();
+    m.press();
+    feed(m, t(-65, 600));
+    expect(m.release()).toBe(false);
+    hearsAgain(m);
+  });
+
+  it("a tap after a real hold does not end the running shut", () => {
     const m = anchored();
     m.press();
     feed(m, t(-20, 1000));
-    m.release(true);
+    m.release();
+    feed(m, q(1000));
+    m.press();
+    feed(m, t(-20, 120));
+    m.release();
+    expect(m.shut()).toBe(true);
+    expect(feed(m, [...t(-20, 1500), ...q(500)])).toEqual([]);
+  });
+
+  it("the shut ends at the cap (5 s with no reply) or when the phone shows ready (reopen)", () => {
+    const m = anchored();
+    m.press();
+    feed(m, t(-20, 1000));
+    m.release();
     expect(feed(m, q(5000))).toEqual([]);
-    expect(feed(m, [...t(-20, 1500), ...q(1500)]).map((s) => s.step.kind)).toEqual(["open", "close"]);
+    expect(m.shut()).toBe(false);
+    hearsAgain(m);
+    m.press();
+    feed(m, t(-20, 1000));
+    m.release();
+    m.reopen();
+    expect(m.shut()).toBe(false);
+    hearsAgain(m);
   });
 });
-

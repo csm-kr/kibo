@@ -263,15 +263,10 @@ export function AssistantPanel(props: Props) {
   const voiceOpen = voiceConnected(voice.state);
   // Open mode: the gate took the person's next words, so a hint asking for them is answered and goes.
   useEffect(() => {
-    if (open && voice.state === "listening" && voiceNote !== null && voiceNote === lastHint.current) setVoiceNote(null);
-  }, [open, voice.state, voiceNote]);
-  // The customer's next turn (the mic listens) answers the review's "hold and say yes" (React: adjusting state when a
-  // value changes, during render, not in an effect).
-  const [heardState, setHeardState] = useState(voice.state);
-  if (voice.state !== heardState) {
-    setHeardState(voice.state);
-    if (voice.state === "listening") setConfirmAgain(false);
-  }
+    // Not the review's "hold and say yes": a neighbour can open the gate too (REVIEW-1b 8). The customer's own act
+    // answers it: a press, a tap on the card, a new screen.
+    if (open && !confirmAgain && voice.state === "listening" && voiceNote !== null && voiceNote === lastHint.current) setVoiceNote(null);
+  }, [open, voice.state, voiceNote, confirmAgain]);
   // A new screen (the review, payment) answers a hint about the last one (QA Q8): it must not sit under its buttons.
   const status = session?.status ?? null;
   useEffect(() => {
@@ -288,6 +283,7 @@ export function AssistantPanel(props: Props) {
   /** The connected mic went down: the microphone goes to the AI until it comes up (hold to talk). */
   function pressMic() {
     setVoiceNote(null);
+    setConfirmAgain(false);
     setFinger(true);
     voice.press();
   }
@@ -313,6 +309,7 @@ export function AssistantPanel(props: Props) {
 
   /** [Yes, pay now]. /demo lists the user's own confirm next to the AI's actions, so the safety rule shows (D2). */
   async function confirmByTap(cartVersion: number) {
+    setConfirmAgain(false);
     const started = performance.now();
     if (await command("confirmCheckout", {}, cartVersion)) {
       props.onActions?.([{ tool: "confirmCheckout", args: {}, code: "ok", tap: true, ms: Math.round(performance.now() - started) }]);

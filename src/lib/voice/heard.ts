@@ -15,9 +15,11 @@ export function heardLog() {
   let epochs: number[] = [];
   /** The latest gate turn has not ended yet. */
   let gateOpen = false;
-  /** VOICE_CONFIRM=hold: the utterance was said during a press, or typed (the customer's finger); a gate turn after
-   *  it is not possible (the gate stays shut from the release to the reply, openMic.ts). */
-  let pendingHeld = false;
+  /** VOICE_CONFIRM=hold, `held`: a real finger hold (openMic.ts release) or a typed line went up, and no gate stretch
+   *  did earlier in the utterance (REVIEW-1b: one Live activity cannot be split, so a press after the neighbour's
+   *  words would carry them). */
+  let fingerHeld = false;
+  let gateSeen = false;
   let last = { seq: -1, own: false, text: "", epochs: [] as number[], held: false };
   return {
     /** A stretch of speech went up, or a typed line (`typed`: Live sends no transcript of it). `epoch`: a gate turn,
@@ -26,10 +28,13 @@ export function heardLog() {
       pending.push(own);
       if (typed) {
         pendingText = `${pendingText} ${typed}`.trim();
-        pendingHeld = true;
+        if (!gateSeen) fingerHeld = true;
       }
       gateOpen = epoch !== undefined;
-      if (gateOpen) epochs.push(epoch!);
+      if (gateOpen) {
+        epochs.push(epoch!);
+        gateSeen = true;
+      }
     },
     /** The latest gate turn ended, in this epoch, with the gate's verdict; none (cut off still open): the verdict it
      *  opened with (OWN_RULE off, 540a1f1), or not the customer's if it had none; nothing if it already had ended. */
@@ -40,22 +45,25 @@ export function heardLog() {
       }
       gateOpen = false;
     },
-    /** The finger went down: the utterance is the customer's from here, and gate stretches before it in the same
-     *  utterance are dropped (kibo-59 11-27: a held yes at the review stands whatever a neighbour opened the gate
-     *  with before it). The limit: a neighbour's yes heard during the hold goes up as the customer's; the finger is
-     *  the consent, and the words check reads what was said. */
+    /** The finger went down: its stretch is the customer's. Gate stretches before it keep their verdicts and epochs
+     *  (REVIEW-1b 1, 5: their audio is in the same utterance). The limit: a neighbour's yes heard during the hold goes
+     *  up as the customer's; the finger is the consent, and the words check reads what was said. */
     pressed(): void {
-      pending = [true];
-      epochs = [];
+      pending.push(true);
       gateOpen = false;
-      pendingHeld = true;
+    },
+    /** The finger came up; `real`: a real hold (openMic.ts release), which makes the utterance held if no gate
+     *  stretch went up before it. */
+    released(real: boolean): void {
+      if (real && !gateSeen) fingerHeld = true;
     },
     /** A response began; `seq` is the utterance it answers (useLiveVoice's turns.seq). */
     answered(seq: number): void {
       if (seq === last.seq) return;
-      last = { seq, own: pending.length > 0 && pending.every((x) => x === true), text: pendingText, epochs, held: pendingHeld };
+      last = { seq, own: pending.length > 0 && pending.every((x) => x === true), text: pendingText, epochs, held: fingerHeld };
       pending = [];
-      pendingHeld = false;
+      fingerHeld = false;
+      gateSeen = false;
       pendingText = "";
       epochs = [];
     },

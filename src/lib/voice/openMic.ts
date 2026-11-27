@@ -1,3 +1,4 @@
+import { SHORT_HOLD_MS } from "./hold";
 import { loudGate, SPEECH_OVER_FLOOR_DB } from "./loudGate";
 
 // VOICE_INPUT=open (ADR-014): the loudness gate (loudGate.ts) stands in for the finger. useLiveVoice gives it every
@@ -68,10 +69,12 @@ export const OWN_MIN_FRAMES = 4;
 export const OWN_REFERENCE: "current" | "highest" = "current";
 /** Frames the phone keeps for a turn's verdict: a held cut's look-back plus its check. */
 const TURN_RING_FRAMES = 2 * LOOK_BACK_FRAMES;
-/** After a hold that sent a turn, the gate stays shut until the reply begins (kibo-59 11-27: nothing a neighbour says
- *  between the release and the reply joins the held yes), for at most this long: the hook's wait for an answer
- *  (useLiveVoice ANSWER_WAIT_MS), after which the phone is ready again. */
+/** After a real hold (the finger's own frames, at least SHORT_HOLD_MS, with at least HOLD_SPEECH_FRAMES of speech:
+ *  REVIEW-1b, a tap or a silent hold is not one), the gate stays shut until the reply begins (kibo-59 11-27: nothing a
+ *  neighbour says between the release and the reply joins the held yes), for at most this long, the hook's wait for an
+ *  answer (useLiveVoice ANSWER_WAIT_MS), or until the phone shows ready (reopen). */
 export const SHUT_AFTER_HOLD_MS = 5000;
+export const HOLD_SPEECH_FRAMES = 4;
 /** The coupling until it is learnt: the echo as loud as what played, which keeps barge-in off. */
 export const COUPLING_DEFAULT_DB = 0;
 /** KIBO's voiced frames needed before the coupling counts as learnt (about 0.5 s), and how many are kept (10 s). */
@@ -397,15 +400,25 @@ export function openMic(rules: OwnRules = { ownRule: OWN_RULE, ownReference: OWN
       hinted = false;
       return cut;
     },
-    /** The finger came up: what it held is the customer's level from now on. `sent`: the hold sent a turn (not a
-     *  tap), so the gate stays shut until the reply begins. */
-    release(sent = false): void {
-      if (!held) return;
+    /** The finger came up: what it held is the customer's level from now on. Returns whether it was a real hold
+     *  (above), which shuts the gate until the reply begins; any other release leaves a running shut as it is. */
+    release(): boolean {
+      if (!held) return false;
       held = false;
-      shut = sent ? Math.round(SHUT_AFTER_HOLD_MS / FRAME_MS) : 0;
+      const floor = g.floor();
+      const speech = floor === null ? 0 : heldLevels.filter((db) => db >= floor + SPEECH_OVER_FLOOR_DB).length;
+      const real = heldLevels.length * FRAME_MS >= SHORT_HOLD_MS && speech >= HOLD_SPEECH_FRAMES;
+      if (real) shut = Math.round(SHUT_AFTER_HOLD_MS / FRAME_MS);
       g.anchorTo(heldLevels);
       heldLevels = [];
+      return real;
     },
+    /** The phone shows ready: the shut, if any, is over. */
+    reopen(): void {
+      shut = 0;
+    },
+    /** The gate is shut after a real hold (the hook keeps no look-back meanwhile). */
+    shut: () => shut > 0,
     level: () => g.level(),
     /** A first turn (or a hold) has set the customer's level. */
     anchored: () => g.anchored,

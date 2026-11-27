@@ -109,39 +109,50 @@ describe("heardLog", () => {
     expect(h.of(3, 0).own).toBe(false);
   });
 
-  it("a press makes the utterance the customer's: gate stretches before it are dropped, whatever they were (the finger is the consent)", () => {
+  it("a press keeps the verdicts and epochs of the gate stretches before it (REVIEW-1b 1, 5: their audio is in the utterance)", () => {
     const h = heardLog();
-    // A neighbour's babble opened the gate (not own) in epoch 0, then the customer held and said yes; the hold re-anchors.
     h.spoke(false, undefined, 0);
     h.ended(0, false);
     h.pressed();
+    h.released(true);
     h.answered(1);
-    h.transcript(1, "네, 결제해 주세요.");
-    expect(h.of(1, 1)).toMatchObject({ own: true, text: "네, 결제해 주세요." });
-    // One still open when the finger came down.
-    h.spoke(null, undefined, 1);
-    h.pressed();
-    h.answered(2);
-    expect(h.of(2, 2).own).toBe(true);
-  });
-
-  it("held: the utterance was said during a press or typed (VOICE_CONFIRM=hold: the customer's finger); a gate turn is not", () => {
-    const h = heardLog();
+    expect(h.of(1, 0).own).toBe(false);
+    // A gate stretch the customer's own level let in, then a hold that re-anchored (epoch 1): let in at another level.
     h.spoke(true, undefined, 0);
     h.ended(0, true);
-    h.answered(1);
-    expect(h.of(1, 0)).toMatchObject({ own: true, held: false });
-    h.spoke(true, "yes");
-    h.answered(2);
-    expect(h.of(2).held).toBe(true);
-    h.spoke(false, undefined, 0);
     h.pressed();
+    h.released(true);
+    h.answered(2);
+    expect(h.of(2, 1).own).toBe(false);
+  });
+
+  it("held (VOICE_CONFIRM=hold): a real finger hold that carried speech, or a typed line, with no gate stretch earlier in the utterance", () => {
+    const h = heardLog();
+    h.pressed();
+    h.released(true);
+    h.answered(1);
+    expect(h.of(1)).toMatchObject({ own: true, held: true });
+    // A tap or a silent hold is not real.
+    h.pressed();
+    h.released(false);
+    h.answered(2);
+    expect(h.of(2)).toMatchObject({ own: true, held: false });
+    // A neighbour's gate stretch went up first: the press does not make it held (no split of one Live activity).
+    h.spoke(true, undefined, 0);
+    h.ended(0, true);
+    h.pressed();
+    h.released(true);
     h.answered(3);
-    expect(h.of(3, 1)).toMatchObject({ own: true, held: true });
-    // The next utterance starts unheld.
-    h.spoke(true, undefined, 1);
+    expect(h.of(3, 0).held).toBe(false);
+    // A typed line is the customer's finger too.
+    h.spoke(true, "yes");
     h.answered(4);
-    expect(h.of(4, 1).held).toBe(false);
+    expect(h.of(4).held).toBe(true);
+    // A gate turn alone is not held; the next utterance starts unheld.
+    h.spoke(true, undefined, 0);
+    h.ended(0, true);
+    h.answered(5);
+    expect(h.of(5, 0)).toMatchObject({ own: true, held: false });
     expect(h.of(9)).toEqual({ own: false, text: "", held: false });
   });
 });

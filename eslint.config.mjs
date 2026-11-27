@@ -13,6 +13,7 @@ const eslintConfig = defineConfig([
     ".next-e2e-relay/**",
     // The open-microphone QA dev server's build (playwright.qa.config.ts, VOICE_INPUT=open).
     ".next-qa-open/**",
+    ".next-qa-confirm-hold/**",
     "out/**",
     "build/**",
     "next-env.d.ts",
