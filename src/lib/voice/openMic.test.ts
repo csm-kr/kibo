@@ -206,7 +206,7 @@ function playback(
   ref.add(0, voice, RATE);
   const delay = ((opts.delayMs ?? 120) * RATE) / 1000;
   const gain = 10 ** (couplingDb / 20);
-  const after = ((opts.afterMs ?? 800) * RATE) / 1000;
+  const after = ((opts.afterMs ?? 1500) * RATE) / 1000;
   const room = noise(-60, ((voice.length + after) / RATE) * 1000, 7);
   const talkFrom = ((opts.talkFromMs ?? 0) * RATE) / 1000;
   const out: { i: number; step: MicStep; ms: number }[] = [];
@@ -235,8 +235,11 @@ function speech(db: number, ms: number, seed: number) {
   const a = 10 ** (db / 20) * Math.sqrt(3);
   return Float32Array.from({ length: Math.round((RATE * ms) / 1000) }, (_, i) => ((i / RATE) * 1000 % 250 < 180 ? a * r() : 0));
 }
+/** "sent": cut in and went up at once; "held": cut in, held for the check; then "heard" or "dropped". */
 const kinds = (steps: { step: MicStep }[]) =>
-  steps.map(({ step }) => (step.kind === "bargeDropped" ? `dropped:${step.echo ? "echo" : "unknown"}` : step.kind));
+  steps.map(({ step }) =>
+    step.kind === "barge" ? (step.hold ? "held" : "sent") : step.kind === "bargeHeard" ? "heard" : step.kind === "bargeDropped" ? `dropped:${step.echo ? "echo" : "replay"}` : step.kind,
+  );
 
 describe("openMic barge-in against what KIBO plays (I-474)", () => {
   it("KIBO's own echo alone never cuts in, at any coupling from good to poor echo cancellation", () => {
@@ -253,12 +256,11 @@ describe("openMic barge-in against what KIBO plays (I-474)", () => {
     const epoch = m.epoch();
     // Echo at -22 - 20 = -42 dBFS; the customer at -20 (their anchored level) from 2.0 s.
     const steps = playback(m, kiboVoice(4000), -20, { talker: noise(-20, 2000, 3), talkFromMs: 2000 });
-    expect(kinds(steps)).toEqual(["barge", "bargeHeard"]);
+    expect(kinds(steps)).toEqual(["sent"]);
     const b = steps[0].step as Extract<MicStep, { kind: "barge" }>;
     expect(steps[0].ms - 2000).toBeLessThanOrEqual(500);
-    // The customer talks on after KIBO stopped: the turn is theirs, and its audio goes up within 0.44 s of the cut.
-    expect(steps[1].ms - steps[0].ms).toBeLessThanOrEqual(440);
-    expect((steps[1].step as Extract<MicStep, { kind: "bargeHeard" }>).own).toBe(true);
+    // Over an echo at the learnt coupling the cut is the customer's: it goes up at once, not held.
+    expect(b.own).toBe(true);
     // The turn starts at the customer's first frame, 0.2 s pre-roll before it.
     expect(steps[0].ms - b.back * F).toBeGreaterThanOrEqual(2000 - 200 - F);
     expect(steps[0].ms - b.back * F).toBeLessThanOrEqual(2000);
@@ -276,7 +278,7 @@ describe("openMic barge-in against what KIBO plays (I-474)", () => {
       feed(m, [...q(500), ...t(customer, 3000), ...q(1500)]);
       // Echo at -22 + coupling = customer - 10.
       const steps = playback(m, kiboVoice(4000), coupling, { talker: noise(customer, 2000, 3), talkFromMs: 2000 });
-      expect(kinds(steps), `echo ${-22 + coupling}, customer ${customer}`).toEqual(["barge", "bargeHeard"]);
+      expect(kinds(steps), `echo ${-22 + coupling}, customer ${customer}`).toEqual(["sent"]);
       expect(steps[0].ms - 2000).toBeLessThanOrEqual(500);
     }
   });
@@ -284,7 +286,7 @@ describe("openMic barge-in against what KIBO plays (I-474)", () => {
   it("after the cut the turn is open: it runs on while the customer talks and closes 1 s after they stop", () => {
     const m = anchored();
     const steps = playback(m, kiboVoice(2500), -20, { talker: noise(-20, 2000, 3), talkFromMs: 2000 });
-    expect(kinds(steps)).toEqual(["barge", "bargeHeard"]);
+    expect(kinds(steps)).toEqual(["sent"]);
     // The hook stopped KIBO: the frames after the cut are no longer deaf.
     const after = feed(m, [...t(-20, 1500), ...q(1500)]);
     expect(after.map((s) => s.step.kind)).toEqual(["close"]);
@@ -327,7 +329,7 @@ describe("openMic barge-in against what KIBO plays (I-474)", () => {
     const m = anchored();
     expect(playback(m, kiboVoice(3000), -20)).toEqual([]);
     feed(m, q(1000));
-    expect(kinds(playback(m, kiboVoice(4000, 4), -20, { talker: noise(-20, 2000, 3), talkFromMs: 1000 }))).toEqual(["barge", "bargeHeard"]);
+    expect(kinds(playback(m, kiboVoice(4000, 4), -20, { talker: noise(-20, 2000, 3), talkFromMs: 1000 }))).toEqual(["sent"]);
   });
 });
 
@@ -348,12 +350,41 @@ describe("openMic barge-in: the check after the cut (I-474)", () => {
       runs.push(kinds(playback(m, kiboVoice(4000, 20 + k), -3)));
       feed(m, q(1000));
     }
-    expect(runs[0]).toEqual(["barge", "dropped:echo"]);
+    expect(runs[0]).toEqual(["held", "dropped:echo"]);
     expect(runs.slice(1)).toEqual(Array.from({ length: 5 }, () => []));
     // The echo was never the customer: their level and the epoch did not move.
     expect(m.level()).toBeCloseTo(-20, 0);
     expect(m.epoch()).toBe(epoch);
-    expect(m.bargeLog()).toEqual({ echo: 1, unknown: 0, off: false });
+    expect(m.bargeLog()).toEqual({ heard: 0, echo: 1, off: false });
+  });
+
+  it("echo that rises on KIBO's second sentence, after a pause in its voice, is still found to be echo (kibo-fd's judge of the timing rule)", () => {
+    const m = anchored();
+    for (let k = 0; k < 4; k++) {
+      playback(m, kiboVoice(4000, 10 + k), -14);
+      feed(m, q(1000));
+    }
+    // A short first sentence at the old coupling, a pause (nothing plays, so a new playback stretch), then the risen echo.
+    expect(playback(m, kiboVoice(400, 60), -14)).toEqual([]);
+    feed(m, q(400));
+    expect(kinds(playback(m, kiboVoice(4000, 61), -3))).toEqual(["held", "dropped:echo"]);
+    feed(m, q(1000));
+    for (let k = 0; k < 3; k++) {
+      expect(playback(m, kiboVoice(4000, 62 + k), -3)).toEqual([]);
+      feed(m, q(1000));
+    }
+  });
+
+  it("a customer far over a risen echo is held, and kept as they talk on", () => {
+    const m = anchored();
+    for (let k = 0; k < 4; k++) {
+      playback(m, kiboVoice(4000, 10 + k), -14);
+      feed(m, q(1000));
+    }
+    // The echo rises 8 dB, to -28: under the customer's bar (-26), so it cannot cut in alone, but the whole stretch sits
+    // high. The customer at their level from 2 s.
+    const steps = playback(m, kiboVoice(4000, 70), -6, { talker: speech(-20, 2500, 16), talkFromMs: 2000 });
+    expect(kinds(steps).slice(0, 2)).toEqual(["held", "heard"]);
   });
 
   it("two cuts found to be echo in one voice session turn barge-in off for the rest of it", () => {
@@ -362,45 +393,32 @@ describe("openMic barge-in: the check after the cut (I-474)", () => {
       playback(m, kiboVoice(4000, 10 + k), -14);
       feed(m, q(1000));
     }
-    expect(kinds(playback(m, kiboVoice(4000, 30), -3))).toEqual(["barge", "dropped:echo"]);
+    expect(kinds(playback(m, kiboVoice(4000, 30), -3))).toEqual(["held", "dropped:echo"]);
     feed(m, q(1000));
     playback(m, kiboVoice(4000, 31), -3);
     feed(m, q(1000));
     // It rises again, past the relearnt bar.
-    expect(kinds(playback(m, kiboVoice(4000, 32), 6))).toEqual(["barge", "dropped:echo"]);
+    expect(kinds(playback(m, kiboVoice(4000, 32), 6))).toEqual(["held", "dropped:echo"]);
     feed(m, q(1000));
-    expect(m.bargeLog()).toEqual({ echo: 2, unknown: 0, off: true });
+    expect(m.bargeLog()).toEqual({ heard: 0, echo: 2, off: true });
     // Off: neither louder echo nor the customer far over it cuts in (today's half-duplex).
     expect(playback(m, kiboVoice(4000, 33), 14)).toEqual([]);
     feed(m, q(1000));
     expect(playback(m, kiboVoice(4000, 34), -20, { talker: noise(-12, 2000, 3), talkFromMs: 1000 })).toEqual([]);
   });
 
-  it("a short sound at the customer's level mid-reply cuts KIBO off but sends nothing, and is not counted as echo", () => {
+  it("a short sound at the customer's level over a normal echo cuts KIBO off and goes up, as a press would; it never counts against barge-in", () => {
     const m = anchored();
     playback(m, kiboVoice(3000), -20);
     feed(m, q(1000));
-    expect(kinds(playback(m, kiboVoice(4000, 4), -20, { talker: noise(-18, 400, 9), talkFromMs: 2000 }))).toEqual(["barge", "dropped:unknown"]);
-    feed(m, q(1000));
-    // The coupling was not relearnt from it: the customer still cuts in on the next reply.
-    expect(kinds(playback(m, kiboVoice(4000, 5), -20, { talker: noise(-20, 2000, 3), talkFromMs: 1000 }))).toEqual(["barge", "bargeHeard"]);
-    expect(m.bargeLog()).toEqual({ echo: 0, unknown: 1, off: false });
-  });
-
-  it("three such sounds in one voice session turn barge-in off", () => {
-    const m = anchored();
-    playback(m, kiboVoice(3000), -20);
-    feed(m, q(1000));
-    for (let k = 0; k < 3; k++) {
-      expect(kinds(playback(m, kiboVoice(4000, 40 + k), -20, { talker: noise(-18, 400, 9 + k), talkFromMs: 2000 }))).toEqual(["barge", "dropped:unknown"]);
+    for (let k = 0; k < 4; k++) {
+      expect(kinds(playback(m, kiboVoice(4000, 40 + k), -20, { talker: noise(-18, 400, 9 + k), talkFromMs: 2000 }))).toEqual(["sent", "close"]);
       feed(m, q(1000));
     }
-    expect(m.bargeLog()).toEqual({ echo: 0, unknown: 3, off: true });
-    expect(playback(m, kiboVoice(4000, 45), -20, { talker: noise(-20, 2000, 3), talkFromMs: 1000 })).toEqual([]);
+    expect(m.bargeLog()).toEqual({ heard: 4, echo: 0, off: false });
   });
 
-  it("the opposite error: a customer line ending around the cut is never taken for echo, and one going on 0.4 s past it is kept", () => {
-    // Swept: lines ending up to 0.3 s after the cut are dropped (unknown), from 0.34 s on they are kept.
+  it("the opposite error: a customer line over a normal echo goes up whole wherever it ends, even at the cut", () => {
     const rows: string[] = [];
     for (let ms = 400; ms <= 1600; ms += 40) {
       const m = anchored();
@@ -410,9 +428,8 @@ describe("openMic barge-in: the check after the cut (I-474)", () => {
       const k = kinds(steps);
       if (k.length === 0) continue;
       const lineEnd = 1500 + ms;
-      rows.push(`${ms}:${lineEnd - steps[0].ms}:${k[1]}`);
-      expect(k[1], `line ${ms} ms, ends ${lineEnd - steps[0].ms} ms after the cut`).not.toBe("dropped:echo");
-      if (lineEnd - steps[0].ms >= 400) expect(k[1], `line ${ms} ms, ends ${lineEnd - steps[0].ms} ms after the cut`).toBe("bargeHeard");
+      rows.push(`${ms}:${lineEnd - steps[0].ms}:${k[0]}`);
+      expect(k[0], `line ${ms} ms, ends ${lineEnd - steps[0].ms} ms after the cut`).toBe("sent");
     }
     expect(rows.length).toBeGreaterThan(20);
   });
@@ -424,22 +441,38 @@ describe("openMic barge-in: the check after the cut (I-474)", () => {
       feed(m, q(1000));
     }
     const steps = playback(m, kiboVoice(4000, 50), -3, { talker: speech(-30, 5000, 13), talkFromMs: 0 });
-    expect(kinds(steps)).toEqual(["barge", "dropped:echo"]);
+    expect(kinds(steps)).toEqual(["held", "dropped:echo"]);
   });
 
-  it("a customer who starts with KIBO and goes on talking is kept, although their run began with the reply", () => {
+  it("a pause in the customer's line right after the cut (between two sentences) keeps the turn whole: no drop, no second turn on the rest (kibo-fd)", () => {
+    for (const pauseAt of [0, 120, 240, 360]) {
+      const m = anchored();
+      playback(m, kiboVoice(3000), -20);
+      feed(m, q(1000));
+      // Speech from 1.5 s; KIBO is cut about 0.35 s in. Then a pause of 0.5 s, starting pauseAt ms after the cut.
+      const cutGuess = 1500 + 340;
+      const first = speech(-20, cutGuess - 1500 + pauseAt, 14);
+      const line = new Float32Array(first.length + RATE / 2 + RATE * 1.5);
+      line.set(first, 0);
+      line.set(speech(-20, 1500, 15), first.length + RATE / 2);
+      const steps = playback(m, kiboVoice(4000, 9), -20, { talker: line, talkFromMs: 1500, afterMs: 2500 });
+      expect(kinds(steps), `pause ${pauseAt} ms after the cut`).toEqual(["sent"]);
+    }
+  });
+
+  it("a customer who starts with KIBO looks like a risen echo (the whole stretch is loud): held, and kept as they talk on", () => {
     const m = anchored();
     playback(m, kiboVoice(3000), -20);
     feed(m, q(1000));
-    expect(kinds(playback(m, kiboVoice(4000, 7), -20, { talker: speech(-20, 2500, 12), talkFromMs: 0 }))).toEqual(["barge", "bargeHeard"]);
+    expect(kinds(playback(m, kiboVoice(4000, 7), -20, { talker: speech(-20, 2500, 12), talkFromMs: 0 }))).toEqual(["held", "heard"]);
   });
 
   it("a finger during the check takes over: the check ends with no step", () => {
     const m = anchored();
     playback(m, kiboVoice(3000), -20);
     feed(m, q(1000));
-    const steps = playback(m, kiboVoice(4000, 8), -20, { talker: noise(-20, 2000, 3), talkFromMs: 1000, afterMs: 120 });
-    expect(kinds(steps)).toEqual(["barge"]);
+    const steps = playback(m, kiboVoice(4000, 8), -20, { talker: speech(-20, 2500, 12), talkFromMs: 0, afterMs: 120 });
+    expect(kinds(steps)).toEqual(["held"]);
     m.press();
     expect(feed(m, t(-20, 1000))).toEqual([]);
   });

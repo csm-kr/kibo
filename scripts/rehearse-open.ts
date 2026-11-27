@@ -139,10 +139,10 @@ interface Run {
   lines: { clip: string; at: number; end: number | null; stateAtStart: string }[];
   /** Each cut (barge-in, I-474): the mic went to "listening" straight from "speaking" or "thinking", and the customer
    *  line in progress then (null: only the neighbour was talking). */
-  cuts: { at: number; from: string; line: string | null }[];
-  /** Barge-in's checks after a cut at the end of the run (the mic's data-barge-* attributes): cuts found to be echo,
-   *  unknown (dropped, nothing sent), and whether it turned itself off. */
-  barge: { echo: number; unknown: number; off: boolean } | null;
+  cuts: { at: number; from: string; line: string | null; releasedAt?: number }[];
+  /** Barge-in at the end of the run (the mic's data-barge-* attributes): cuts that went up, cuts found to be echo
+   *  (dropped, nothing sent), and whether it turned itself off. */
+  barge: { heard: number; echo: number; off: boolean } | null;
   usd: number;
   error?: string;
 }
@@ -264,12 +264,20 @@ async function one(condition: string, run: number, ip: string): Promise<Run> {
       phone.evaluate(() => [
         document.querySelector("[data-voice-state]")?.getAttribute("data-voice-state") ?? "none",
         document.body.innerText.includes("Can't hear you well") ? "hint" : "",
+        document.querySelector("[data-voice-state]")?.getAttribute("data-barge-heard") ?? "0",
       ]);
     let last = "";
     let hintShown = false;
+    let keptCuts = 0;
     watch = setInterval(() => {
       void state()
-        .then(([s, hint]) => {
+        .then(([s, hint, kept]) => {
+          // A cut-in went up now: at the cut, or after the check of a held one (the poll's 50 ms resolution).
+          if (Number(kept) > keptCuts) {
+            keptCuts = Number(kept);
+            const cut = out.cuts.at(-1);
+            if (cut && cut.releasedAt === undefined) cut.releasedAt = Date.now() - t0;
+          }
           if (Boolean(hint) !== hintShown) {
             hintShown = Boolean(hint);
             if (hintShown) out.hints.push(Date.now() - t0);
@@ -402,7 +410,7 @@ async function one(condition: string, run: number, ip: string): Promise<Run> {
       .evaluate(() => {
         const m = document.querySelector("[data-voice-state]");
         const n = (a: string) => Number(m?.getAttribute(a) ?? 0);
-        return { echo: n("data-barge-echo"), unknown: n("data-barge-unknown"), off: m?.hasAttribute("data-barge-off") ?? false };
+        return { heard: n("data-barge-heard"), echo: n("data-barge-echo"), off: m?.hasAttribute("data-barge-off") ?? false };
       })
       .catch(() => null);
     if (out.ok && out.paidAt) out.lastWordToPayingMs = out.paidAt - out.yesEnds[out.yesEnds.length - 1];

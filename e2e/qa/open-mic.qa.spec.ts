@@ -210,7 +210,7 @@ test.describe("open microphone (VOICE_INPUT=open)", () => {
     await expect.poll(() => live.sent(), { timeout: 5000 }).toEqual(["audio", "end", "audio", "end"]);
   });
 
-  test("P2: barge-in: a short sound over KIBO cuts it off, but the check after the cut sends nothing to Live and asks to say it again (I-474)", async ({ page, request }) => {
+  test("P2: barge-in: a short sound over KIBO cuts it off and goes up at once, as a press would; nothing is held (I-474)", async ({ page, request }) => {
     const live = await fakeLive(page);
     await openPhone(page, request);
     await page.getByRole("button", { name: "마이크 켜기" }).click();
@@ -220,14 +220,11 @@ test.describe("open microphone (VOICE_INPUT=open)", () => {
     live.speak(8000);
     await expect(mic(page)).toHaveAttribute("data-voice-state", "speaking");
     await page.waitForTimeout(1500);
-    // 0.45 s at the customer's level: enough to cut in, too short to be a line.
+    // 0.45 s at the customer's level over KIBO, whose echo here is nil: not KIBO's echo, so the cut is the customer's.
     await burst(page, 450, -21);
-    await expect(mic(page)).toHaveAttribute("data-barge-unknown", "1", { timeout: 3000 });
-    // The reply stays cut off; the held turn never went up: no audio, no end signal, so Live hears nothing of it.
-    await expect(mic(page)).toHaveAttribute("data-voice-state", "thinking");
-    await expect(page.getByText("방금 말을 못 들었어요. 다시 말씀해 주세요.", { exact: true })).toBeVisible();
-    await page.waitForTimeout(1000);
-    expect(live.sent()).toEqual(["audio", "end"]);
+    await expect(mic(page)).toHaveAttribute("data-barge-heard", "1", { timeout: 3000 });
+    await expect.poll(() => live.sent(), { timeout: 3000 }).toEqual(["audio", "end", "audio"]);
+    await expect.poll(() => live.sent(), { timeout: 5000 }).toEqual(["audio", "end", "audio", "end"]);
     await expect(mic(page)).not.toHaveAttribute("data-barge-echo", /[1-9]/);
     await expect(mic(page)).not.toHaveAttribute("data-barge-off", /.+/);
   });

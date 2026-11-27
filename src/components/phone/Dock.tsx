@@ -129,7 +129,7 @@ const SIDE = `${COMPACT} min-w-20 text-ink active:bg-kibo-tint disabled:opacity-
 
 export function Dock(props: {
   state: VoiceState;
-  /** Open microphone: barge-in's checks after a cut so far (I-474), shown only as data attributes. */
+  /** Open microphone: barge-in's cuts so far (I-474), shown only as data attributes. */
   barge?: BargeLog | null;
   locale: Locale;
   /** The mic: no session or token yet. */
@@ -227,8 +227,8 @@ export function Dock(props: {
           <button
             type="button"
             data-voice-state={state}
+            data-barge-heard={props.barge?.heard}
             data-barge-echo={props.barge?.echo}
-            data-barge-unknown={props.barge?.unknown}
             data-barge-off={props.barge?.off || undefined}
             data-compact={compact || undefined}
             disabled={props.disabled}

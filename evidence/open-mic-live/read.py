@@ -73,8 +73,12 @@ for r in rows:
             if l["stateAtStart"] != "speaking":
                 continue
             cut = next((c for c in r["cuts"] if c["line"] == l["clip"] and c["at"] >= l["at"]), None)
-            over.append(f'{l["clip"]}@{l["at"]}:{"cut +" + str(cut["at"] - l["at"]) if cut else "no cut"}')
+            held = f' held {cut["releasedAt"] - cut["at"]}' if cut and cut.get("releasedAt") is not None else ""
+            # From the line's last word to KIBO's next voice.
+            reply = next((t for s, t in states if s == "speaking" and l["end"] is not None and t > l["end"]), None)
+            to_reply = f' toReply {reply - l["end"]}' if reply is not None else ""
+            over.append(f'{l["clip"]}@{l["at"]}:{"cut +" + str(cut["at"] - l["at"]) + held if cut else "no cut"}{to_reply}')
         alone = [f'{c["at"]}({c["from"]})' for c in r["cuts"] if c["line"] is None]
         b = r.get("barge") or {}
         print(f"         orderLineWhole {whole} talkOver {over} neighbourOnlyCuts {alone} "
-              f"echoCuts {b.get('echo')} droppedCuts {b.get('unknown')} bargeOff {b.get('off')}")
+              f"echoCuts {b.get('echo')} bargeOff {b.get('off')}")

@@ -83,7 +83,7 @@ export interface LiveVoiceOptions {
   /** Open microphone: the customer can cut KIBO's reply off by talking over it (openMic.ts barge-in, I-474). The
    *  server's VOICE_BARGE_IN=off turns it off without a rebuild. */
   bargeIn?: boolean;
-  /** Barge-in's checks after a cut so far (echo, unknown, turned off), for the screen's diagnostics. */
+  /** Barge-in's cuts so far (went up, found to be echo, turned off), for the screen's diagnostics. */
   onBarge?(log: BargeLog): void;
 }
 
@@ -397,8 +397,8 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
       o.onBarge?.(mic.bargeLog());
       return true;
     } else if (step.kind === "bargeDropped" && r.checking) {
-      // The sound ended with KIBO: its echo, or a sound too short to be a line. Nothing went up, nothing will (no
-      // audio, no end signal), so Live never hears its own voice. The reply stays cut off.
+      // The sound ended with KIBO: its echo. Nothing went up, nothing will (no audio, no end signal), so Live never
+      // hears its own voice. The reply stays cut off.
       r.checking = false;
       back.dropOpen();
       hold.answered();
@@ -408,12 +408,14 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
       else rest(r);
     } else if ((step.kind === "open" || step.kind === "barge") && !hold.held) {
       // The customer talked over KIBO, or the gate opened in a pause of a reply still under way: KIBO stops, as for
-      // a press. A cut by voice holds its turn until the check after it (openMic.ts) says it was a person.
+      // a press. A cut that looks like KIBO's risen echo holds its turn until the check after it (openMic.ts) says it
+      // was a person; any other goes up now.
       if (step.kind === "barge" || (canCut && turns.responding)) cutIn(r);
       r.greeter.skip();
       hold.press(performance.now());
-      if (step.kind === "open") said.spoke(step.own, undefined, mic.epoch());
-      r.checking = step.kind === "barge";
+      r.checking = step.kind === "barge" && step.hold;
+      if (!r.checking) said.spoke(step.own, undefined, mic.epoch());
+      if (step.kind === "barge") o.onBarge?.(mic.bargeLog());
       // Everything but the frame now: sendFrame takes that one.
       for (const earlier of (step.kind === "barge" ? played : heard).slice(-step.back, -1)) if (!back.add(earlier)) break;
       if (r.answerTimer) clearTimeout(r.answerTimer);

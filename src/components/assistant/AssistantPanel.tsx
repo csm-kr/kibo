@@ -199,7 +199,7 @@ export function AssistantPanel(props: Props) {
   const voiceInBar = mode === "phone" && Boolean(props.largeText) && narrow;
   /** One plain sentence in the dock: why voice stopped, or the noise suggestion. */
   const [voiceNote, setVoiceNote] = useState<string | null>(null);
-  // Barge-in's checks after a cut (I-474), on the mic as data attributes for the rehearsal and a phone's report.
+  // Barge-in's cuts (I-474), on the mic as data attributes for the rehearsal and a phone's report.
   const [barge, setBarge] = useState<BargeLog | null>(null);
   /** Open mode: the mic is held now, so its words say [release] rather than offering the hold. */
   const [finger, setFinger] = useState(false);
