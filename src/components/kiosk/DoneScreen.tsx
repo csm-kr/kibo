@@ -4,10 +4,11 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useNow } from "@/hooks/useNow";
 import { backInSeconds, kt, receiptInSeconds } from "@/lib/i18n/kiosk";
 import { formatPrice, lineLabel } from "@/lib/kiosk/menu";
-import { doneCountdown } from "@/lib/kiosk/timers";
+import { doneCountdown, phonePaused, staffBannerVisible } from "@/lib/kiosk/timers";
 import type { KioskData } from "@/types/menu";
 import type { Session } from "@/types/session";
 import { Header } from "./KioskScreen";
+import { useMoreBelow } from "./MenuScreen";
 import { CARD_SHADOW, FOCUS } from "./styles";
 
 // K8 (status `paid`, docs/UX.md A10–A11): receipt question, then the order number in the top third with what was
@@ -39,6 +40,12 @@ export function DoneScreen(props: {
 
   const { onNewSession, keepNumber, onNumberShown } = props;
   const receiptTitle = useId();
+  // The staff banner can take the room of a receipt line (kibo-fd's tidy table row 9): say so with the menu's fade.
+  const receiptList = useRef<HTMLUListElement>(null);
+  const receiptMore = useMoreBelow(receiptList, showNumber ? session.cart.length : 0);
+  // A banner over the screen (KioskBanners) takes about 210px: less air around the number and the receipt then, so
+  // the metro's three lines still fit under it (they showed two, 11-27).
+  const banner = staffBannerVisible(session, now, clockOffset) || phonePaused(session, now, clockOffset);
   useEffect(() => {
     if (showNumber) onNumberShown?.(session.sessionId);
   }, [showNumber, onNumberShown, session.sessionId]);
@@ -81,10 +88,12 @@ export function DoneScreen(props: {
       ) : (
         // Scrolls rather than clips if larger text spacing makes the number, the receipt and the countdown taller than
         // the screen (WCAG 1.4.12); the receipt's list gives way first.
-        <div className="flex min-h-0 flex-1 flex-col items-center gap-10 overflow-y-auto px-12 pt-16 pb-12">
+        <div className={`flex min-h-0 flex-1 flex-col items-center overflow-y-auto px-12 pb-12 ${banner ? "gap-8 pt-8" : "gap-10 pt-16"}`}>
           {/* The number on a ticket-like card, the one thing to remember. */}
           {/* Less air with larger text: three lines of the receipt under it were cut by 43px (the metro's compound order, 11-27). */}
-          <div className={`flex w-full flex-none flex-col items-center gap-8 rounded-[48px] bg-white px-12 py-16 text-center [[data-large]_&]:gap-6 [[data-large]_&]:py-10 ${CARD_SHADOW}`}>
+          <div
+            className={`flex w-full flex-none flex-col items-center rounded-[48px] bg-white px-12 text-center [[data-large]_&]:gap-6 [[data-large]_&]:py-10 ${banner ? "gap-6 py-10" : "gap-8 py-16"} ${CARD_SHADOW}`}
+          >
             <h1 className="k-text-56 flex items-center gap-4 font-bold text-[#4B463F]">
               <DoneIcon />
               {kt("orderNumber", locale, domain)}
@@ -97,29 +106,34 @@ export function DoneScreen(props: {
           <section
             data-receipt
             aria-labelledby={receiptTitle}
-            className={`flex min-h-0 w-full flex-col gap-6 rounded-[48px] bg-white px-12 py-10 ${CARD_SHADOW}`}
+            className={`flex min-h-0 w-full flex-col rounded-[48px] bg-white px-12 ${banner ? "gap-4 py-8" : "gap-6 py-10"} ${CARD_SHADOW}`}
           >
             <h2 id={receiptTitle} className="k-text-48 flex-none font-bold text-[#4B463F]">
               {kt("paidList", locale, domain)}
             </h2>
-            {/* Focusable: a long order scrolls here, and a keyboard must reach it too (WCAG 2.1.1, I-067). */}
-            <ul tabIndex={0} className={`flex min-h-0 flex-col gap-6 overflow-y-auto ${FOCUS}`}>
-              {session.cart.map((line) => {
-                const label = lineLabel(kiosk, line, locale);
-                return (
-                  <li key={line.lineId} className="flex flex-none items-start justify-between gap-8">
-                    <div className="flex min-w-0 flex-col gap-2">
-                      {/* A no-break space: a wrapped name keeps "×1" with its last word, never alone on a line. */}
-                      <span className="k-text-48 font-bold">
-                        {label.title}&nbsp;×{line.qty}
-                      </span>
-                      {label.detail && <span className="k-text-40 text-[#4B463F]">{label.detail}</span>}
-                    </div>
-                    <span className="k-text-48 flex-none font-display font-bold">{formatPrice(line.unitPrice * line.qty, locale, kiosk.currency)}</span>
-                  </li>
-                );
-              })}
-            </ul>
+            <div className="relative flex min-h-0 flex-col">
+              {/* Focusable: a long order scrolls here, and a keyboard must reach it too (WCAG 2.1.1, I-067). */}
+              <ul ref={receiptList} tabIndex={0} className={`flex min-h-0 flex-col gap-6 overflow-y-auto ${FOCUS}`}>
+                {session.cart.map((line) => {
+                  const label = lineLabel(kiosk, line, locale);
+                  return (
+                    <li key={line.lineId} className="flex flex-none items-start justify-between gap-8">
+                      <div className="flex min-w-0 flex-col gap-2">
+                        {/* A no-break space: a wrapped name keeps "×1" with its last word, never alone on a line. */}
+                        <span className="k-text-48 font-bold">
+                          {label.title}&nbsp;×{line.qty}
+                        </span>
+                        {label.detail && <span className="k-text-40 text-[#4B463F]">{label.detail}</span>}
+                      </div>
+                      <span className="k-text-48 flex-none font-display font-bold">{formatPrice(line.unitPrice * line.qty, locale, kiosk.currency)}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+              {receiptMore && (
+                <div aria-hidden data-receipt-more className="pointer-events-none absolute right-0 bottom-0 left-0 h-24 bg-linear-to-b from-white/0 to-white" />
+              )}
+            </div>
             <span aria-hidden className="h-0 w-full flex-none border-t-4 border-dashed border-[#E2DACB]" />
             <div className="flex flex-none items-baseline justify-between gap-6">
               <span className="k-text-48 font-bold">{kt("total", locale)}</span>

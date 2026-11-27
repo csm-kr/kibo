@@ -204,6 +204,27 @@ test.describe("other kiosk data", () => {
   // Their own address, so these two sessions do not count against the three tests above (docs/RULE.md R-005).
   test.use({ extraHTTPHeaders: { "X-Forwarded-For": "192.0.2.25" } });
 
+  // kibo-fd's tidy table row 2: switching 한국어 to English or 日本語 moved K1 by 104px, the language row under the finger.
+  for (const k of ["airport_rail", "jp_metro"]) {
+    test(`${k} K1 keeps its title and language row in place in every language`, async ({ page }) => {
+      await page.goto(`/kiosk?k=${k}`);
+      const root = kioskRoot(page);
+      await readClaim(page);
+      const tops = async () => ({
+        title: Math.round((await root.getByRole("heading", { level: 1 }).boundingBox())!.y),
+        languages: Math.round((await root.getByRole("group").boundingBox())!.y),
+      });
+      const seen: Record<string, { title: number; languages: number }> = {};
+      for (const name of ["한국어", "English", "日本語", "한국어"]) {
+        await root.getByRole("group").getByRole("button", { name }).click();
+        await expect(root.getByRole("group").getByRole("button", { name })).toHaveAttribute("aria-pressed", "true");
+        seen[name] = await tops();
+      }
+      expect(seen["English"]).toEqual(seen["한국어"]);
+      expect(seen["日本語"]).toEqual(seen["한국어"]);
+    });
+  }
+
   test("airport rail ticket machine: K1, K3, K4 passenger step, K6 to K8", async ({ page }, info) => {
     await page.clock.install();
     await page.goto("/kiosk?k=airport_rail");
@@ -472,6 +493,12 @@ test.describe("other kiosk data", () => {
       await check(page, info, "K8-metro-reference-number", async () =>
         page.clock.setSystemTime((await page.evaluate(() => Date.now())) - 60_000),
       );
+      // kibo-fd's tidy table row 9: with the staff banner up the receipt showed 2 of 3 lines under the total, with
+      // nothing to say a line was scrolled out. Under a banner the screen has less air and all three fit; a line that
+      // still does not (larger text) comes with the bottom fade.
+      await expect(page.getByText("係員を呼びました。少々お待ちください。")).toBeVisible();
+      await expect.poll(() => hiddenWithoutCue(page, "[data-receipt] ul", "[data-no-cue]")).toBe(false);
+      await check(page, info, "K8-metro-receipt-staff");
     });
 
     test("K3 and K4 with larger text on a low screen: the signs, the six tabs under the AI's rows and the four ticket kinds stay whole", async ({ page, request }, info) => {
@@ -669,3 +696,18 @@ test.describe("other kiosk data", () => {
     );
   });
 });
+
+/** True when a line of the list ends below the list's visible edge and no fade says there is more (a cue that is
+ * never there, such as "[data-no-cue]", asks whether any line is hidden at all). */
+async function hiddenWithoutCue(page: Page, list: string, cue: string) {
+  return page.evaluate(
+    ([list, cue]) => {
+      const ul = document.querySelector(list)!;
+      const edge = ul.getBoundingClientRect().bottom;
+      const hidden = [...ul.querySelectorAll("li")].some((li) => li.getBoundingClientRect().bottom > edge + 1);
+      return hidden && !document.querySelector(cue);
+    },
+    [list, cue] as const,
+  );
+}
+

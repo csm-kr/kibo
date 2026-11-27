@@ -475,7 +475,7 @@ function revealTile(grid: HTMLElement, tile: HTMLElement) {
 }
 
 /** True while a scroll area holds more than it shows below (the cart bar's row does the same sideways). */
-function useMoreBelow(el: RefObject<HTMLElement | null>, count: number): boolean {
+export function useMoreBelow(el: RefObject<HTMLElement | null>, count: number): boolean {
   const [more, setMore] = useState(false);
   useEffect(() => {
     const node = el.current;
