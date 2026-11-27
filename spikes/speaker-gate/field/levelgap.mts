@@ -44,9 +44,13 @@
 //   is that much nearer the customer); a negative one over 2 dB says hold to talk (the bar no longer keeps the
 //   neighbour out).
 // - Barge-in (kibo-1b's rule): the playback's level, measured as the customer's is, against the customer's order
-//   level. Within about 6 dB, KIBO's own voice would open the gate and cut itself off: no voice barge-in on this
-//   phone. Talk heard during the greeting counts in that level too, so with someone talking through it a no-go is
-//   only an upper bound.
+//   level (spikes/speaker-gate/field/bargein/ replays the rule). Under 8 dB it cut in late or not at all, and a rise
+//   in KIBO's echo that left the gap under 8 dB made KIBO cut itself off: keep VOICE_BARGE_IN off. 8 to 18 dB: it
+//   works only while the phone stays put (the 10 dB on top is assumed for the phone moving in the hand, not measured;
+//   between 8 and 13 dB the replay also cut in late and lost the start of the line). 18 dB or more: go, on a build
+//   that passed bargein/. Any talk during the greeting counts as KIBO's voice, so this needs its own recording: the
+//   greeting played with nobody talking. The first-sentence answer needs the opposite, someone talking through the
+//   greeting.
 //
 // The depth rule, written before any test run:
 // 1. Gap under 6 dB: no depth helps (on the bench, at equal loudness nothing worked, a perfect press included):
@@ -75,7 +79,8 @@ const AMBIENT_MARGIN_DB = 4; // loudGate.ts at 676aafa
 const MUTE_TAIL_S = 0.3; // useLiveVoice.ts MUTE_TAIL_MS
 const FIRST_SENTENCE_GAP_DB = 8.2; // firstline/margins.txt: the 8 dB mixes read at most 8.2
 const SHIFT_DB = 2;
-const BARGE_IN_DB = 6;
+const BARGE_IN_OFF_DB = 8; // bargein/bargein.txt section 8: a rise in the echo that left the gap under this made KIBO cut itself off
+const BARGE_IN_GO_DB = 18; // 8 plus 10 dB assumed for the phone moving in the hand
 
 const args = process.argv.slice(2);
 const VALUED = ["--customer", "--turns", "--clip"];
@@ -388,15 +393,19 @@ console.log(`  First sentence: ${provisional}${firstSentence === "+4 bar" ? `the
 for (const s of sentence) console.log(`  ${s}`);
 console.log(`  At this spot: ${provisional}${overall}. The open microphone needs both answers; either one saying hold to talk wins.`);
 if (bargeIn === null) console.log("  Barge-in: no greeting played, so this recording cannot say.");
-else if (bargeIn < BARGE_IN_DB)
-  console.log(
-    `  Barge-in: NO. KIBO's voice reaches the microphone ${bargeIn.toFixed(1)} dB under the customer's order, within about ${BARGE_IN_DB} dB: it would open the gate and cut itself off. No voice barge-in on this phone.` +
-      (heardInClip && heardInClip.ambient !== null ? " Talk during the greeting counts in that level too: if someone talked through it, record once in quiet before ruling barge-in out." : ""),
-  );
-else
-  console.log(
-    `  Barge-in: not ruled out. KIBO's voice reaches the microphone ${heardInClip && heardInClip.ambient !== null ? "at least " : ""}${bargeIn.toFixed(1)} dB under the customer's order (one clip, one phone).`,
-  );
+else {
+  const reach = `KIBO's voice reaches the microphone ${bargeIn.toFixed(1)} dB under the customer's order`;
+  if (bargeIn < BARGE_IN_OFF_DB)
+    console.log(`  Barge-in: OFF. ${reach}, under ${BARGE_IN_OFF_DB} dB: barge-in cuts in late or not at all here, and a rise in its echo makes KIBO cut itself off. Keep VOICE_BARGE_IN off on this phone.`);
+  else if (bargeIn < BARGE_IN_GO_DB)
+    console.log(
+      `  Barge-in: only while the phone stays put. ${reach}: ${BARGE_IN_OFF_DB} dB or more, under ${BARGE_IN_GO_DB} (${BARGE_IN_OFF_DB} plus 10 for the phone moving in the hand). Between ${BARGE_IN_OFF_DB} and 13 dB the replay also cut in late and lost the start of the line.`,
+    );
+  else console.log(`  Barge-in: GO on this phone. ${reach}, ${BARGE_IN_GO_DB} dB or more (one clip, one phone).`);
+  console.log("  The barge-in reading counts any talk during the greeting as KIBO's voice: take it from a second recording, the");
+  console.log("  greeting played with nobody talking. The first-sentence answer needs the opposite take, someone talking through");
+  console.log("  the greeting. A go also needs the build to pass spikes/speaker-gate/field/bargein/.");
+}
 console.log("  Limits: one recording on one phone. The app asks the browser for echo cancellation, noise suppression and");
 console.log("  automatic gain (src/hooks/useLiveVoice.ts on feat/field-open); a voice recorder applies its own, so the gap the");
 console.log("  app hears can differ. A real customer's level moves more than in one recording. The first-sentence figures are");

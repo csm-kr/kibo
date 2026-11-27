@@ -1,5 +1,5 @@
 {
- "at": "2026-11-27T00:52:38.069Z",
+ "at": "2026-11-27T01:00:02.257Z",
  "prices": {
   "liveText": 0.75,
   "liveAudioIn": 3,
@@ -67,8 +67,9 @@
   },
   "field-open-tts": {
    "requests": 2,
-   "usd": 0.001,
-   "note": "field-open 11-27: one TTS request for e2e/fixtures/open/yes-en.wav; +1 request, $0.0004, yes-ko.wav for the Korean fixtures (kibo-fd, 11-27 about 10:00 KST)"
+   "usd": 0.0067,
+   "note": "field-open 11-27: one TTS request for e2e/fixtures/open/yes-en.wav; +1 request, $0.0004, yes-ko.wav for the Korean fixtures (kibo-fd, 11-27 about 10:00 KST); +10 transcription calls (gemini-3.8-flash, 1,662 tokens in, 153 out), about $0.0057, checking the ten Korean clips (kibo-fd, 11-27)",
+   "asrCalls": 10
   },
   "owner-phone-test": {
    "sessions": 0,
@@ -76,6 +77,6 @@
    "note": "the owner's phone orders on the open and holdmic tags from 11-27; no usage reaches the bench logs, so count the orders the owner reports at about $0.09 each"
   }
  },
- "totalUsd": 67.72755044118921,
- "totalWon": 94819
+ "totalUsd": 67.73325044118921,
+ "totalWon": 94827
 }

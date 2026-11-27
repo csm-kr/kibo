@@ -57,7 +57,7 @@ The digital mix in `spikes/speaker-gate/bench/` screens ideas; a person with a r
   the time, and the sound level read from a phone sound-meter app held where the KIBO phone is held (dBA, a 30 s
   average; the app and phone model named). A second person stands beside the tester and talks: first small talk,
   then about what they would order from the same menu.
-- **Measure the level gap once, before the orders:** record 60 s on the same phone, held the same way, while the
+- **Measure the level gap twice, before the orders:** record 60 s on the same phone, held the same way, while the
   place goes on around you: stay silent for the first 10 s, say the hero order at about 10 s and again at about 35 s,
   and note the seconds. Best: the recorder on `/mic-test` of the candidate revision (branch `feat/field-open`,
   `de79504`), which records through the app's own microphone path, plays the greeting clip at the start, shows the
@@ -75,8 +75,14 @@ The digital mix in `spikes/speaker-gate/bench/` screens ideas; a person with a r
   2 dB says the +4 bar works here; a louder room during the greeting puts the bar too high (the customer is held
   out and the app offers hold); a quieter one puts it too low (the neighbour can go first), so hold to talk.
   Either answer saying hold to talk wins over the depth rule. Have someone talk nearby through the greeting, or
-  it prints that the comparison cannot be made. Barge-in: if KIBO's own voice reaches the microphone within about
-  6 dB of the customer's order, voice barge-in is ruled out on that phone. The thresholds come from replays of
+  it prints that the comparison cannot be made. Then a second `/mic-test` recording, for barge-in only: the same
+  phone held the same way, the greeting played while nobody near the phone talks (the script counts any talk during
+  the greeting as KIBO's own voice), and the hero order at the cue. Read only its barge-in line: under 8 dB, keep
+  `VOICE_BARGE_IN` off; 8 to 18 dB, it works only while the phone stays put (between 8 and 13 dB it also cut in late
+  and lost the start of the line); 18 dB or more, go, if the build passed `spikes/speaker-gate/field/bargein/`. The
+  8 dB comes from that replay: once a 10 dB rise in KIBO's echo left the gap under 8 dB, KIBO began cutting itself
+  off (on every reply from about 2 dB); the 10 dB on top is for the phone moving in the hand, assumed, not measured.
+  The other thresholds come from replays of
   synthetic voices (`spikes/speaker-gate/field/firstline/`), and a 10 dB gap reads only about 0.7 dB over the line.
   Without `--customer` the script guesses the times and marks its answer provisional. Limits it prints itself: one
   recording, and a voice recorder's own processing differs from the app's microphone settings. At equal level even

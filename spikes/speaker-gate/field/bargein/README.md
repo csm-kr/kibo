@@ -2,6 +2,8 @@
 
 Replays of the phone's barge-in (I-474) before any Live run. The build's own `openMic.ts` and `playRef.ts` (`cd8ca90` on feat/field-open) are driven the way `useLiveVoice.ts` `listen()` drives them, over rebuilt microphone signals that carry KIBO's echo. No API calls. kibo-fd, 11-27.
 
+Verdict on `cd8ca90`: no-go for a Live run. G1 passes; G2 and G3 fail as written (G2b passes, G3b fails), and a 10 dB rise in the coupling makes KIBO cut itself off for the rest of the session. The number for the owner's phone is levelgap.mts's barge-in reading, from a greeting played with nobody talking: 18 dB or more (8 measured, plus 10 assumed for the phone moving in the hand).
+
 - `bargein.mts` builds the sessions and prints every table. The go criteria were written in its header before the first full run.
 - `session.ts` is the phone's loop: deaf while a source plays plus a 300 ms tail (no tail after a cut), the reference added at each start and cleared on a cut, and the echo D ms late.
 - `echo.ts` holds KIBO's voice (six Live greeting clips, 4.8-6.9 s, played at -24 dBFS) and the echo models. "clean" is a scaled copy. "speaker" adds tanh soft clipping, a 300 Hz high-pass and a 0.3 s Schroeder room tail 10 dB under the dry signal.
