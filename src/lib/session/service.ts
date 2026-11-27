@@ -15,7 +15,7 @@ import type {
 } from "@/lib/store/types";
 import { hashToken, newSessionId, newToken, tokenMatches } from "@/lib/tokens";
 import type { Actor, CartLine, DineOption, Session, SessionStatus } from "@/types/session";
-import { voiceInput } from "@/lib/voice/input";
+import { confirmHold, voiceInput } from "@/lib/voice/input";
 import { isConfirmation } from "@/lib/agent/confirmCheck";
 
 // Store + state machine. Randomness and the clock are read outside the transaction functions,
@@ -249,6 +249,11 @@ export async function pairSession(
 async function openMicGuard(store: SessionStore, cmd: Command): Promise<boolean | undefined> {
   if (voiceInput() !== "open" || cmd.type !== "confirmCheckout" || cmd.source !== "voice" || process.env.CONFIRM_TAP_ONLY === "1") return undefined;
   if ((await store.get(cmd.sessionId))?.status !== "confirming") return undefined;
+  // VOICE_CONFIRM=hold: a yes nobody pressed for is refused before any model call, whatever own says.
+  if (confirmHold() && cmd.heard?.held !== true) {
+    console.info("open-mic confirm: not held");
+    return false;
+  }
   if (!cmd.heard?.own) {
     console.info("open-mic confirm: not the customer's");
     return false;

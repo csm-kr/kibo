@@ -363,6 +363,44 @@ describe("runCommand", () => {
       expect(check).not.toHaveBeenCalled();
     });
 
+    // VOICE_CONFIRM=hold (kibo-59 11-27, off by default): at the review only a yes said during a press confirms.
+    describe("VOICE_CONFIRM=hold", () => {
+      const held = (text: string) => ({ heard: { own: true, text, held: true } });
+      beforeEach(() => vi.stubEnv("VOICE_CONFIRM", "hold"));
+
+      it("a yes nobody pressed for is refused before any check, whatever own says", async () => {
+        check.mockClear();
+        expect((await caught((await order())(said("yes, please pay")))).message).toBe(CONFIRM_AGAIN);
+        expect((await caught((await order())({ heard: { own: true, text: "yes", held: false } }))).message).toBe(CONFIRM_AGAIN);
+        expect((await caught((await order())({}))).message).toBe(CONFIRM_AGAIN);
+        expect(check).not.toHaveBeenCalled();
+      });
+
+      it("a held yes goes to the words check as today", async () => {
+        check.mockClear();
+        check.mockResolvedValueOnce({ ok: true, reason: "yes" });
+        expect((await (await order())(held("네, 결제해 주세요"))).status).toBe("paying");
+        expect(check).toHaveBeenLastCalledWith("네, 결제해 주세요");
+        check.mockResolvedValueOnce({ ok: false, reason: "no" });
+        expect((await caught((await order())(held("잠깐만요")))).message).toBe(CONFIRM_AGAIN);
+      });
+
+      it("the tap is untouched", async () => {
+        check.mockClear();
+        expect((await (await order())({ source: "button", utteranceSeq: undefined })).status).toBe("paying");
+        expect(check).not.toHaveBeenCalled();
+      });
+
+      it("read only with VOICE_INPUT=open; any other value is today's behaviour", async () => {
+        vi.stubEnv("VOICE_INPUT", "hold");
+        expect((await (await order())({})).status).toBe("paying");
+        vi.stubEnv("VOICE_INPUT", "open");
+        vi.stubEnv("VOICE_CONFIRM", "voice");
+        check.mockResolvedValueOnce({ ok: true, reason: "yes" });
+        expect((await (await order())(said("yes, please pay"))).status).toBe("paying");
+      });
+    });
+
     it("no check is spent on a confirm the old rule refuses anyway (not at the review)", async () => {
       const { store, sessionId, claimToken } = await setup();
       const { deviceToken } = await claimSession(store, { sessionId, claimToken }, T0);

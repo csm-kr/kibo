@@ -70,6 +70,8 @@ interface Props {
   bargeIn?: boolean;
   /** VOICE_GATE_LOG=1 from the server, rehearsal only: each gate turn's levels go to `window.__kiboGate` (I-517). */
   gateLog?: boolean;
+  /** VOICE_CONFIRM=hold from the server (open mode): the review asks for a held yes from the start. */
+  confirmHold?: boolean;
   examples?: string[];
   claimError?: PhoneLocal["claimError"];
   streamState?: StreamState;
@@ -751,7 +753,7 @@ export function AssistantPanel(props: Props) {
             onMic={startVoice}
             onMicPress={pressMic}
             onMicRelease={releaseMic}
-            openMic={openMic && { ...openMic, holdToConfirm: confirmAgain }}
+            openMic={openMic && { ...openMic, holdToConfirm: confirmAgain || props.confirmHold === true }}
             iconType={voiceInBar}
             typing={typing}
             onTyping={(open) => (open ? focusText() : setTyping(false))}

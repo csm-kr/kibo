@@ -15,13 +15,19 @@ export function heardLog() {
   let epochs: number[] = [];
   /** The latest gate turn has not ended yet. */
   let gateOpen = false;
-  let last = { seq: -1, own: false, text: "", epochs: [] as number[] };
+  /** VOICE_CONFIRM=hold: the utterance was said during a press, or typed (the customer's finger); a gate turn after
+   *  it is not possible (the gate stays shut from the release to the reply, openMic.ts). */
+  let pendingHeld = false;
+  let last = { seq: -1, own: false, text: "", epochs: [] as number[], held: false };
   return {
     /** A stretch of speech went up, or a typed line (`typed`: Live sends no transcript of it). `epoch`: a gate turn,
      *  opened in that epoch, whose `own` is null until ended() judges it. */
     spoke(own: boolean | null, typed?: string, epoch?: number): void {
       pending.push(own);
-      if (typed) pendingText = `${pendingText} ${typed}`.trim();
+      if (typed) {
+        pendingText = `${pendingText} ${typed}`.trim();
+        pendingHeld = true;
+      }
       gateOpen = epoch !== undefined;
       if (gateOpen) epochs.push(epoch!);
     },
@@ -42,12 +48,14 @@ export function heardLog() {
       pending = [true];
       epochs = [];
       gateOpen = false;
+      pendingHeld = true;
     },
     /** A response began; `seq` is the utterance it answers (useLiveVoice's turns.seq). */
     answered(seq: number): void {
       if (seq === last.seq) return;
-      last = { seq, own: pending.length > 0 && pending.every((x) => x === true), text: pendingText, epochs };
+      last = { seq, own: pending.length > 0 && pending.every((x) => x === true), text: pendingText, epochs, held: pendingHeld };
       pending = [];
+      pendingHeld = false;
       pendingText = "";
       epochs = [];
     },
@@ -56,9 +64,9 @@ export function heardLog() {
       if (seq === last.seq && text.trim()) last.text = `${last.text}${text}`.trim();
     },
     /** What a confirm made for `seq` sends, with the gate's epoch now; an utterance not known is not the customer's. */
-    of(seq: number, epoch?: number): { own: boolean; text: string } {
-      if (seq !== last.seq) return { own: false, text: "" };
-      return { own: last.own && (epoch === undefined || last.epochs.every((e) => e === epoch)), text: last.text };
+    of(seq: number, epoch?: number): { own: boolean; text: string; held: boolean } {
+      if (seq !== last.seq) return { own: false, text: "", held: false };
+      return { own: last.own && (epoch === undefined || last.epochs.every((e) => e === epoch)), text: last.text, held: last.held };
     },
   };
 }

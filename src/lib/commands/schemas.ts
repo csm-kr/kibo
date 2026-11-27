@@ -25,9 +25,10 @@ const envelope = {
   /**
    * VOICE_INPUT=open, with a spoken confirmCheckout: what the phone heard for that utterance. `own`: every stretch of
    * it came through the gate as the customer's speech, or from their press or typing; `text`: Live's transcript of
-   * it. From the browser, so a defence against a bystander, not against a forged client (docs/SECURITY.md).
+   * it; `held`: said during a press or typed (VOICE_CONFIRM=hold needs it). From the browser, so a defence against a
+   * bystander, not against a forged client (docs/SECURITY.md).
    */
-  heard: z.strictObject({ own: z.boolean(), text: z.string().max(500) }).optional(),
+  heard: z.strictObject({ own: z.boolean(), text: z.string().max(500), held: z.boolean().optional() }).optional(),
 };
 
 function command<T extends string, A extends z.ZodType>(type: T, args: A) {

@@ -28,6 +28,8 @@ type OrderOptions = {
   language?: SpeechLanguage;
   /** Gemini Live only: "open" when the microphone needs no press (VOICE_INPUT, src/lib/voice/input.ts). */
   voiceInput?: VoiceInput;
+  /** VOICE_CONFIRM=hold (src/lib/voice/input.ts confirmHold): at the review only a held yes or the tap confirms. */
+  confirmHold?: boolean;
 };
 
 // VOICE_INPUT=open: the microphone hears the people around the customer too, and the gate passes a neighbour as loud
@@ -338,7 +340,7 @@ function parts(kiosk: KioskData, opts: OrderOptions): { rules: string[]; order: 
           "Status confirming means the order is ready on the kiosk; do not change the cart then unless the user asks.",
         ]
       : [
-          `When the user is done or wants to pay, call requestCheckout. It shows the order on the phone and the ${ticket ? "machine" : "kiosk"}; ask the user to check it. If it is right, they can just say yes (or tap "${payNow}"); always say they can say yes.`,
+          `When the user is done or wants to pay, call requestCheckout. It shows the order on the phone and the ${ticket ? "machine" : "kiosk"}; ask the user to check it. ${opts.confirmHold ? `If it is right, they hold the microphone button and say yes, or tap "${payNow}"; always say both.` : `If it is right, they can just say yes (or tap "${payNow}"); always say they can say yes.`}`,
           "Call confirmCheckout only when the user clearly says yes in a new turn after their order appeared.",
           // Owner 10-18: after the yes the kiosk opens on its card step (src/lib/kiosk/payment.ts); Live said "proceed on the screen".
           ...(takesCardOnly(kiosk)

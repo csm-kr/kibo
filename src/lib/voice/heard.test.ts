@@ -7,7 +7,7 @@ describe("heardLog", () => {
     h.spoke(true);
     h.answered(1);
     h.transcript(1, "Yes, please pay.");
-    expect(h.of(1)).toEqual({ own: true, text: "Yes, please pay." });
+    expect(h.of(1)).toMatchObject({ own: true, text: "Yes, please pay." });
     h.spoke(true);
     h.spoke(false);
     h.answered(2);
@@ -16,12 +16,12 @@ describe("heardLog", () => {
 
   it("a confirm for another seq, or with nothing spoken, is not the customer's", () => {
     const h = heardLog();
-    expect(h.of(0)).toEqual({ own: false, text: "" });
+    expect(h.of(0)).toMatchObject({ own: false, text: "" });
     h.answered(3);
     expect(h.of(3).own).toBe(false);
     h.spoke(true);
     h.answered(4);
-    expect(h.of(3)).toEqual({ own: false, text: "" });
+    expect(h.of(3)).toMatchObject({ own: false, text: "" });
   });
 
   it("a response that answers no new utterance keeps what was said for the next one; late transcript chunks join it", () => {
@@ -31,14 +31,14 @@ describe("heardLog", () => {
     h.transcript(1, "That's all.");
     h.transcript(1, " I'll pay.");
     h.answered(1);
-    expect(h.of(1)).toEqual({ own: true, text: "That's all. I'll pay." });
+    expect(h.of(1)).toMatchObject({ own: true, text: "That's all. I'll pay." });
   });
 
   it("a typed line is the person's own and is its own text (Live sends no transcript of it)", () => {
     const h = heardLog();
     h.spoke(true, "yes please");
     h.answered(1);
-    expect(h.of(1)).toEqual({ own: true, text: "yes please" });
+    expect(h.of(1)).toMatchObject({ own: true, text: "yes please" });
   });
 
   it("a stretch the gate let in before its anchor last changed is not the customer's (I-471)", () => {
@@ -117,11 +117,31 @@ describe("heardLog", () => {
     h.pressed();
     h.answered(1);
     h.transcript(1, "네, 결제해 주세요.");
-    expect(h.of(1, 1)).toEqual({ own: true, text: "네, 결제해 주세요." });
+    expect(h.of(1, 1)).toMatchObject({ own: true, text: "네, 결제해 주세요." });
     // One still open when the finger came down.
     h.spoke(null, undefined, 1);
     h.pressed();
     h.answered(2);
     expect(h.of(2, 2).own).toBe(true);
+  });
+
+  it("held: the utterance was said during a press or typed (VOICE_CONFIRM=hold: the customer's finger); a gate turn is not", () => {
+    const h = heardLog();
+    h.spoke(true, undefined, 0);
+    h.ended(0, true);
+    h.answered(1);
+    expect(h.of(1, 0)).toMatchObject({ own: true, held: false });
+    h.spoke(true, "yes");
+    h.answered(2);
+    expect(h.of(2).held).toBe(true);
+    h.spoke(false, undefined, 0);
+    h.pressed();
+    h.answered(3);
+    expect(h.of(3, 1)).toMatchObject({ own: true, held: true });
+    // The next utterance starts unheld.
+    h.spoke(true, undefined, 1);
+    h.answered(4);
+    expect(h.of(4, 1).held).toBe(false);
+    expect(h.of(9)).toEqual({ own: false, text: "", held: false });
   });
 });

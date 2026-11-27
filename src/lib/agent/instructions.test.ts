@@ -61,6 +61,14 @@ describe("buildInstructions", () => {
     expect(rail).toContain("telling the user to insert their card into the machine.");
   });
 
+  it("VOICE_CONFIRM=hold: the review asks for a held yes or the tap, so the read-back and the screen agree", () => {
+    const hold = buildInstructions(k, { cart, status: "confirming", dineOption: "take_out", locale: "en", voiceInput: "open", confirmHold: true });
+    expect(hold).toContain('If it is right, they hold the microphone button and say yes, or tap "Yes, pay now"; always say both.');
+    expect(hold).not.toContain("they can just say yes");
+    const open = buildInstructions(k, { cart, status: "confirming", dineOption: "take_out", locale: "en", voiceInput: "open" });
+    expect(open).toContain('If it is right, they can just say yes (or tap "Yes, pay now"); always say they can say yes.');
+  });
+
   describe("VOICE_INPUT=open (no press)", () => {
     const open = buildInstructions(k, { cart, status: "ordering", dineOption: "take_out", locale: "en", voiceInput: "open" });
 

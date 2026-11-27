@@ -142,11 +142,11 @@ async function fakeLive(page: Page) {
   };
 }
 
-async function openPhone(page: Page, request: import("@playwright/test").APIRequestContext, kioskId = "malo") {
+async function openPhone(page: Page, request: import("@playwright/test").APIRequestContext, kioskId = "malo", port = 3201) {
   await page.addInitScript(FAKE_MIC);
   await page.addInitScript(() => localStorage.setItem("kibo.phone.largeText", "on"));
   const created = (await (await request.post("/api/session", { data: { kioskId } })).json()) as { sessionId: string; claimUrl: string };
-  await page.goto(created.claimUrl.replace(/^https?:\/\/[^/]+/, "http://localhost:3201"));
+  await page.goto(created.claimUrl.replace(/^https?:\/\/[^/]+/, `http://localhost:${port}`));
   const key = `kibo.phone.${created.sessionId}`;
   await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), key)).not.toBeNull();
   const deviceToken = (await page.evaluate((k) => localStorage.getItem(k), key)) ?? "";
@@ -407,7 +407,7 @@ test.describe("open microphone (VOICE_INPUT=open)", () => {
     await expect.poll(() => live.sent(), { timeout: 5000 }).toEqual(["audio", "end", "audio", "end"]);
     const confirm = page.waitForRequest((r) => r.url().endsWith("/api/command") && r.postDataJSON()?.type === "confirmCheckout");
     live.call("네.", "confirmCheckout");
-    expect((await confirm).postDataJSON().heard).toEqual({ own: true, text: "네." });
+    expect((await confirm).postDataJSON().heard).toMatchObject({ own: true, text: "네." });
   });
 });
 
@@ -417,9 +417,9 @@ test.describe("open microphone (VOICE_INPUT=open)", () => {
 test.describe("P4: a held yes with the open microphone (VOICE_INPUT=open)", () => {
   test.use({ locale: "ko-KR", viewport: SMALL[0], isMobile: false, hasTouch: false, extraHTTPHeaders: { "X-Forwarded-For": "192.0.2.217" } });
 
-  async function toReview(page: Page, request: import("@playwright/test").APIRequestContext) {
+  async function toReview(page: Page, request: import("@playwright/test").APIRequestContext, port = 3201) {
     const live = await fakeLive(page);
-    const { phone } = await openPhone(page, request);
+    const { phone } = await openPhone(page, request, "malo", port);
     await page.getByRole("button", { name: "마이크 켜기" }).click();
     await expect(mic(page)).toHaveAttribute("data-voice-state", "ready");
     await enrol(page, live);
@@ -445,7 +445,7 @@ test.describe("P4: a held yes with the open microphone (VOICE_INPUT=open)", () =
     const sent = page.waitForResponse((r) => r.url().endsWith("/api/command") && r.request().postDataJSON()?.type === "confirmCheckout");
     live.call(heard, "confirmCheckout");
     const res = await sent;
-    expect(res.request().postDataJSON().heard).toEqual({ own: true, text: heard });
+    expect(res.request().postDataJSON().heard).toMatchObject({ own: true, text: heard });
     expect(res.status()).toBe(200);
     await expect(page.locator("[data-phone-screen]")).toHaveAttribute("data-phone-screen", "pay", { timeout: 8000 });
   }
@@ -510,6 +510,37 @@ test.describe("P4: a held yes with the open microphone (VOICE_INPUT=open)", () =
     await expect.poll(() => live.sent(), { timeout: 5000 }).toEqual(["audio", "end", "audio", "end"]);
     await confirmed(page, live, "네, 결제해 주세요.");
   });
+
+  // VOICE_CONFIRM=hold (off by default; kibo-59 11-27): at the review only a yes said during a press confirms. The
+  // third QA server (port 3202) runs with it on.
+  test.describe("VOICE_CONFIRM=hold", () => {
+    test.use({ baseURL: "http://localhost:3202" });
+
+    test("the review asks for a held yes from the start; a neighbour's loud yes with the gate open and no press is refused, and the notice shows", async ({ page, request }, info) => {
+      const live = await toReview(page, request, 3202);
+      await expect(page.getByText("누른 채 \"네\"", { exact: true })).toBeVisible();
+      await check(page, info, "P4-open-confirm-hold-ko-large");
+      await say(page, "neighbour-yes-ko", -26);
+      await expect.poll(() => live.sent().at(-1), { timeout: 5000 }).toBe("end");
+      const sent = page.waitForResponse((r) => r.url().endsWith("/api/command") && r.request().postDataJSON()?.type === "confirmCheckout");
+      live.call("네, 결제해 주세요.", "confirmCheckout");
+      const res = await sent;
+      expect(res.request().postDataJSON().heard).toMatchObject({ own: true, held: false });
+      expect(res.status()).toBe(409);
+      expect((await res.json()).error.message).toBe("That did not sound like a yes from the customer. Ask once whether to pay now.");
+      await expect(page.getByText("한 번 더 확인할게요. 버튼을 누른 채 '네'라고 말씀해 주세요.")).toBeVisible();
+      await expect(page.locator("[data-phone-screen]")).toHaveAttribute("data-phone-screen", "confirm");
+    });
+
+    test("the customer's held yes reaches the pay screen", async ({ page, request }) => {
+      const live = await toReview(page, request, 3202);
+      await down(page);
+      await say(page, "yes-ko");
+      await page.mouse.up();
+      await expect.poll(() => live.sent(), { timeout: 5000 }).toEqual(["audio", "end", "audio", "end"]);
+      await confirmed(page, live, "네, 결제해 주세요.");
+    });
+  });
 });
 
 // B2 (kibo-59 11-27): the metro ticket machine (jp_metro) with the open microphone and barge-in, as MALO above; its
@@ -565,6 +596,6 @@ test.describe("the metro ticket machine with the open microphone (VOICE_INPUT=op
     await expect.poll(() => live.sent(), { timeout: 5000 }).toEqual(["audio", "end", "audio", "end", "audio", "end"]);
     const confirm = page.waitForRequest((r) => r.url().endsWith("/api/command") && r.postDataJSON()?.type === "confirmCheckout");
     live.call("네.", "confirmCheckout");
-    expect((await confirm).postDataJSON().heard).toEqual({ own: true, text: "네." });
+    expect((await confirm).postDataJSON().heard).toMatchObject({ own: true, text: "네." });
   });
 });

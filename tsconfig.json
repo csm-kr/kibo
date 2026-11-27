@@ -32,7 +32,9 @@
     ".next-e2e-relay/types/**/*.ts",
     ".next-e2e-relay/dev/types/**/*.ts",
     ".next-qa-open/types/**/*.ts",
-    ".next-qa-open/dev/types/**/*.ts"
+    ".next-qa-open/dev/types/**/*.ts",
+    ".next-qa-confirm-hold/types/**/*.ts",
+    ".next-qa-confirm-hold/dev/types/**/*.ts"
   ],
   "exclude": ["node_modules", "videos"]
 }
