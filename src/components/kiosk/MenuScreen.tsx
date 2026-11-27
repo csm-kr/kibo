@@ -202,7 +202,11 @@ export function MenuScreen(props: {
   // Preview only; the server's total is the truth once the stream catches up.
   const total = session.total + shownPending.reduce((sum, p) => sum + p.line.unitPrice * p.line.qty, 0);
   const items = kiosk.items.filter((i) => i.category === category);
-  const nameStyle = nameFit(kiosk.items.filter((i) => !isSign(i)).map((i) => localName(i.name, locale)), locale);
+  const longest = longestWord(kiosk.items.filter((i) => !isSign(i)).map((i) => localName(i.name, locale)), locale);
+  const nameStyle = nameFit(longest);
+  // With larger text, a menu whose longest word cannot fit two columns at 55.2px goes to one column of row cards,
+  // so its names grow as Korean's do (I-544; English and Japanese today). Korean keeps two columns.
+  const rows = oneColumnWhenLarge(longest);
   const railMore = useMoreBelow(rail, kiosk.categories.length);
   const gridMore = useMoreBelow(grid, items.length);
 
@@ -250,7 +254,7 @@ export function MenuScreen(props: {
         </nav>
 
         <div ref={grid} className="min-h-0 flex-1 scroll-pt-4 scroll-pb-28 overflow-y-auto p-8">
-          <div className="grid grid-cols-2 gap-8">
+          <div className={`grid grid-cols-2 gap-8 ${rows ? "in-data-large:grid-cols-1" : ""}`}>
             {items.map((item) => {
               const ring = flash?.itemId === item.itemId;
               return (
@@ -261,6 +265,7 @@ export function MenuScreen(props: {
                   available={isAvailableNow(item, now)}
                   ring={ring}
                   nameStyle={nameStyle}
+                  rowWhenLarge={rows}
                   onOpen={() => setSheetItem(item)}
                 />
               );
@@ -337,9 +342,20 @@ export function MenuScreen(props: {
  * small side), and it does not count WCAG 1.4.12 letter spacing: the name itself may break a word then (I-452).
  * One size for the whole menu, from its longest word: names at 42.5 and 48px side by side read as untidy (owner 11-28).
  */
-function nameFit(names: string[], locale: KioskLocale): CSSProperties | undefined {
-  if (locale === "ko") return undefined;
-  const longest = Math.max(...names.flatMap((n) => n.split(/\s+/)).map((w) => w.length)) * (locale === "ja" ? 1 : 0.6);
+/** The menu's longest word in em of the tile name's face (see above); 0 for Korean, which wraps by its own rule. */
+function longestWord(names: string[], locale: KioskLocale): number {
+  if (locale === "ko") return 0;
+  return Math.max(...names.flatMap((n) => n.split(/\s+/)).map((w) => w.length)) * (locale === "ja" ? 1 : 0.6);
+}
+
+/** The name's text width in a two-column tile at 1080 (measured 11-28), against which the larger text's 55.2px is
+ *  checked: a longest word wider than this sends the grid to one column with larger text (I-544). */
+const TWO_COLUMN_NAME_PX = 306;
+const LARGE_NAME_PX = 48 * 1.15;
+const oneColumnWhenLarge = (longest: number) => longest * LARGE_NAME_PX > TWO_COLUMN_NAME_PX;
+
+function nameFit(longest: number): CSSProperties | undefined {
+  if (longest === 0) return undefined;
   // Two lines at a tighter leading, reserved even for a one-line name: every card in the grid has one height, and
   // with a shorter photo two whole rows stay above the cart sheet as in Korean (owner 11-28).
   const size = longest > 6 ? `min(calc(48px * var(--k-fs, 1)), calc(100cqi / ${longest.toFixed(1)}))` : undefined;
@@ -363,6 +379,7 @@ function ProductTile(props: {
   available: boolean;
   ring: boolean;
   nameStyle: CSSProperties | undefined;
+  rowWhenLarge: boolean;
   onOpen(): void;
 }) {
   const { item } = props;
@@ -403,13 +420,18 @@ function ProductTile(props: {
       disabled={blocked !== null}
       onClick={props.onOpen}
       className={`relative flex flex-col overflow-hidden rounded-[32px] bg-white text-left active:bg-(--k-primary-tint) ${
-        props.ring ? "k-ring" : CARD_SHADOW
-      } ${FOCUS}`}
+        props.rowWhenLarge ? "in-data-large:flex-row" : ""
+      } ${props.ring ? "k-ring" : CARD_SHADOW} ${FOCUS}`}
     >
+      {/* One column with larger text (I-544): a row card, the picture a 256px column beside the name and price. */}
       {/* A photo is shorter beside a two-line name block (nameFit), so the card keeps Korean's height. An icon (the
           rail's) needs less room than a photo: with its band at 160px two whole rows of tickets show above the cart
           sheet in every language (owner 11-28; Korean's row 2 ended under it too). */}
-      <span className={`relative block w-full flex-none ${item.image.endsWith(".svg") ? "h-40" : locale === "ko" ? "h-68" : "h-58"}`}>
+      <span
+        className={`relative block w-full flex-none ${item.image.endsWith(".svg") ? "h-40" : locale === "ko" ? "h-68" : "h-58"} ${
+          props.rowWhenLarge ? "in-data-large:h-auto in-data-large:min-h-58 in-data-large:w-64" : ""
+        }`}
+      >
         <KioskImage src={item.image} sizes={ITEM_SIZES} />
         {blocked && (
           <span className="k-text-48 absolute inset-0 flex items-center justify-center bg-[#FFF1CC]/90 px-6 text-center font-bold text-[#7A2E0E]">

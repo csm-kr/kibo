@@ -710,6 +710,41 @@ test.describe("other kiosk data", () => {
     });
   }
 
+  // kibo-fd on 272a464 (I-544): with larger text the names stayed 42.5 in English and 43.7 in Japanese, as the
+  // longest word capped them; Korean grew 48 → 55.2. Where the longest word cannot fit two columns at 55.2 the grid
+  // goes to one column of row cards (picture left, name and price right), and the names grow as Korean's do.
+  for (const c of [
+    { k: "malo", id: "en", button: "English", touch: /Order by touch/, dine: "Eat here", cat: null, cols: 1 },
+    { k: "malo", id: "ko", button: "한국어", touch: /화면을 눌러서 주문/, dine: "매장에서 먹기", cat: null, cols: 2 },
+    { k: "airport_rail", id: "ja", button: "日本語", touch: /タッチ/, dine: null, cat: "一般列車", cols: 1 },
+    { k: "airport_rail", id: "en", button: "English", touch: /Buy by touch/, dine: null, cat: "Cards and passes", cols: 1 },
+  ] as const) {
+    test(`${c.k} menu in ${c.id} with larger text: names at 55.2px, ${c.cols === 1 ? "one column of row cards" : "two columns as before"}`, async ({ page }, info) => {
+      await page.goto(`/kiosk?k=${c.k}`);
+      const root = kioskRoot(page);
+      await readClaim(page);
+      await root.getByRole("button", { name: "큰 글씨 · 낮은 화면" }).click();
+      await root.getByRole("group").getByRole("button", { name: c.button }).click();
+      await root.getByRole("button", { name: c.touch }).click();
+      if (c.dine) await buttonWithText(root, c.dine).click();
+      await expect(root).toHaveAttribute("data-screen", "menu");
+      if (c.cat) await root.getByRole("navigation").getByRole("button", { name: c.cat }).click();
+      const m = await page.evaluate(() => {
+        const tiles = [...document.querySelectorAll('[data-screen="menu"] button')].filter((b) => b.querySelector("[data-tile-name]")).slice(0, 4);
+        return tiles.map((t) => {
+          const pic = t.firstElementChild!.getBoundingClientRect();
+          const name = t.querySelector("[data-tile-name]")!;
+          return { size: parseFloat(getComputedStyle(name).fontSize), left: Math.round(t.getBoundingClientRect().left), picRight: pic.right, nameLeft: name.getBoundingClientRect().left };
+        });
+      });
+      expect(new Set(m.map((t) => t.size))).toEqual(new Set([55.2]));
+      expect(new Set(m.map((t) => t.left)).size).toBe(c.cols);
+      // A row card: the picture beside the text, not a two-column card stretched to the full width.
+      if (c.cols === 1) for (const t of m) expect(t.picRight).toBeLessThanOrEqual(t.nameLeft);
+      if (c.cols === 1) await check(page, info, `K3-${c.k}-${c.id}-large-one-column`);
+    });
+  }
+
   test("MALO in English: K1 to K8", async ({ page }, info) => {
     await page.clock.install();
     await page.goto("/kiosk?k=malo");
