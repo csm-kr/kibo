@@ -397,12 +397,13 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
       o.onBarge?.(mic.bargeLog());
       return true;
     } else if (step.kind === "bargeDropped" && r.checking) {
-      // The sound ended with KIBO: its echo. Nothing went up, nothing will (no audio, no end signal), so Live never
-      // hears its own voice. The reply stays cut off.
+      // The sound ended with KIBO: its echo, or a person's short line that looked like it. Nothing went up, nothing
+      // will (no audio, no end signal), so Live never hears its own voice. The reply stays cut off, so the screen
+      // asks to say it again: a person whose line was lost is told, and after echo it is only an invitation to speak.
       r.checking = false;
       back.dropOpen();
       hold.answered();
-      if (!step.echo) o.onMissed?.();
+      o.onMissed?.();
       o.onBarge?.(mic.bargeLog());
       if (turns.responding) setState("thinking");
       else rest(r);

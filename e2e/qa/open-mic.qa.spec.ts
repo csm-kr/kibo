@@ -229,6 +229,28 @@ test.describe("open microphone (VOICE_INPUT=open)", () => {
     await expect(mic(page)).not.toHaveAttribute("data-barge-off", /.+/);
   });
 
+  test("P2: barge-in: a cut held as KIBO's echo and dropped sends nothing, and the screen asks to say it again (I-474)", async ({ page, request }) => {
+    const live = await fakeLive(page);
+    await openPhone(page, request);
+    await page.getByRole("button", { name: "마이크 켜기" }).click();
+    await expect(mic(page)).toHaveAttribute("data-voice-state", "ready");
+    await say(page, "enrol-ko");
+    await expect.poll(() => live.sent(), { timeout: 5000 }).toEqual(["audio", "end"]);
+    // KIBO speaks 2 s (the phone learns its echo), pauses, and goes on. A short sound the moment it goes on: that
+    // playback stretch is nearly all the sound, so the cut looks like KIBO's own risen echo and is held; nothing
+    // follows it, so it is dropped.
+    live.speak(2000);
+    await expect(mic(page)).toHaveAttribute("data-voice-state", "speaking");
+    await page.waitForTimeout(2800);
+    live.speak(8000);
+    await burst(page, 450, -21);
+    await expect(mic(page)).toHaveAttribute("data-barge-echo", "1", { timeout: 4000 });
+    await expect(page.getByText("방금 말을 못 들었어요. 다시 말씀해 주세요.", { exact: true })).toBeVisible();
+    await page.waitForTimeout(1000);
+    expect(live.sent()).toEqual(["audio", "end"]);
+    await expect(mic(page)).not.toHaveAttribute("data-barge-heard", /[1-9]/);
+  });
+
   test("P2: barge-in: the gap inside a two-part reply (KIBO spoke, a tool call runs) hears the customer, and the rest of that reply is dropped (I-474)", async ({ page, request }) => {
     const live = await fakeLive(page);
     await openPhone(page, request);
