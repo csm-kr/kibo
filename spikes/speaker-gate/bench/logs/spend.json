@@ -1,5 +1,5 @@
 {
- "at": "2026-11-27T10:55:37.623Z",
+ "at": "2026-11-27T11:01:40.910Z",
  "prices": {
   "liveText": 0.75,
   "liveAudioIn": 3,
@@ -77,11 +77,11 @@
    "note": "the owner's phone orders on the open and holdmic tags from 11-27; no usage reaches the bench logs, so count the orders the owner reports at about $0.09 each"
   },
   "eval-agent-1127": {
-   "calls": 217,
-   "usd": 1,
-   "note": "field-open 11-27 about 19:30 KST: the 98-case eval-agent on the merged head (4c7dc41, results 75097d8 on feat/field-open, evals/results/2026-11-27T19-30.*), 217 text calls on Vertex AI, not metered by the script; $1.00 is an upper bound, kibo-1b's estimate is well under it"
+   "calls": 267,
+   "usd": 1.25,
+   "note": "field-open 11-27 about 19:30 KST: the 98-case eval-agent on the merged head (4c7dc41, results 75097d8 on feat/field-open, evals/results/2026-11-27T19-30.*), 217 text calls on Vertex AI, not metered by the script; $1.00 is an upper bound, kibo-1b's estimate is well under it; +about 50 text calls, not metered, upper bound $0.25: the rerun of the 12 missed ids about 19:50 to 20:05 KST (b725068 on feat/field-open): 12 on the head with the Gemini API (10 pass), the 2 left on b3ad433 (both fail there too), the 5 timeout ids on Vertex again (no timeout)"
   }
  },
- "totalUsd": 75.34685044118922,
- "totalWon": 105486
+ "totalUsd": 75.59685044118922,
+ "totalWon": 105836
 }
