@@ -1,0 +1,170 @@
+{
+  "date": "2026-11-27T10:59:12.112Z",
+  "model": "gemini-3.8-flash",
+  "backend": "api",
+  "modelCallsByBackend": {
+    "api": 4,
+    "vertex": 0
+  },
+  "thinkingLevel": "low",
+  "evalClock": "14:00 KST",
+  "subset": [
+    "l-es-ambiguous-picker-en",
+    "r-en-unsupported-modifier"
+  ],
+  "cases": 2,
+  "passed": 0,
+  "passRate": 0,
+  "byGroup": {
+    "language": {
+      "pass": 0,
+      "total": 1
+    },
+    "recovery": {
+      "pass": 0,
+      "total": 1
+    }
+  },
+  "byKiosk": {
+    "malo": {
+      "pass": 0,
+      "total": 2
+    }
+  },
+  "byType": {
+    "11-any-language": {
+      "pass": 0,
+      "total": 1
+    },
+    "12-recovery": {
+      "pass": 0,
+      "total": 1
+    }
+  },
+  "latency": {
+    "requests": 2,
+    "totalMedianMs": 13163,
+    "totalP90Ms": 14400,
+    "firstToolRequests": 2,
+    "firstToolMedianMs": 4534,
+    "firstToolP90Ms": 10911,
+    "modelCalls": 4,
+    "roundMedianMs": 4529,
+    "roundP90Ms": 10891,
+    "callsPerRequest": {
+      "2": 2
+    },
+    "oneCallWithTools": 0
+  },
+  "notCovered": [
+    {
+      "type": "7-count-limits",
+      "reason": "Count limits (max 3 toppings) need the learned Doughhouse kiosk, which has no LearnedAdapter yet."
+    }
+  ],
+  "results": [
+    {
+      "id": "l-es-ambiguous-picker-en",
+      "kioskId": "malo",
+      "type": "11-any-language",
+      "group": "language",
+      "locale": "en",
+      "replyLanguages": [
+        null
+      ],
+      "replySources": [
+        "model"
+      ],
+      "pass": false,
+      "reason": "reply language ?",
+      "status": "ordering",
+      "cart": [],
+      "pendingChoice": {
+        "templateId": "pick_item",
+        "choices": [
+          {
+            "kind": "item",
+            "id": "cheese_burger"
+          },
+          {
+            "kind": "item",
+            "id": "bulgogi_burger"
+          },
+          {
+            "kind": "item",
+            "id": "double_cheese_burger"
+          },
+          {
+            "kind": "item",
+            "id": "spicy_chicken_burger"
+          },
+          {
+            "kind": "item",
+            "id": "classic_burger"
+          },
+          {
+            "kind": "item",
+            "id": "bacon_cheese_burger"
+          }
+        ]
+      },
+      "staffCalled": null,
+      "requests": [
+        {
+          "ms": 13163,
+          "firstToolMs": 10911,
+          "rounds": [
+            10891,
+            2198
+          ],
+          "tools": [
+            {
+              "name": "offerChoices",
+              "code": "ok"
+            },
+            {
+              "name": "showMenu",
+              "code": "ok"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r-en-unsupported-modifier",
+      "kioskId": "malo",
+      "type": "12-recovery",
+      "group": "recovery",
+      "locale": "en",
+      "pass": false,
+      "reason": "unsupported change not said",
+      "status": "ordering",
+      "cart": [
+        {
+          "itemId": "spicy_chicken_burger",
+          "variant": "single",
+          "qty": 1,
+          "selections": {}
+        }
+      ],
+      "pendingChoice": null,
+      "staffCalled": null,
+      "requests": [
+        {
+          "ms": 14400,
+          "firstToolMs": 4534,
+          "rounds": [
+            4529,
+            9616
+          ],
+          "tools": [
+            {
+              "name": "addToCart",
+              "code": "ok"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

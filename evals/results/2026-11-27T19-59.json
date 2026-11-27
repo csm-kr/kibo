@@ -1,0 +1,308 @@
+{
+  "date": "2026-11-27T10:59:50.827Z",
+  "model": "gemini-3.8-flash",
+  "backend": "vertex",
+  "modelCallsByBackend": {
+    "api": 0,
+    "vertex": 13
+  },
+  "thinkingLevel": "low",
+  "evalClock": "14:00 KST",
+  "subset": [
+    "t4-en-ingredients",
+    "t4-ko-ingredients",
+    "t6-en-sold-out",
+    "c-ko-for-the-kids",
+    "c-ko-one-more-of-that"
+  ],
+  "cases": 5,
+  "passed": 4,
+  "passRate": 0.8,
+  "byGroup": {
+    "original": {
+      "pass": 3,
+      "total": 3
+    },
+    "colloquial": {
+      "pass": 1,
+      "total": 2
+    }
+  },
+  "byKiosk": {
+    "malo": {
+      "pass": 4,
+      "total": 5
+    }
+  },
+  "byType": {
+    "4-remove-add-ingredients": {
+      "pass": 2,
+      "total": 2
+    },
+    "6-sold-out-or-hours": {
+      "pass": 1,
+      "total": 1
+    },
+    "10-colloquial": {
+      "pass": 1,
+      "total": 2
+    }
+  },
+  "latency": {
+    "requests": 6,
+    "totalMedianMs": 6969,
+    "totalP90Ms": 17077,
+    "firstToolRequests": 6,
+    "firstToolMedianMs": 4232,
+    "firstToolP90Ms": 16852,
+    "modelCalls": 13,
+    "roundMedianMs": 2470,
+    "roundP90Ms": 9300,
+    "callsPerRequest": {
+      "1": 2,
+      "2": 1,
+      "3": 3
+    },
+    "oneCallWithTools": 2
+  },
+  "notCovered": [
+    {
+      "type": "7-count-limits",
+      "reason": "Count limits (max 3 toppings) need the learned Doughhouse kiosk, which has no LearnedAdapter yet."
+    }
+  ],
+  "results": [
+    {
+      "id": "t4-en-ingredients",
+      "kioskId": "malo",
+      "type": "4-remove-add-ingredients",
+      "group": "original",
+      "locale": "en",
+      "pass": true,
+      "status": "ordering",
+      "cart": [
+        {
+          "itemId": "double_cheese_burger",
+          "variant": "single",
+          "qty": 1,
+          "selections": {
+            "ingredients": [
+              "extra_cheese",
+              "no_onion"
+            ]
+          }
+        }
+      ],
+      "pendingChoice": {
+        "templateId": "pick_dine",
+        "choices": [
+          {
+            "kind": "dine",
+            "id": "eat_in"
+          },
+          {
+            "kind": "dine",
+            "id": "take_out"
+          }
+        ]
+      },
+      "staffCalled": null,
+      "requests": [
+        {
+          "ms": 12200,
+          "firstToolMs": 7102,
+          "rounds": [
+            7065,
+            2570,
+            2428
+          ],
+          "tools": [
+            {
+              "name": "addToCart",
+              "code": "ok"
+            },
+            {
+              "name": "offerChoices",
+              "code": "ok"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "t4-ko-ingredients",
+      "kioskId": "malo",
+      "type": "4-remove-add-ingredients",
+      "group": "original",
+      "locale": "ko",
+      "pass": true,
+      "status": "ordering",
+      "cart": [
+        {
+          "itemId": "bacon_cheese_burger",
+          "variant": "single",
+          "qty": 1,
+          "selections": {
+            "ingredients": [
+              "no_pickles",
+              "extra_patty"
+            ]
+          }
+        }
+      ],
+      "pendingChoice": null,
+      "staffCalled": null,
+      "requests": [
+        {
+          "ms": 17077,
+          "firstToolMs": 16852,
+          "rounds": [
+            16849
+          ],
+          "tools": [
+            {
+              "name": "addToCart",
+              "code": "ok"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "t6-en-sold-out",
+      "kioskId": "malo",
+      "type": "6-sold-out-or-hours",
+      "group": "original",
+      "locale": "en",
+      "pass": true,
+      "status": "ordering",
+      "cart": [],
+      "pendingChoice": {
+        "templateId": "alternatives",
+        "choices": [
+          {
+            "kind": "item",
+            "id": "cheese_burger"
+          },
+          {
+            "kind": "item",
+            "id": "bulgogi_burger"
+          }
+        ]
+      },
+      "staffCalled": null,
+      "requests": [
+        {
+          "ms": 6969,
+          "firstToolMs": 4232,
+          "rounds": [
+            1981,
+            2248,
+            2734
+          ],
+          "tools": [
+            {
+              "name": "addToCart",
+              "code": "SOLD_OUT"
+            },
+            {
+              "name": "offerChoices",
+              "code": "ok"
+            },
+            {
+              "name": "showMenu",
+              "code": "ok"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "c-ko-for-the-kids",
+      "kioskId": "malo",
+      "type": "10-colloquial",
+      "group": "colloquial",
+      "locale": "ko",
+      "pass": false,
+      "reason": "staff called",
+      "status": "connected",
+      "cart": [],
+      "pendingChoice": null,
+      "staffCalled": "unknown_info",
+      "grounding": {
+        "pass": true,
+        "matched": [],
+        "mentioned": []
+      },
+      "requests": [
+        {
+          "ms": 12217,
+          "firstToolMs": 9302,
+          "rounds": [
+            9300,
+            2914
+          ],
+          "tools": [
+            {
+              "name": "callStaff",
+              "code": "ok"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "c-ko-one-more-of-that",
+      "kioskId": "malo",
+      "type": "10-colloquial",
+      "group": "colloquial",
+      "locale": "ko",
+      "pass": true,
+      "status": "ordering",
+      "cart": [
+        {
+          "itemId": "bulgogi_burger",
+          "variant": "single",
+          "qty": 2,
+          "selections": {}
+        }
+      ],
+      "pendingChoice": null,
+      "staffCalled": null,
+      "requests": [
+        {
+          "ms": 5671,
+          "firstToolMs": 1518,
+          "rounds": [
+            1516,
+            1680,
+            2470
+          ],
+          "tools": [
+            {
+              "name": "addToCart",
+              "code": "ok"
+            },
+            {
+              "name": "offerChoices",
+              "code": "ok"
+            }
+          ]
+        },
+        {
+          "ms": 1805,
+          "firstToolMs": 1802,
+          "rounds": [
+            1797
+          ],
+          "tools": [
+            {
+              "name": "updateCart",
+              "code": "ok"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
