@@ -1,0 +1,31 @@
+build: loudGate 6ef3c57daec4, openMic 4bf9d845f9a2, playRef a86ab4f40af6
+
+1. ONE DROP: a short line 0.4-1.0 s into reply 2, then an order line in reply 3 (models, delays and short lines pooled)
+   short line: sent / dropped as echo / dropped unknown / never cut (or cut before it), of n
+   then the order line, in the sessions where the short line was dropped, against the same session without it:
+   cut in / start kept / median delay ms (-dropped)
+   C -40 | short 11/52/0/9 of 72 | order after the drop 100%  98%   579 | same session, no short line 100% 100%   543
+   C -35 | short 16/46/0/10 of 72 | order after the drop  93%  91%   540 | same session, no short line 100% 100%   526
+   C -30 | short 10/50/0/12 of 72 | order after the drop 100%  96%   593 | same session, no short line 100% 100%   527
+   C -25 | short 18/39/0/15 of 72 | order after the drop  97%  90%   524 | same session, no short line 100% 100%   520
+   C -20 | short 14/49/0/9 of 72 | order after the drop  96%  92%   545 | same session, no short line 100% 100%   505
+   C -15 | short 13/41/0/18 of 72 | order after the drop  98%  85%   607 | same session, no short line 100% 100%   501
+   pooled: order after the drop  97%  92%   573 | without it 100% 100%   517
+
+2. TWO DROPS: short lines 0.4-1.0 s into replies 2 and 3, then the order line in reply 4 (models, delays and short lines pooled)
+   off = barge-in turned itself off before the order line; then the order line against the same session with barge-in
+   off from the start (today's half-duplex): the first turn the normal gate opens after the line's onset, the same
+   (within 40 ms in time and in where its audio begins), or how it differs
+   C -40 | 72 sessions, both short lines dropped 10, off 10: cut in reply 4 0, the same as half-duplex 8/10 (1 with no turn in either) | not off: the order line 100% 100%   533
+   C -35 | 72 sessions, both short lines dropped 12, off 12: cut in reply 4 0, the same as half-duplex 12/12 (3 with no turn in either) | not off: the order line  98%  97%   581
+   C -30 | 72 sessions, both short lines dropped 10, off 10: cut in reply 4 0, the same as half-duplex 10/10 (6 with no turn in either) | not off: the order line  97%  95%   543
+   C -25 | 72 sessions, both short lines dropped 7, off 7: cut in reply 4 0, the same as half-duplex 7/7 (3 with no turn in either) | not off: the order line  98%  98%   546
+   C -20 | 72 sessions, both short lines dropped 7, off 7: cut in reply 4 0, the same as half-duplex 6/7 (1 with no turn in either) | not off: the order line 100%  95%   589
+   C -15 | 72 sessions, both short lines dropped 1, off 1: cut in reply 4 0, the same as half-duplex 1/1 | not off: the order line  97%  89%   591
+   differs: clean C -40 D 40 s 1 hero-en: off 3819/3539, half-duplex 3913/3633 (ms after the onset: opened/audio from)
+   differs: speaker C -40 D 120 s 4 enrol-en: off 2210/1930, half-duplex 2251/1971 (ms after the onset: opened/audio from)
+   differs: speaker C -20 D 40 s 5 enrol-en: off 2167/1847, half-duplex 2213/1933 (ms after the onset: opened/audio from)
+   R3's second clause on these sessions (no jump, no echo rise): turned itself off in 47 of 432 (11%)
+
+3. THE SHORT LINES DROPPED, BY CLASS (sections 1 and 2)
+   echo 693, unknown 0

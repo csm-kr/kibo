@@ -4,10 +4,29 @@ Replays of the phone's barge-in (I-474) before any Live run. The build's own `op
 
 Verdict on `cd8ca90`: no-go for a Live run. G1 passes; G2 and G3 fail as written (G2b passes, G3b fails), and a 10 dB rise in the coupling makes KIBO cut itself off for the rest of the session. The number for the owner's phone is levelgap.mts's barge-in reading, from a greeting played with nobody talking: 18 dB or more (8 measured, plus 10 assumed for the phone moving in the hand).
 
+Verdict on `5035e5a` (kibo-1b's echo check, the best of the copies below; full run): no-go by bar R. kibo-59 accepted that at about 10:55 KST on 11-27, so barge-in stays off and there is no Live run.
+- It passes R1, R5, G1 and G2b.
+- It fails R2 at one cell, R3 in one row and in its second clause, and R4 on lines that end soon after the cut.
+- A person's short line dropped as echo makes the next order line lose its start (`cascade.mts`), which blocks by kibo-59's reading.
+- No level-only rule holds both R3 and the cascade: the relearn is what holds R3, and relearning from a person is what makes the cascade. See "The echo check" below.
+
+Go bar restated by kibo-59 on 2026-11-27 at about 10:04 KST, after the cd8ca90 run and before any rerun (bar "R"; G1-G3 as written are still printed beside it). All must hold on kibo-1b's fix commit for Live run 1:
+- R1: steady coupling -40 to -5 dB, all delays, both echo models: 0 false cut-ins with nobody talking and with only the neighbour.
+- R2: the order lines only (hero-en, enrol-en, hero-ko, enrol-ko) cut in at least 95% with the start kept at least 95%, at every coupling from -40 to -15 dB.
+- R3: coupling jump of +10 dB, at every reading from 8 dB down to 0 and below: at most 2 self-cuts per session, then barge-in is off for that session and no further reply is cut. In sessions with no jump it never turns itself off.
+- R4: of real customer cut-ins on order lines, including a line that ends within 0.3 s of the cut, at most 2% are classed as echo and dropped. The rate for short words is reported, not gated.
+- R5: a dropped echo turn sends Live at most the look-back plus the trigger window of KIBO's own voice (seconds reported).
+- Reported as numbers, not gates: the cut-in rate of pay/yes-type lines, the late-cut band by levelgap reading, and bursts of 0.35 s or more cutting KIBO off.
+- A short-line lever goes into a build only if it lifts pay-en and yes-en over 80% while R1, R3 and the 0.25 s burst (at most 1 of 48) hold and the neighbour alone never cuts in.
+
 - `bargein.mts` builds the sessions and prints every table. The go criteria were written in its header before the first full run.
 - `session.ts` is the phone's loop: deaf while a source plays plus a 300 ms tail (no tail after a cut), the reference added at each start and cleared on a cut, and the echo D ms late.
 - `echo.ts` holds KIBO's voice (six Live greeting clips, 4.8-6.9 s, played at -24 dBFS) and the echo models. "clean" is a scaled copy. "speaker" adds tanh soft clipping, a 300 Hz high-pass and a 0.3 s Schroeder room tail 10 dB under the dry signal.
-- `burst.mts` checks short loud sounds (noise bursts of 150-450 ms) over KIBO's reply; `burst.txt` is its output for `cd8ca90` and the need6 copy.
+- `burst.mts` checks short loud sounds (noise bursts of 150-450 ms) over KIBO's reply, at fixed levels and then at levels relative to the gate's anchored level, with how many cuts reached Live; `burst.txt` is its output for `cd8ca90` and the need6 copy.
+- `bargein.mts` sections 12-16 score bar R. A build has the echo check when its `openMic()` has `bargeLog()`. A cut then holds the turn, and a cut-in counts only when the check sends it. Section 13 adds lines that end soon after the cut: hero-en cut to its first 0.6, 0.8, 1.0 and 1.2 s from the onset (20 ms fade). It also adds the one-word answers "Yes." and its Korean counterpart "ne" (word-ne-ko), from the bench TTS when its folder is there.
+- `cascade.mts` runs paired sessions where the only difference is a person's short line dropped as echo, once or twice, and reports what happens to the next order line; `cascade-5035e5a.txt` is its output.
+- `session.ts` also takes customer lines placed relative to a reply's start, since a cut moves every later reply. It counts a barge with `hold: false` as sent at once: in `5035e5a`, a cut that does not look like echo goes up with no check.
+- `bargein-5035e5a.txt` and `burst-5035e5a.txt` are the full outputs for `5035e5a`.
 - `bargein.txt` is the output for `cd8ca90`. The `cand-*.txt` files each change one constant on a copy: `need6` (BARGE_NEED 6) is a full run; `anchor9` (BARGE_UNDER_ANCHOR_DB 9) and `learnover` (coupling also learnt from frames over the bar) are `--quick` runs.
 
 Reproduce from the repo root (macOS `sed -i ''`; on Linux drop the `''`):
@@ -23,9 +42,13 @@ npx tsx $B/bargein.mts --field $D --gate $C/loudGate.ts > $B/cand-need6.txt
 # learnover: on a fresh copy, sed 's/    if (!isOver \&\& ref !== null/    if (ref !== null/'
 # both with --quick
 npx tsx $B/burst.mts --field $D --gate $D/src/lib/voice/loudGate.ts --gate $C/loudGate.ts > $B/burst.txt
+E=$(mktemp -d); git archive 5035e5a src/lib/voice/loudGate.ts src/lib/voice/openMic.ts src/lib/voice/playRef.ts e2e/fixtures/open public/audio/greeting | tar -x -C $E
+npx tsx $B/bargein.mts --field $E > $B/bargein-5035e5a.txt
+npx tsx $B/burst.mts --field $E > $B/burst-5035e5a.txt
+npx tsx $B/cascade.mts --field $E > $B/cascade-5035e5a.txt
 ```
 
-Each output starts with the sha1 of the gate, openMic and playRef files it ran. Section 10 needs the bench TTS folder, which is git-ignored; without it the section prints "skipped". The run takes about 4 minutes.
+Each output starts with the sha1 of the gate, openMic and playRef files it ran. Section 10 and section 13's one-word answers need the bench TTS folder, which is git-ignored; without it, section 10 prints "skipped" and section 13 leaves the words out. A full run of `bargein.mts` takes about 10 minutes, `cascade.mts` about 2.
 
 What `bargein.txt` says:
 - Steady coupling: 0 false cut-ins in 301 min of KIBO's replies, at every coupling from -40 to -5 dB, at 40/120/250 ms, with both echo models, whether nobody was talking or only the neighbour was. At 0 dB the zero means little: the clip's echo became the room's level, the customer's first order did not anchor (99% of sessions clean, 74% speaker), and barge-in was seldom armed.
@@ -39,7 +62,50 @@ What `bargein.txt` says:
 - `cand-anchor9.txt`: the neighbour alone cut in, 0.28-0.55 per minute. Rejected.
 - At the same echo dBFS, the played level does not matter (section 6). The number that transfers is levelgap.mts's barge-in reading.
 
+The echo check:
+- `c679531` as committed: a cut stops KIBO and holds the turn. After 7 frames of KIBO's tail, 2 frames within 6 dB of the anchor in the next 8 send it. Otherwise it is dropped. A drop counts as echo when the run began in KIBO's first 12 frames, and the learnt coupling is then replaced. Barge-in goes off after 2 echo drops or 3 unknown ones. On it, 473 of 887 order-line cut-ins were dropped (53%).
+- Copies of it, each a change on top of the last unless it says otherwise. R4 is the count of order-line cut-ins dropped, of 887. R3 is the worst jump session's self-cuts and the echo cuts sent to Live, over 108 jump sessions.
+  - Check to frame 30 (`CHECK_FRAMES` 23): R4 296 (33%); R3 worst 3, 0 sent. Echo that begins after a pause in KIBO's voice is not "early", so it is not counted toward turning off.
+  - The same with the check's bar at anchor -9 or -12 instead of -6: R4 165 (19%) and 61 (7%); R3 worst 4, with 18 and 94 sent. The neighbour lifts echo cuts over the bar. Keep -6.
+  - Cuts that are not early sent at frame 30 (from the -6 copy): R4 24 (3%); R3 worst 3, 39 sent.
+  - A level test instead of "early" (from the -6 copy). A cut is "echo-like" when the median of (mic dB - reference dB) over the stretch is at least the learnt coupling + 5 dB. Echo-like cuts are held and checked to frame 30; other cuts are sent at once with their start; off after 2 echo drops; no "unknown". R4 102 (11%); R3 worst 4, 9 sent. Holding every cut instead scored the same.
+  - Fewer than 4 stretch frames (a cut in KIBO's first frames) counts as echo-like: R4 102 (11%); R3 worst 3, 4 sent.
+  - The rise at 3 dB instead of 5: R4 133 (15%); R3 worst 2, 0 sent. This is the best copy.
+- The best copy on bar R:
+  - R1 passes: 0 false cut-ins.
+  - R3 passes: worst session 2 self-cuts, 0 sent, 0 cuts after it turns off. With no jump it never turns off.
+  - R5 passes: KIBO's voice in a dropped echo turn was a median of 0.72 s and a max of 1.28 s (bar 1.8 s).
+  - R2 fails at one cell: clean echo, -15 dB, 120 ms, start kept 92% (n=24). That cell is the trigger's, not the check's: `cd8ca90` keeps 94% there (n=48).
+  - R4: the full order lines lose 0 of 521 cut-ins. Lines that end soon after the cut lose 133 of 366 (36%), and 64 of the 127 that end within 0.3 s of the cut.
+- Why R4 fails on cut-short lines: a line that begins early in KIBO's reply and stops at the cut looks like echo that rose. The stretch is louder than the coupling, and the frames after the cut are quiet. A rise of 5 dB drops fewer of them (102) but lets echo cuts reach Live, so R3 fails. No single rise passes both R3 and R4.
+- Bursts on the best copy: a 0.25 s burst at the anchor +3 dB cut KIBO off in 5 of 48, and all 5 reached Live. At 0.35 s or more, 48 of 48 cut KIBO off and 40 to 48 reached Live.
+- The 10-of-25 lever (cut when 8 of the last 15 frames are over the bar, or 10 of the last 25) on the best copy, and on the one before it:
+  - pay-en and yes-en cut in 50-81% at -40 to -15 dB on the copy before, and 39-75% on the best copy. pay-en kept its start in 17-50%.
+  - Many of those cuts were then dropped as echo, and on the best copy 5 echo cuts reached Live.
+  - It misses the lever bar.
+- The copies' sources are not kept. Each output's first line gives the sha1 of the openMic it ran. kibo-1b committed the best copy as `5035e5a` (openMic `4bf9d845f9a2`).
+- `5035e5a`, full run (`bargein-5035e5a.txt`):
+  - G1 passes. G2 and G3 fail as written; G2b passes and G3b fails.
+  - R1 passes: 0 false cut-ins in 301 min.
+  - R2 fails at clean -15 dB / 120 ms: start kept 94% (n=48), the same as `cd8ca90`.
+  - R3 fails in one row (clean -12 to -2 dB, reading 0 dB): the worst session had 3 self-cuts, and 1 echo cut reached Live. Every other row: at most 2, none reached Live. No cut came after it turned off.
+  - R4 fails: 278 of 1743 cut-ins dropped (16%). The full order lines lost 0 of 1024. The cut-short lines lost 278 of 719, including 127 of the 240 that ended within 0.3 s of the cut.
+  - R5 passes: a median of 0.72 s and a max of 1.28 s.
+- The cascade (`cascade-5035e5a.txt`; no jump; couplings -40 to -15; 432 sessions per arm):
+  - One drop. The short line was dropped in 277 sessions. In those, the next order line cut in 97% with the start kept 92% (85% at -15 dB), against 100% and 100% in the same sessions without the short line.
+    - The relearn replaces the coupling with the person's stretch, so it rises 10-14 dB (e.g. -24.1 to -10.0).
+    - The next order line then cuts in 1.8-4.3 s late with its start lost, or not at all.
+  - Two drops. Barge-in turned itself off in 47 of 432 sessions (11%) with no echo rise. That is a failure of R3's second clause on these sessions: section 14's no-jump sessions had one line each, so they could not turn off.
+    - After it turned off, the order line ran as half-duplex: the same as with barge-in off from the start in 44 of 47, and in the other 3 the turn opened 41-94 ms earlier.
+  - All 693 dropped short lines were classed as echo; none were "unknown". `5035e5a`'s hook shows nothing for an echo drop, and KIBO's reply stays cut off. The say-again note shows only when KIBO plays again during a check, which did not happen here.
+- No relearn on a drop (on `5035e5a`, `--quick`):
+  - The cascade goes: the order line after a drop was 100% cut in, 100% start kept.
+  - R3 fails worse: worst session 3 in two rows, 2 echo cuts reached Live, and most jump sessions at a reading of 5 dB or less turned off.
+  - Two short early lines turned it off in 46 of 144 sessions (32%).
+
 Limits:
+- The rise of 3 dB was chosen on these same echo models (51 echo cuts and 54 customer cuts on other seeds), so the best copy's pass is in-sample. A real phone's residual echo may sit differently against the learnt coupling.
+- The cut-short lines are one voice's hero-en with a fade. A real line that stops at the cut has its own tail.
 - levelgap's reading counts any talk during the greeting as echo, so a recording with someone talking through the greeting understates the gap; reading this table needs a greeting played with nobody talking.
 - Synthetic voices and one customer voice (Achird). KIBO's voice is the six greeting clips, plus the bench TTS for the check in section 10.
 - A real echo canceller leaves a residual that is not a scaled copy of what played, and it changes as the filter adapts. Its double-talk suppression can pull the customer down; section 9 models that as -6 dB, and the order lines then cut in only 17-46%.

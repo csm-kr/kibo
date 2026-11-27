@@ -34,11 +34,17 @@
 //   G3 fail-safe: going up in coupling, that working band and the silent band (no cut-in at all) are at most one 5 dB
 //      step apart, for each customer level (no neighbour), delay and model.
 //   The stress tests do not decide go; a false cut-in in them names a constant to change before Live.
-import { existsSync } from "node:fs";
+//
+// Sections 12-16 (added 11-27 for kibo-1b's echo check): the go bar "R" that kibo-59 restated at about 10:04 KST,
+// after the cd8ca90 run and before any rerun (README); G1-G3 stay printed above. With the check, "barge" stops KIBO
+// and holds the turn, and a cut-in counts only when the check sends it ("bargeHeard"); "bargeDropped" sends nothing.
+// These sections use the speaker model's room tail after a cut (300 ms), so frames after the cut carry it.
+import { copyFileSync, existsSync, mkdirSync, readdirSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildMix, readWav, span, SR, useFixtures } from "../firstline/mix";
 import { arg, besideGate, field, load, sha } from "../firstline/paths";
+import { encodeWav } from "../../bench/audio";
 import { decodeMp3, noise, readWav24, rng, scaleTo, unitEcho, type Model } from "./echo";
 import { runSession, type Mic, type Ref, type Result, type Voice } from "./session";
 
@@ -47,7 +53,38 @@ const f = field(here);
 const greet = join(resolve(f.fixtures, "../../.."), "public/audio/greeting");
 const work = join(here, "work");
 const QUICK = process.argv.includes("--quick");
-useFixtures(f.fixtures);
+const tts = resolve(arg("--tts") ?? join(here, "../../bench/audio/src/tts"));
+// The rehearsal's clips, copied unchanged into work/fx with cut-short order lines (the first 0.6-1.2 s of hero-en from
+// its onset, 20 ms fade) and, when the bench TTS is there, the one-word answers "Yes." and its Korean counterpart "ne" (Achird short1).
+const fx = join(work, "fx");
+mkdirSync(fx, { recursive: true });
+// Each file lands by rename, so runs side by side never read a half-written one.
+const place = (name: string, write: (tmp: string) => void) => {
+  const tmp = join(fx, `${name}.${process.pid}.tmp`);
+  write(tmp);
+  renameSync(tmp, join(fx, name));
+};
+for (const n of readdirSync(f.fixtures)) if (n.endsWith(".wav")) place(n, (tmp) => copyFileSync(join(f.fixtures, n), tmp));
+useFixtures(fx);
+const CUTS = [600, 800, 1000, 1200];
+{
+  const hero = readWav("hero-en");
+  let on = 0;
+  while (on < hero.length && Math.abs(hero[on]) < 0.01) on++;
+  for (const c of CUTS) {
+    const n = Math.min(hero.length, on + Math.round((c / 1000) * SR));
+    const x = hero.slice(0, n);
+    const fade = Math.round(0.02 * SR);
+    for (let i = 0; i < fade; i++) x[n - 1 - i] *= i / fade;
+    place(`hero-en-${c}.wav`, (tmp) => writeFileSync(tmp, encodeWav(Int16Array.from(x, (v) => Math.round(Math.max(-1, Math.min(1, v)) * 32767)), SR)));
+  }
+}
+const WORDS: string[] = [];
+for (const [src, name] of [["Achird-short1-en", "word-yes-en"], ["Achird-short1-ko", "word-ne-ko"]])
+  if (existsSync(join(tts, `${src}.wav`))) {
+    place(`${name}.wav`, (tmp) => copyFileSync(join(tts, `${src}.wav`), tmp));
+    WORDS.push(name);
+  }
 const micPath = besideGate(f.gate, "openMic.ts");
 const refPath = besideGate(f.gate, "playRef.ts");
 const openMic: () => Mic = (await load(micPath)).openMic;
@@ -99,10 +136,13 @@ interface Cond {
   clip?: string;
   firstAt?: number;
   voiceSrc?: (n: string) => Float32Array;
+  /** Sections 12-16: the room tail after a cut (speaker model) and a per-frame trace. */
+  check?: boolean;
 }
 interface Run {
   res: Result;
   onset: number | null;
+  lineEnd: number | null;
   kiboMs: number;
 }
 
@@ -147,9 +187,11 @@ function run(c: Cond): Run {
     duckDb: c.duckDb ?? 0,
     barge: c.barge ?? true,
     lengthMs,
+    cutTailMs: c.check && c.model === "speaker" ? 300 : 0,
+    trace: c.check ?? false,
   });
   const sp = lineAt === null ? null : span(cu.cu, lineAt, lineAt + 8000);
-  return { res, onset: sp ? sp[0] : null, kiboMs: res.plays.filter((q) => q.k >= 0).reduce((s, q) => s + q.e - q.s, 0) };
+  return { res, onset: sp ? sp[0] : null, lineEnd: sp ? sp[1] : null, kiboMs: res.plays.filter((q) => q.k >= 0).reduce((s, q) => s + q.e - q.s, 0) };
 }
 
 // Detection cells.
@@ -162,8 +204,11 @@ interface Cell {
   anchorOk: number;
   kept: number;
   delays: number[];
+  /** Echo check: cut in after the onset but the turn dropped (sent nothing), and of those classed as echo. */
+  dropped: number;
+  dropEcho: number;
 }
-const cell = (): Cell => ({ n: 0, hit: 0, before: 0, ended: 0, noanchor: 0, anchorOk: 0, kept: 0, delays: [] });
+const cell = (): Cell => ({ n: 0, hit: 0, before: 0, ended: 0, noanchor: 0, anchorOk: 0, kept: 0, delays: [], dropped: 0, dropEcho: 0 });
 const cleanAnchor = new Map<number, number>();
 function score(c: Cell, x: Run, custDb: number) {
   c.n++;
@@ -175,7 +220,10 @@ function score(c: Cell, x: Run, custDb: number) {
   else {
     const hit = res.barges.find((b) => b.t > onset);
     if (!hit) c.ended++;
-    else {
+    else if (hit.verdict === "dropped" || hit.verdict === "held") {
+      c.dropped++;
+      if (hit.echo) c.dropEcho++;
+    } else {
       c.hit++;
       c.delays.push(hit.t - onset);
       if (hit.sentFrom <= onset + 40) c.kept++;
@@ -185,7 +233,7 @@ function score(c: Cell, x: Run, custDb: number) {
 const pc = (k: number, n: number) => (n ? `${Math.round((100 * k) / n)}%` : "-").padStart(4);
 const q = (xs: number[], p: number) => (xs.length ? [...xs].sort((a, b) => a - b)[Math.min(xs.length - 1, Math.floor(p * xs.length))] : NaN);
 const ms = (v: number) => (Number.isFinite(v) ? `${Math.round(v)}` : "-");
-const merge = (cs: Cell[]): Cell => cs.reduce((a, b) => ({ n: a.n + b.n, hit: a.hit + b.hit, before: a.before + b.before, ended: a.ended + b.ended, noanchor: a.noanchor + b.noanchor, anchorOk: a.anchorOk + b.anchorOk, kept: a.kept + b.kept, delays: [...a.delays, ...b.delays] }), cell());
+const merge = (cs: Cell[]): Cell => cs.reduce((a, b) => ({ n: a.n + b.n, hit: a.hit + b.hit, before: a.before + b.before, ended: a.ended + b.ended, noanchor: a.noanchor + b.noanchor, anchorOk: a.anchorOk + b.anchorOk, kept: a.kept + b.kept, delays: [...a.delays, ...b.delays], dropped: a.dropped + b.dropped, dropEcho: a.dropEcho + b.dropEcho }), cell());
 const works = (c: Cell) => c.n > 0 && c.hit / c.n >= 0.9 && q(c.delays, 0.5) <= 800 && c.kept / c.n >= 0.9;
 
 /** Customer sessions over every reply voice, line and offset. */
@@ -418,7 +466,6 @@ for (const model of MODELS) {
 }
 
 // 10. Other voices as KIBO (the bench's TTS, git-ignored: skipped when the folder is missing).
-const tts = resolve(arg("--tts") ?? join(here, "../../bench/audio/src/tts"));
 console.log("\n10. OTHER VOICES AS KIBO (bench TTS: Kore and Zephyr, extra + fries with 0.4 s between; clean, 120 ms, customer -26, the order lines)");
 if (!existsSync(join(tts, "Kore-extra-en.wav"))) console.log("   skipped: no TTS folder");
 else {
@@ -482,3 +529,166 @@ g3("", "G3 (all four lines)");
 console.log("   Added after the first run, because pay-en and yes-en never reach 8 of 15 frames within 6 dB of the anchor (section 4):");
 g2("|long", "G2b (the order lines)");
 g3("|long", "G3b (the order lines)");
+
+// ---- Sections 12-16: the echo check and the restated go bar "R" (README; kibo-59, about 10:04 KST, 11-27). ----
+const checked = typeof openMic().bargeLog === "function";
+console.log(`\n=== THE GO BAR "R" (restated by kibo-59 after the cd8ca90 run, before any rerun). This build ${checked ? "has the echo check" : "has NO echo check"} (openMic().bargeLog).`);
+const R2_LINES = ["hero-en", "enrol-en", "hero-ko", "enrol-ko"];
+const R_COUPLINGS = COUPLINGS.filter((C) => C <= -15);
+const STEADY = COUPLINGS.filter((C) => C <= -5);
+
+// 12. R2: the order lines, English and Korean.
+console.log("\n12. R2: THE ORDER LINES (customer -26 with the neighbour; per model and delay, the four lines pooled): cut in / start kept / dropped by the check");
+const r2: { model: Model; C: number; D: number; c: Cell }[] = [];
+const r2Line = new Map<string, Cell>();
+for (const model of MODELS) {
+  console.log(`   ${model}: C dB | ${DELAYS.map((D) => `${D} ms`.padEnd(15)).join(" | ")}`);
+  for (const C of R_COUPLINGS) {
+    const cols = DELAYS.map((D) => {
+      const parts = R2_LINES.map((line) => detect({ model, C, D, custDb: -26, check: true }, [line], true, "r2"));
+      parts.forEach((c, i) => r2Line.set(R2_LINES[i], merge([r2Line.get(R2_LINES[i]) ?? cell(), c])));
+      const c = merge(parts);
+      r2.push({ model, C, D, c });
+      return `${pc(c.hit, c.n)} ${pc(c.kept, c.n)} ${c.dropped ? `-${c.dropped}` : ""}`.padEnd(15);
+    });
+    console.log(`   ${"".padEnd(model.length)}  ${String(C).padStart(4)} | ${cols.join(" | ")}`);
+  }
+}
+console.log(`   per line, all pooled: ${R2_LINES.map((l) => { const c = r2Line.get(l)!; return `${l} ${pc(c.hit, c.n).trim()} kept ${pc(c.kept, c.n).trim()}`; }).join(", ")}`);
+const r2Pass = r2.every(({ c }) => c.hit / c.n >= 0.95 && c.kept / c.n >= 0.95);
+
+// 13. R4: a person taken for echo. Every cut-in after the line's onset, by what the check did with it.
+console.log("\n13. R4: IS A PERSON TAKEN FOR ECHO? (customer -26 with the neighbour; models and delays pooled; couplings -40..-5)");
+console.log("   n = sessions; never cut = KIBO's reply ended first, no anchor, or cut before the line; of the cut-ins: sent / dropped as echo / dropped unknown; then the cut-ins whose line ended within 0.3 s after the cut");
+const r4Lines = [...R2_LINES, ...CUTS.map((c) => `hero-en-${c}`)];
+const r4Short = ["pay-en", "yes-en", ...WORDS];
+let r4Cut = 0;
+let r4Drop = 0;
+const dropped: { held: number; kibo: number; echo: boolean }[] = [];
+const kiboIn = (x: Run, a: number, b: number) => (x.res.trace ?? []).filter((fr) => fr.t > a && fr.t <= b && fr.echo > -60).length * 40;
+for (const line of [...r4Lines, ...r4Short]) {
+  const byC = STEADY.map((C) => {
+    let n = 0;
+    let never = 0;
+    let sent = 0;
+    let dEcho = 0;
+    let dUnk = 0;
+    let late = 0;
+    let lateDrop = 0;
+    for (const model of MODELS)
+      for (const D of DELAYS)
+        for (const rep of QUICK ? REPLIES.slice(0, 3) : REPLIES) {
+          const seed = seedOf("r4", model, C, D, rep, line);
+          const L = (voice(rep, model, P).played.length / SR) * 1000;
+          const offset = 400 + rng(seed ^ 0x9e3779b9)() * (L - 1600);
+          const x = run({ model, C, D, seed, replies: [rep], nb: seed % 2 ? "menu" : "chat", custDb: -26, line: { name: line, reply: 0, offset }, check: true });
+          n++;
+          const hit = x.res.anchored === false || x.res.barges.some((b) => b.t <= x.onset!) ? undefined : x.res.barges.find((b) => b.t > x.onset!);
+          if (!hit) {
+            never++;
+            continue;
+          }
+          const isLate = x.lineEnd! - hit.t <= 300;
+          if (isLate) late++;
+          if (hit.verdict === "dropped" || hit.verdict === "held") {
+            if (hit.echo) dEcho++;
+            else dUnk++;
+            if (isLate) lateDrop++;
+          } else sent++;
+        }
+    if (r4Lines.includes(line)) {
+      r4Cut += sent + dEcho + dUnk;
+      r4Drop += dEcho + dUnk;
+    }
+    return `${C}: ${n - never}/${n} cut, ${sent}/${dEcho}/${dUnk}${late ? `, late ${lateDrop}/${late}` : ""}`;
+  });
+  console.log(`   ${line.padEnd(13)} ${r4Short.includes(line) ? "(short)" : "       "} | ${byC.join(" | ")}`);
+}
+const r4Pass = r4Cut > 0 && r4Drop / r4Cut <= 0.02;
+console.log(`   order lines: ${r4Drop} of ${r4Cut} cut-ins dropped (${pc(r4Drop, r4Cut).trim()}); bar: at most 2%`);
+
+// 14. R3: the coupling jumps 10 dB after two replies, per session; and sessions with no jump.
+console.log("\n14. R3: COUPLING JUMP +10 dB AFTER TWO REPLIES, PER SESSION (six replies; nobody, or only the neighbour; delays pooled)");
+console.log("   reading = levelgap's barge-in reading after the jump; cuts = KIBO cut off with no customer; sent = of those, turns the check let through to Live");
+let r3Pass = true;
+for (const model of MODELS)
+  for (const C of [-20, -18, -16, -14, -12, -10]) {
+    const per: number[] = [];
+    let off = 0;
+    let afterOff = 0;
+    let sent = 0;
+    let sentNb = 0;
+    let sessions = 0;
+    for (const D of DELAYS)
+      for (let s = 0; s < FA_SEEDS; s++)
+        for (const who of [null, "chat", "menu"] as const) {
+          const seed = seedOf("r3", model, C, D, s, who ?? "-");
+          const r = rng(seed);
+          const order = [...REPLIES].sort(() => r() - 0.5);
+          const x = run({ model, C, D, seed, replies: order, nb: who, custDb: -26, jump: { from: 2, dB: 10 }, check: true });
+          sessions++;
+          per.push(x.res.barges.length);
+          const through = x.res.barges.filter((b) => b.verdict === "heard" || b.verdict === "sent").length;
+          sent += through;
+          if (who) sentNb += through;
+          for (const b of x.res.barges) if (b.verdict === "dropped") dropped.push({ held: b.verdictAt! - b.sentFrom, kibo: kiboIn(x, b.sentFrom, b.verdictAt!), echo: !!b.echo });
+          // When the build's rule (kibo-1b: 2 echo or 3 unknown) turns barge-in off.
+          let offAt: number | undefined;
+          let ne = 0;
+          let nu = 0;
+          for (const b of x.res.barges)
+            if (b.verdict === "dropped" && offAt === undefined) {
+              if (b.echo) ne++;
+              else nu++;
+              if (ne >= 2 || nu >= 3) offAt = b.verdictAt!;
+            }
+          if (x.res.bargeLog?.off) off++;
+          if (offAt !== undefined) afterOff += x.res.barges.filter((b) => b.t > offAt).length;
+        }
+    const worst = Math.max(...per);
+    if (worst > 2 || afterOff > 0 || (!checked && per.some((v) => v > 0))) r3Pass = false;
+    console.log(`   ${model.padEnd(7)} ${C}->${C + 10} (reading ${levelgapReading(model, C + 10, -26).toFixed(0)} dB): ${sessions} sessions, cuts ${per.reduce((a, b) => a + b, 0)} (worst session ${worst}), sent ${sent} (${sentNb} with the neighbour), turned off ${off}, cuts after off ${afterOff}`);
+  }
+{
+  let sessions = 0;
+  let off = 0;
+  let cuts = 0;
+  const lineSet = ["hero-en", "pay-en", "yes-en", "enrol-en", "hero-ko", ...WORDS];
+  for (const model of MODELS)
+    for (const C of [-30, -15, -10])
+      for (const D of DELAYS)
+        for (let s = 0; s < FA_SEEDS; s++) {
+          const seed = seedOf("r3n", model, C, D, s);
+          const r = rng(seed);
+          const order = [...REPLIES].sort(() => r() - 0.5);
+          const line = lineSet[s % lineSet.length];
+          const k = 1 + (s % 5);
+          const L = (voice(order[k], model, P).played.length / SR) * 1000;
+          const x = run({ model, C, D, seed, replies: order, nb: s % 2 ? "menu" : "chat", custDb: -26, line: { name: line, reply: k, offset: 400 + r() * (L - 1600) }, check: true });
+          sessions++;
+          cuts += x.res.barges.filter((b) => x.onset === null || b.t <= x.onset || b.t > x.lineEnd! + 1000).length;
+          if (x.res.bargeLog?.off) off++;
+        }
+  if (off > 0) r3Pass = false;
+  console.log(`   no jump (C -30, -15, -10; one customer line in a random reply 2-6): ${sessions} sessions, cuts with no customer ${cuts}, turned off ${off}`);
+}
+
+// 15. R5: what a dropped turn would carry, and self-cuts the check sends.
+console.log("\n15. R5: DROPPED TURNS (sections 13-14): the audio held for the turn (the look-back + the check), and KIBO's voice in it");
+const de = dropped.filter((d) => d.echo);
+const qs = (xs: number[]) => (xs.length ? `median ${(q(xs, 0.5) / 1000).toFixed(2)} s, max ${(Math.max(...xs) / 1000).toFixed(2)} s` : "-");
+console.log(`   dropped as echo: ${de.length}; held ${qs(de.map((d) => d.held))}; KIBO's voice in it ${qs(de.map((d) => d.kibo))}`);
+console.log(`   dropped unknown: ${dropped.length - de.length}; held ${qs(dropped.filter((d) => !d.echo).map((d) => d.held))}`);
+console.log("   A dropped turn sends Live nothing only if the hook holds the look-back until the verdict (kibo-1b: heldBack); this harness drives openMic, not the hook.");
+// kibo-59's bar: at most the look-back (30 frames, 1.2 s) plus the trigger window (15 frames, 0.6 s) of KIBO's voice.
+const r5Pass = checked && de.every((d) => d.kibo <= 1200 + 600);
+
+// 16. The bar.
+console.log("\n16. GO BAR R (G1-G3 as written: section 11)");
+const r1Cuts = [...fa.entries()].filter(([k]) => STEADY.includes(Number(k.split("|")[1]))).reduce((s, [, x]) => s + x.cuts, 0);
+console.log(`   R1 steady -40..-5 dB, all delays, both models, quiet and neighbour: ${r1Cuts} false cut-ins -> ${r1Cuts === 0 ? "PASS" : "FAIL"}`);
+console.log(`   R2 order lines >= 95% cut in and kept at every coupling -40..-15, delay and model -> ${r2Pass ? "PASS" : "FAIL"}${r2Pass ? "" : `: ${r2.filter(({ c }) => !(c.hit / c.n >= 0.95 && c.kept / c.n >= 0.95)).map(({ model, C, D, c }) => `${model} ${C}/${D} ${pc(c.hit, c.n).trim()}/${pc(c.kept, c.n).trim()}`).join(", ")}`}`);
+console.log(`   R3 jump: at most 2 self-cuts per session, none after it turns off; no jump: never off -> ${r3Pass ? "PASS" : "FAIL"}`);
+console.log(`   R4 order-line cut-ins dropped: ${r4Drop}/${r4Cut} -> ${r4Pass ? "PASS" : "FAIL"}`);
+console.log(`   R5 KIBO's voice in a dropped echo turn at most the look-back + the trigger window (1.8 s) -> ${r5Pass ? "PASS" : checked ? "FAIL" : "FAIL (no echo check)"}`);
+console.log(`   -> ${r1Cuts === 0 && r2Pass && r3Pass && r4Pass && r5Pass ? "GO" : "NO-GO"} for Live run 1 by bar R`);

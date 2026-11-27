@@ -9,7 +9,7 @@
 // adapts, and its double-talk suppression, which can pull the customer down while KIBO speaks (bargein.mts has one
 // row for that).
 import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, renameSync } from "node:fs";
 import { join } from "node:path";
 import { decodeWav } from "../../bench/audio";
 import { SR } from "../firstline/mix";
@@ -53,11 +53,14 @@ function rmsDbWhere(y: Float32Array, x: Float32Array): number {
   return 10 * Math.log10(s / Math.max(n, 1) + 1e-12);
 }
 
-/** An mp3 decoded to 24 kHz mono into `work`, read back. */
+/** An mp3 decoded to 24 kHz mono into `work`, read back. Written under a per-process name and renamed into place, so
+ *  runs side by side never read each other's half-written file. */
 export function decodeMp3(file: string, work: string, name: string): Float32Array {
   mkdirSync(work, { recursive: true });
   const out = join(work, `${name.replace(/\W+/g, "_")}.24k.wav`);
-  execFileSync("ffmpeg", ["-v", "error", "-y", "-i", file, "-ac", "1", "-ar", String(SR), "-c:a", "pcm_s16le", out]);
+  const tmp = `${out}.${process.pid}.tmp.wav`;
+  execFileSync("ffmpeg", ["-v", "error", "-y", "-i", file, "-ac", "1", "-ar", String(SR), "-c:a", "pcm_s16le", tmp]);
+  renameSync(tmp, out);
   return readWav24(out);
 }
 
