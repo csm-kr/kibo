@@ -68,6 +68,10 @@ export const OWN_MIN_FRAMES = 4;
 export const OWN_REFERENCE: "current" | "highest" = "current";
 /** Frames the phone keeps for a turn's verdict: a held cut's look-back plus its check. */
 const TURN_RING_FRAMES = 2 * LOOK_BACK_FRAMES;
+/** After a hold that sent a turn, the gate stays shut until the reply begins (kibo-59 11-27: nothing a neighbour says
+ *  between the release and the reply joins the held yes), for at most this long: the hook's wait for an answer
+ *  (useLiveVoice ANSWER_WAIT_MS), after which the phone is ready again. */
+export const SHUT_AFTER_HOLD_MS = 5000;
 /** The coupling until it is learnt: the echo as loud as what played, which keeps barge-in off. */
 export const COUPLING_DEFAULT_DB = 0;
 /** KIBO's voiced frames needed before the coupling counts as learnt (about 0.5 s), and how many are kept (10 s). */
@@ -157,6 +161,8 @@ export function openMic(rules: OwnRules = { ownRule: OWN_RULE, ownReference: OWN
   /** Frames the gate has heard. */
   let heard = 0;
   let held = false;
+  /** Frames left with the gate shut after a hold (SHUT_AFTER_HOLD_MS), counted while the phone is not deaf. */
+  let shut = 0;
   let heldLevels: number[] = [];
   let underMs = 0;
   let hinted = false;
@@ -338,6 +344,10 @@ export function openMic(rules: OwnRules = { ownRule: OWN_RULE, ownReference: OWN
         if (!deaf) heldLevels.push(db);
         return NONE;
       }
+      if (shut > 0 && !deaf) {
+        shut--;
+        return NONE;
+      }
       if (deaf) {
         inClip ||= clip;
         if (inClip) g.hearClip(db);
@@ -372,6 +382,7 @@ export function openMic(rules: OwnRules = { ownRule: OWN_RULE, ownReference: OWN
     answered(): void {
       g.interrupt();
       turn = null;
+      shut = 0;
     },
     /** The finger went down: the gate stops until it comes up. Returns the verdict on a gate turn it cut short (null:
      *  none was open). */
@@ -386,10 +397,12 @@ export function openMic(rules: OwnRules = { ownRule: OWN_RULE, ownReference: OWN
       hinted = false;
       return cut;
     },
-    /** The finger came up: what it held is the customer's level from now on. */
-    release(): void {
+    /** The finger came up: what it held is the customer's level from now on. `sent`: the hold sent a turn (not a
+     *  tap), so the gate stays shut until the reply begins. */
+    release(sent = false): void {
       if (!held) return;
       held = false;
+      shut = sent ? Math.round(SHUT_AFTER_HOLD_MS / FRAME_MS) : 0;
       g.anchorTo(heldLevels);
       heldLevels = [];
     },

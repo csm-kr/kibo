@@ -34,6 +34,15 @@ export function heardLog() {
       }
       gateOpen = false;
     },
+    /** The finger went down: the utterance is the customer's from here, and gate stretches before it in the same
+     *  utterance are dropped (kibo-59 11-27: a held yes at the review stands whatever a neighbour opened the gate
+     *  with before it). The limit: a neighbour's yes heard during the hold goes up as the customer's; the finger is
+     *  the consent, and the words check reads what was said. */
+    pressed(): void {
+      pending = [true];
+      epochs = [];
+      gateOpen = false;
+    },
     /** A response began; `seq` is the utterance it answers (useLiveVoice's turns.seq). */
     answered(seq: number): void {
       if (seq === last.seq) return;

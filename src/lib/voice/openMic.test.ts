@@ -677,3 +677,33 @@ describe("openMic own with the level rule off (the default)", () => {
     expect(steps.map((s) => s.step)).toMatchObject([{ kind: "open", own: null }, { kind: "close", own: true }]);
   });
 });
+
+// kibo-59 11-27: a held yes at the review must be the customer's whatever a neighbour does after the release.
+describe("openMic: after a hold, the gate stays shut until the reply begins", () => {
+  it("a neighbour talking right after the release opens nothing; once the reply has begun the gate hears again", () => {
+    const m = anchored();
+    m.press();
+    feed(m, t(-20, 1000));
+    m.release(true);
+    expect(feed(m, [...t(-20, 2000), ...q(1500)])).toEqual([]);
+    m.answered();
+    expect(feed(m, [...t(-20, 1500), ...q(1500)]).map((s) => s.step.kind)).toEqual(["open", "close"]);
+  });
+
+  it("a tap (no turn went up) leaves the gate hearing", () => {
+    const m = anchored();
+    m.press();
+    m.release(false);
+    expect(feed(m, [...t(-20, 1500), ...q(1500)]).map((s) => s.step.kind)).toEqual(["open", "close"]);
+  });
+
+  it("no reply within 5 s: the gate hears again (the phone has gone back to ready)", () => {
+    const m = anchored();
+    m.press();
+    feed(m, t(-20, 1000));
+    m.release(true);
+    expect(feed(m, q(5000))).toEqual([]);
+    expect(feed(m, [...t(-20, 1500), ...q(1500)]).map((s) => s.step.kind)).toEqual(["open", "close"]);
+  });
+});
+

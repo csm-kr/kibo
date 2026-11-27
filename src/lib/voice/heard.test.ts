@@ -108,4 +108,20 @@ describe("heardLog", () => {
     h.answered(3);
     expect(h.of(3, 0).own).toBe(false);
   });
+
+  it("a press makes the utterance the customer's: gate stretches before it are dropped, whatever they were (the finger is the consent)", () => {
+    const h = heardLog();
+    // A neighbour's babble opened the gate (not own) in epoch 0, then the customer held and said yes; the hold re-anchors.
+    h.spoke(false, undefined, 0);
+    h.ended(0, false);
+    h.pressed();
+    h.answered(1);
+    h.transcript(1, "네, 결제해 주세요.");
+    expect(h.of(1, 1)).toEqual({ own: true, text: "네, 결제해 주세요." });
+    // One still open when the finger came down.
+    h.spoke(null, undefined, 1);
+    h.pressed();
+    h.answered(2);
+    expect(h.of(2, 2).own).toBe(true);
+  });
 });

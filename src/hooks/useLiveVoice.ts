@@ -540,11 +540,14 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
   }
 
   /** The mic button came up (or the hold was cancelled: the pointer left, the tab went away), or the gate closed. */
+  /** The last hold's release sent a turn (not a tap): the gate stays shut until the reply (openMic.ts). */
+  let heldSent = false;
   function release(byGate = false) {
     const r = run;
     // A second release (pointer up, then the capture ending) must not undo "thinking".
     if (!hold.held) return;
     const { end, short } = hold.release(performance.now());
+    heldSent = end && !short;
     if (!r || r.stopped) return;
     // Told to the greeting too: a tool call that follows these words is the person's, not the greeting's.
     if (end) r.greeter.onMessage([{ type: "userSpeech" }]);
@@ -1056,10 +1059,9 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
     /** The finger: it always wins over the gate, and what it holds becomes the gate's level (openMic.ts). */
     press() {
       finger = true;
-      const cut = mic.press();
-      // A gate turn the press cut short ends here with its verdict, before the hold re-anchors.
-      said.ended(mic.epoch(), cut ?? undefined);
-      said.spoke(true);
+      mic.press();
+      // The utterance is the customer's from here: a gate turn the press cut short, or one before it, is dropped.
+      said.pressed();
       // A finger during the check after a voice cut-in: the finger's word wins, and what waited goes up with the hold.
       if (run?.checking) {
         run.checking = false;
@@ -1070,9 +1072,10 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
     release() {
       // A release with no finger down (a blur, the dock re-rendering) must not end a turn the gate opened.
       if (!finger) return;
+      heldSent = false;
       release();
       finger = false;
-      mic.release();
+      mic.release(heldSent);
     },
     stop() {
       if (run) end(run, "off");

@@ -411,6 +411,83 @@ test.describe("open microphone (VOICE_INPUT=open)", () => {
   });
 });
 
+// kibo-59 11-27: a held yes at the review is the customer's whatever a neighbour does around it. A press drops the
+// gate stretches before it from the utterance (heard.ts pressed), and after the release the gate stays shut until the
+// reply begins (openMic.ts SHUT_AFTER_HOLD_MS).
+test.describe("P4: a held yes with the open microphone (VOICE_INPUT=open)", () => {
+  test.use({ locale: "ko-KR", viewport: SMALL[0], isMobile: false, hasTouch: false, extraHTTPHeaders: { "X-Forwarded-For": "192.0.2.217" } });
+
+  async function toReview(page: Page, request: import("@playwright/test").APIRequestContext) {
+    const live = await fakeLive(page);
+    const { phone } = await openPhone(page, request);
+    await page.getByRole("button", { name: "마이크 켜기" }).click();
+    await expect(mic(page)).toHaveAttribute("data-voice-state", "ready");
+    await enrol(page, live);
+    live.answer("안녕하세요, 오늘은 여기서 먹고 갈게요.");
+    await phone("setDineOption", { option: "eat_in" }, { source: "button" });
+    await phone("addToCart", { itemId: "cheese_burger", variant: "set", qty: 1, selections: { drink: ["zero_cola"] } });
+    await phone("requestCheckout", {});
+    await expect(page.locator("[data-phone-screen]")).toHaveAttribute("data-phone-screen", "confirm");
+    await expect(mic(page)).toHaveAttribute("data-voice-state", "ready", { timeout: 8000 });
+    live.restart();
+    // A spoken yes counts only 1.5 s after the review opened (machine.ts CONFIRM_WAIT_MS); KIBO's reply fills that.
+    await page.waitForTimeout(1500);
+    return live;
+  }
+  async function down(page: Page) {
+    const box = (await mic(page).boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await expect(mic(page)).toHaveAttribute("data-voice-state", "listening");
+  }
+  /** Live calls confirmCheckout for the held turn: what the phone sends, and that the server took it. */
+  async function confirmed(page: Page, live: Awaited<ReturnType<typeof fakeLive>>, heard: string) {
+    const sent = page.waitForResponse((r) => r.url().endsWith("/api/command") && r.request().postDataJSON()?.type === "confirmCheckout");
+    live.call(heard, "confirmCheckout");
+    const res = await sent;
+    expect(res.request().postDataJSON().heard).toEqual({ own: true, text: heard });
+    expect(res.status()).toBe(200);
+    await expect(page.locator("[data-phone-screen]")).toHaveAttribute("data-phone-screen", "pay", { timeout: 8000 });
+  }
+
+  test("hold the review's mic, say yes, release: own, and the confirm goes through", async ({ page, request }) => {
+    const live = await toReview(page, request);
+    await down(page);
+    await say(page, "yes-ko");
+    await page.mouse.up();
+    await expect.poll(() => live.sent(), { timeout: 5000 }).toEqual(["audio", "end", "audio", "end"]);
+    await confirmed(page, live, "네, 결제해 주세요.");
+  });
+
+  test("a neighbour's babble that opened the gate just before the press, and one just after the release, change nothing", async ({ page, request }) => {
+    const live = await toReview(page, request);
+    // The neighbour at the customer's level opens the gate; the customer presses while it is open.
+    const babble = say(page, "chat-Puck-ko", -26);
+    await expect.poll(() => live.sent().length, { timeout: 5000 }).toBeGreaterThan(2);
+    await down(page);
+    await say(page, "yes-ko");
+    await page.mouse.up();
+    await expect.poll(() => live.sent().at(-1), { timeout: 2000 }).toBe("end");
+    const upTo = live.sent().length;
+    // The neighbour talks on after the release, and starts again: the gate stays shut until the reply (here 2.5 s
+    // later, inside SHUT_AFTER_HOLD_MS), so nothing more goes up.
+    void say(page, "chat-Fenrir-ko", -26);
+    await page.waitForTimeout(2500);
+    expect(live.sent().length).toBe(upTo);
+    void babble;
+    await confirmed(page, live, "네, 결제해 주세요.");
+  });
+
+  test("the limit of a press, on record: a neighbour's yes while the customer holds and says nothing is own, by construction (the finger is the consent)", async ({ page, request }) => {
+    const live = await toReview(page, request);
+    await down(page);
+    await say(page, "neighbour-yes-ko", -36);
+    await page.mouse.up();
+    await expect.poll(() => live.sent(), { timeout: 5000 }).toEqual(["audio", "end", "audio", "end"]);
+    await confirmed(page, live, "네, 결제해 주세요.");
+  });
+});
+
 // B2 (kibo-59 11-27): the metro ticket machine (jp_metro) with the open microphone and barge-in, as MALO above; its
 // hold-to-talk screens are in assistant.qa.spec.ts ("the metro ticket machine on the phone").
 test.describe("the metro ticket machine with the open microphone (VOICE_INPUT=open, barge-in on)", () => {
