@@ -1,0 +1,11 @@
+{
+  "about": "Tap the mic -> first audio the phone page plays (KIBO's hello), on the live service (kibo-407514467119.asia-northeast3.run.app), the real phone path: laptop /demo?k=malo [Start], a 390x844 mobile page opens the QR link and taps [Turn on the microphone]. Headless Chrome on a laptop in Seoul with a fake mic, not a real phone. 5 runs, 11-20 about 09:45-09:51 KST. ms from the tap. tokenMs = /api/live-token response; liveReadyMs = voice state 'listening' (setupComplete); helloAudioMs = first AudioBufferSourceNode.start.",
+  "runs": [
+    {"tokenMs": 2858, "liveReadyMs": 4945, "helloAudioMs": 5543, "openToMicMs": 1456},
+    {"tokenMs": 2714, "liveReadyMs": 5503, "helloAudioMs": 6028, "openToMicMs": 1457},
+    {"tokenMs": 920, "liveReadyMs": 3247, "helloAudioMs": 3813, "openToMicMs": 1518},
+    {"tokenMs": 894, "liveReadyMs": 2923, "helloAudioMs": 3458, "openToMicMs": 1488},
+    {"tokenMs": 883, "liveReadyMs": 3017, "helloAudioMs": 3739, "openToMicMs": 1405}
+  ],
+  "summary": {"helloMedianMs": 3813, "helloRangeMs": [3458, 6028], "tokenMedianMs": 920, "tokenFirstRequestMs": [2714, 2858], "liveSetupMedianMs": 2134, "helloAfterReadyMedianMs": 566, "phoneReadyMs": [1405, 1518]}
+}
