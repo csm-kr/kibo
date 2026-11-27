@@ -228,17 +228,19 @@ Under 1,300 characters with the link placeholder. In LinkedIn, type `@` and pick
 pages so the tags become real mentions.
 
 ```text
-We are Team malo, one of the Top 50 teams in the Google Cloud AI Builder Cup 2026, and we have published the story of KIBO.
+We're Team malo, one of the Top 50 teams in the Google Cloud AI Builder Cup 2026. We wrote up how we built KIBO.
 
-KIBO lets you order at a self-order kiosk by talking to your own phone, in your own language. Gemini Live turns each sentence into function calls, a Cloud Run server checks every call against the kiosk's menu and applies it in a Firestore transaction, and the kiosk fills its own cart. The AI cannot complete a payment.
+At a self-order kiosk, you talk to your own phone in your own language. KIBO takes the order all the way to the payment step, so all you do is put your card in.
 
-Most of the post is what we measured since, on a frozen crowd benchmark (synthetic voices, a digital mix). On transcripts, a Gemini filter that follows the flow of the order removed small talk but not a neighbour ordering from the same menu. On four-turn Gemini Live sessions with a bystander 10 dB quieter, our gate anchored to the customer's first turn got 45 of 80 sessions (32 recordings, replayed) right without a press, against 64 for a perfect press. Three open-source approaches did not make the cut.
+It runs on Gemini Live, Cloud Run and Firestore. The post also says what did not work, with the numbers.
 
-Read: <Medium link>
+Read: https://medium.com/@de8167/your-language-the-kiosks-language-775822ac7162
 
 @Google Cloud @Hack2skill
-#Top50Stories #Hack2skill #AIBuilderCup #GoogleCloud
+#Top50Stories #AIBuilderCup #Hack2skill #GoogleCloud
 ```
+
+Posted 2026-11-27 (https://www.linkedin.com/feed/update/urn:li:activity:7532075712460017664/) and shortened the same evening on the owner's word: the measurement paragraph is out, and the payment line now says what the customer does ("all you do is put your card in"). It must not be read as the AI paying: `paid` still needs the kiosk's card action.
 
 ## 4. Open blocks
 
