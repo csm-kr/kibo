@@ -45,7 +45,12 @@ interface Saved {
   ref: string;
   json: string;
   seconds: number;
+  /** The same three, for the share sheet (the one-tap take). */
+  files: File[];
 }
+
+/** The one-tap take's length: 0.3 s, KIBO's two clips (6.8 + 0.6 + 5.7 s) and the 3 s tail. */
+const QUICK_SECONDS = 16;
 
 function teardown(t: Take) {
   if (t.timer) clearInterval(t.timer);
@@ -65,8 +70,14 @@ const stamp = (ctx: AudioContext) => {
 };
 const two = (n: number) => String(n).padStart(2, "0");
 
-export function TalkOverRecorder({ onStart }: { onStart(): void }) {
+/**
+ * `quick` (kibo-59 11-27; the owner found the form too hard): take 1 in one tap at the top of the page. The take is
+ * "over", nothing is typed (the model is in the marks' user agent), the cue fills the width with the seconds left, and
+ * one button hands the three files to the share sheet, or saves them where files cannot be shared.
+ */
+export function TalkOverRecorder({ onStart, quick = false }: { onStart(): void; quick?: boolean }) {
   const [take, setTake] = useState<TakeId>("over");
+  const [left, setLeft] = useState<number | null>(null);
   const [note, setNote] = useState("");
   const [cue, setCue] = useState<TakeCue | null>(null);
   const [failed, setFailed] = useState(false);
@@ -111,20 +122,19 @@ export function TalkOverRecorder({ onStart }: { onStart(): void }) {
     teardown(t);
     const d = t.startedAt;
     const name = `kibo-talkover-${take}-${d.getFullYear()}${two(d.getMonth() + 1)}${two(d.getDate())}-${two(d.getHours())}${two(d.getMinutes())}${two(d.getSeconds())}`;
-    const blob = (bytes: Uint8Array, type: string) => {
-      const u = URL.createObjectURL(new Blob([bytes.buffer as ArrayBuffer], { type }));
+    const files = [
+      new File([wavFile(t.mic.chunks.map(toInt16), rate).buffer as ArrayBuffer], `${name}-mic.wav`, { type: "audio/wav" }),
+      new File([wavFile(t.ref.chunks.map(toInt16), rate).buffer as ArrayBuffer], `${name}-ref.wav`, { type: "audio/wav" }),
+      new File([new TextEncoder().encode(`${JSON.stringify(marks, null, 1)}\n`).buffer as ArrayBuffer], `${name}.json`, { type: "application/json" }),
+    ];
+    const [mic, ref, json] = files.map((f) => {
+      const u = URL.createObjectURL(f);
       urls.current.push(u);
       return u;
-    };
-    const wav = (r: Take["mic"]) => blob(wavFile(r.chunks.map(toInt16), rate), "audio/wav");
-    setCue(null);
-    setSaved({
-      name,
-      mic: wav(t.mic),
-      ref: wav(t.ref),
-      json: blob(new TextEncoder().encode(`${JSON.stringify(marks, null, 1)}\n`), "application/json"),
-      seconds: Math.round(t.mic.samples / rate),
     });
+    setCue(null);
+    setLeft(null);
+    setSaved({ name, mic, ref, json, seconds: Math.round(t.mic.samples / rate), files });
   }
 
   async function start() {
@@ -199,6 +209,7 @@ export function TalkOverRecorder({ onStart }: { onStart(): void }) {
       t.timer = setInterval(() => {
         if (rec.current !== t) return;
         setCue(cueAt(t.cues, ctx.currentTime));
+        if (quick) setLeft(Math.max(0, Math.ceil(end - ctx.currentTime)));
         if (ctx.currentTime >= end) finish(t);
       }, 100);
     } catch {
@@ -210,6 +221,98 @@ export function TalkOverRecorder({ onStart }: { onStart(): void }) {
   }
 
   const recording = cue !== null;
+
+  /** The one-tap take's files: the share sheet in one call (AirDrop is one more tap), else the three downloads. */
+  async function send(s: Saved) {
+    const data = { files: s.files, title: s.name };
+    if (navigator.canShare?.(data) && navigator.share) {
+      try {
+        await navigator.share(data);
+        return;
+      } catch (e) {
+        // The person closed the sheet: nothing to do.
+        if (e instanceof DOMException && e.name === "AbortError") return;
+      }
+    }
+    for (const [href, f] of [s.mic, s.ref, s.json].map((u, i) => [u, s.files[i]] as const)) {
+      const a = document.createElement("a");
+      a.href = href;
+      a.download = f.name;
+      a.click();
+    }
+  }
+
+  if (quick)
+    return (
+      <section className={`${CARD} flex flex-col gap-3`} aria-labelledby="quick-h" data-testid="quick-take">
+        <h2 id="quick-h" className="text-xl font-bold">
+          <Both ko="한 번에 녹음하기" en="One-tap recording" />
+        </h2>
+        {!recording && !saved && (
+          <>
+            <p className="text-base">
+              <Both
+                ko="평소처럼 휴대폰을 들고 누르세요. 키보 목소리가 나오고, 화면이 시키면 아래 주문을 말하면 돼요."
+                en="Hold the phone as usual and tap. KIBO's voice plays; when the screen says so, say the order below."
+              />
+            </p>
+            <p className="rounded-[18px] bg-[#F3EEE4] p-3">
+              <Both ko={HERO.ko} en={HERO.en} />
+            </p>
+            <button type="button" className={`${PRIMARY} min-h-20 flex-col gap-0 py-3`} onClick={() => void start()}>
+              <span lang="ko" className="text-[26px]">
+                녹음 시작 ({QUICK_SECONDS}초)
+              </span>
+              <span lang="en" className="text-base font-normal">
+                Record now ({QUICK_SECONDS} s)
+              </span>
+            </button>
+          </>
+        )}
+        {recording && (
+          <>
+            <div data-testid="quick-cue" className="w-full rounded-[18px] border-4 border-[#3446D4] bg-[#EEF0FC] p-4 text-center">
+              <span aria-live="polite" className="block">
+                <span lang="ko" className="block text-[32px] font-bold leading-tight">
+                  {CUE[cue].ko}
+                </span>
+                <span lang="en" className="block text-base text-[#4B463F]">
+                  {CUE[cue].en}
+                </span>
+              </span>
+              {left !== null && (
+                <span className="mt-2 block text-xl font-bold tabular-nums">
+                  <span lang="ko">{left}초 남음</span> <span lang="en" className="text-base font-normal text-[#4B463F]">({left} s left)</span>
+                </span>
+              )}
+            </div>
+            <p className="rounded-[18px] bg-[#F3EEE4] p-3">
+              <Both ko={HERO.ko} en={HERO.en} />
+            </p>
+          </>
+        )}
+        {failed && (
+          <p aria-live="polite" className="text-base">
+            <Both ko="마이크를 열 수 없었어요. 마이크를 허용하고 다시 눌러 주세요." en="The microphone could not start. Allow it and tap again." />
+          </p>
+        )}
+        {saved && !recording && (
+          <>
+            <p aria-live="polite" className="text-base">
+              <Both ko={`${saved.seconds}초 녹음했어요. 아래 버튼으로 세 파일을 한 번에 보내 주세요.`} en={`Recorded ${saved.seconds} s. Send all three files with the button below.`} />
+            </p>
+            <button type="button" className={`${PRIMARY} min-h-20 flex-col gap-0 py-3`} onClick={() => void send(saved)}>
+              <span lang="ko" className="text-[26px]">
+                파일 보내기
+              </span>
+              <span lang="en" className="text-base font-normal">
+                Send the files
+              </span>
+            </button>
+          </>
+        )}
+      </section>
+    );
 
   return (
     <section className={`${CARD} flex flex-col gap-3`} aria-labelledby="talkover-h" data-testid="talkover">

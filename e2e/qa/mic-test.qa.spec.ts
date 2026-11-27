@@ -165,3 +165,106 @@ test("mic-test: a talk-over take, saved as the microphone, KIBO's voice as playe
     judge(await qaState(page, info, MIC_TEST, "talkover-recorded", { reflow: true }), `/mic-test talk-over recorded ${vp.width}x${vp.height}`);
   }
 });
+
+// kibo-59 11-27: the owner gave up on the take form ("너무 어려운데?"). Take 1 is one tap at the top: "over", no typed
+// fields, a large cue with the seconds left, then one button that hands the three files to the share sheet.
+test.describe("mic-test: the one-tap take at the top", () => {
+  test.use({ locale: "ko-KR" });
+
+  async function record(page: import("@playwright/test").Page, info: import("@playwright/test").TestInfo, judged: boolean) {
+    const sent: string[] = [];
+    page.on("request", (r) => {
+      if (r.method() !== "GET" || new URL(r.url()).pathname.startsWith("/api/")) sent.push(`${r.method()} ${r.url()}`);
+    });
+    await page.goto("/mic-test");
+    const quick = page.getByTestId("quick-take");
+    await expect(quick).toBeVisible({ timeout: 60_000 });
+    // It comes first, with nothing to fill in.
+    const top = await quick.boundingBox();
+    expect(top!.y).toBeLessThan((await page.getByTestId("browser").boundingBox())!.y);
+    await expect(quick.getByRole("textbox")).toHaveCount(0);
+    await expect(quick.getByRole("radio")).toHaveCount(0);
+    const start = quick.getByRole("button", { name: /녹음 시작 \(16초\)/ });
+    await expect(start).toBeInViewport();
+    if (judged)
+      for (const vp of [VIEWPORTS[1], VIEWPORTS[0]]) {
+        await page.setViewportSize(vp);
+        judge(await qaState(page, info, MIC_TEST, "quick-start", { reflow: true }), `/mic-test quick start ${vp.width}x${vp.height}`);
+      }
+    await start.click();
+    const cue = page.getByTestId("quick-cue");
+    await expect(cue).toContainText("조용히 계세요");
+    await expect(cue).toContainText(/\d+초 남음/);
+    await expect(cue).toContainText("지금 주문을 말하세요", { timeout: 10_000 });
+    // The card's full width while recording.
+    const box = (await cue.boundingBox())!;
+    expect(box.width).toBeGreaterThanOrEqual((await quick.boundingBox())!.width * 0.85);
+    if (judged)
+      for (const vp of [VIEWPORTS[1], VIEWPORTS[0]]) {
+        await page.setViewportSize(vp);
+        judge(await qaState(page, info, MIC_TEST, "quick-recording", { reflow: true }), `/mic-test quick recording ${vp.width}x${vp.height}`);
+      }
+    const send = page.getByTestId("quick-take").getByRole("button", { name: /파일 보내기/ });
+    await expect(send).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId("quick-take").getByRole("button")).toHaveCount(1);
+    if (judged)
+      for (const vp of [VIEWPORTS[1], VIEWPORTS[0]]) {
+        await page.setViewportSize(vp);
+        judge(await qaState(page, info, MIC_TEST, "quick-recorded", { reflow: true }), `/mic-test quick recorded ${vp.width}x${vp.height}`);
+      }
+    return { send, sent };
+  }
+
+  test("where files can be shared: one share call with the three files, named as the watcher expects", async ({ page }, info) => {
+    test.setTimeout(120_000);
+    await page.addInitScript(() => {
+      const w = window as unknown as { __shared: { name: string; type: string; size: number }[][] };
+      w.__shared = [];
+      Object.assign(navigator, {
+        canShare: (d: { files?: File[] }) => Array.isArray(d.files),
+        share: async (d: { files: File[] }) => {
+          w.__shared.push(d.files.map((f) => ({ name: f.name, type: f.type, size: f.size })));
+        },
+      });
+    });
+    const { send, sent } = await record(page, info, true);
+    await send.click();
+    const shared = await page.evaluate(() => (window as unknown as { __shared: { name: string; type: string; size: number }[][] }).__shared);
+    expect(shared).toHaveLength(1);
+    expect(shared[0].map((f) => f.name)).toEqual([
+      expect.stringMatching(/^kibo-talkover-over-\d{8}-\d{6}-mic\.wav$/),
+      expect.stringMatching(/^kibo-talkover-over-\d{8}-\d{6}-ref\.wav$/),
+      expect.stringMatching(/^kibo-talkover-over-\d{8}-\d{6}\.json$/),
+    ]);
+    expect(shared[0].map((f) => f.type)).toEqual(["audio/wav", "audio/wav", "application/json"]);
+    // 16 s of 16-bit mono at 48 kHz or more.
+    expect(shared[0][0].size).toBeGreaterThan(15 * 48_000 * 2);
+    expect(sent).toEqual([]);
+  });
+
+  test("where files cannot be shared: the same button saves the three files", async ({ page }, info) => {
+    test.setTimeout(120_000);
+    const fs = await import("node:fs");
+    await page.addInitScript(() => Object.assign(navigator, { canShare: undefined, share: undefined }));
+    const { send, sent } = await record(page, info, false);
+    const names: string[] = [];
+    const files: string[] = [];
+    page.on("download", async (d) => {
+      names.push(d.suggestedFilename());
+      files.push((await d.path())!);
+    });
+    await send.click();
+    await expect.poll(() => files.length, { timeout: 10_000 }).toBe(3);
+    expect(names).toEqual([
+      expect.stringMatching(/^kibo-talkover-over-\d{8}-\d{6}-mic\.wav$/),
+      expect.stringMatching(/^kibo-talkover-over-\d{8}-\d{6}-ref\.wav$/),
+      expect.stringMatching(/^kibo-talkover-over-\d{8}-\d{6}\.json$/),
+    ]);
+    const marks = JSON.parse(fs.readFileSync(files[2], "utf8"));
+    expect(marks.kind).toBe("kibo-talkover");
+    expect(marks.take).toBe("over");
+    expect(marks.note).toBe("");
+    expect(sent).toEqual([]);
+  });
+});
+

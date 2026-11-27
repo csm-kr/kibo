@@ -211,6 +211,8 @@ export function MicTest() {
         <p className="text-base text-[#4B463F]">For the KIBO team, before recording. No order starts and nothing is sent. A recording is saved only on this phone, when you save it.</p>
       </header>
 
+      <TalkOverRecorder quick onStart={stopMic} />
+
       <section className={CARD} aria-labelledby="browser-h">
         <h2 id="browser-h" className="mb-2 text-xl font-bold">
           This browser
