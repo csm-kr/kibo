@@ -65,6 +65,8 @@ interface Props {
   mode: "phone" | "demo";
   /** /assistant: VOICE_INPUT from the server. "open": the phone listens without a press (ADR-014). /demo holds. */
   voiceInput?: VoiceInput;
+  /** VOICE_BARGE_IN from the server: off stops the customer's voice cutting KIBO off in open mode. Default on. */
+  bargeIn?: boolean;
   examples?: string[];
   claimError?: PhoneLocal["claimError"];
   streamState?: StreamState;
@@ -220,6 +222,7 @@ export function AssistantPanel(props: Props) {
     onNoise: () => setVoiceNote(pt("voiceNoise", locale)),
     onShortHold: () => setVoiceNote(pt(open ? "micOpenTap" : "micHoldHint", locale)),
     input: open ? "open" : "hold",
+    bargeIn: open && props.bargeIn !== false,
     onQuiet: () => setVoiceNote(pt("micOpenQuiet", locale)),
     onMissed: () => setVoiceNote(pt(open ? "micOpenAgain" : "micAgain", locale)),
     voiceOutput,

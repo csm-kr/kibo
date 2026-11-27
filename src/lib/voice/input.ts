@@ -7,3 +7,7 @@ export type VoiceInput = "open" | "hold";
 
 /** Server only: the browser has no VOICE_INPUT and always reads "hold". */
 export const voiceInput = (): VoiceInput => (process.env.VOICE_INPUT === "open" ? "open" : "hold");
+
+/** Server only, open microphone: whether the customer's voice can cut KIBO's reply off (I-474). On unless
+ *  VOICE_BARGE_IN=off, the switch for a phone whose speaker makes KIBO cut itself off; read per request, no rebuild. */
+export const bargeIn = (): boolean => process.env.VOICE_BARGE_IN !== "off";

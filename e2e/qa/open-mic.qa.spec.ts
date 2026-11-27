@@ -85,6 +85,15 @@ async function fakeLive(page: Page) {
       send({ serverContent: { outputTranscription: { text: "Okay." }, modelTurn: { parts: [{ text: "Okay." }] } } });
       send({ serverContent: { turnComplete: true } });
     },
+    /** Live answers aloud: `ms` of a steady voice-like tone at -24 dBFS, 24 kHz PCM, in 1 s chunks. */
+    speak: (ms: number) => {
+      for (let at = 0; at < ms; at += 1000) {
+        const n = (24_000 * Math.min(1000, ms - at)) / 1000;
+        const pcm = Buffer.alloc(n * 2);
+        for (let i = 0; i < n; i++) pcm.writeInt16LE(Math.round(32767 * Math.SQRT2 * 10 ** (-24 / 20) * Math.sin((2 * Math.PI * 180 * i) / 24_000)), i * 2);
+        send({ serverContent: { modelTurn: { parts: [{ inlineData: { mimeType: "audio/pcm;rate=24000", data: pcm.toString("base64") } }] } } });
+      }
+    },
     /** Live heard the words and calls a tool for them. */
     call: (heard: string, name: string) => {
       send({ serverContent: { inputTranscription: { text: heard } } });
@@ -157,6 +166,33 @@ test.describe("open microphone (VOICE_INPUT=open)", () => {
     await expect(page.getByText("누르지 않아도 돼요. 바로 말씀하세요.")).toBeVisible();
     await expect(page.getByText("버튼을 누르고 있는 동안 말해 주세요.")).toHaveCount(0);
     await check(page, info, "P2-open-short-tap-ko-large");
+  });
+
+  test("P2: barge-in: the customer talking over KIBO's reply stops it and goes up; a neighbour 10 dB under does not (I-474)", async ({ page, request }, info) => {
+    const live = await fakeLive(page);
+    await openPhone(page, request);
+    await page.getByRole("button", { name: "마이크 켜기" }).click();
+    await expect(mic(page)).toHaveAttribute("data-voice-state", "ready");
+    // The first turn anchors the customer's level.
+    await say(page, "enrol-ko");
+    await expect.poll(() => live.sent(), { timeout: 5000 }).toEqual(["audio", "end"]);
+    // KIBO answers for 8 s; a neighbour 10 dB under the customer talks over it: KIBO goes on.
+    live.speak(8000);
+    await expect(mic(page)).toHaveAttribute("data-voice-state", "speaking");
+    await say(page, "chat-Charon", -36);
+    await expect(mic(page)).toHaveAttribute("data-voice-state", "speaking");
+    expect(live.sent()).toEqual(["audio", "end"]);
+    // The customer talks over it: KIBO stops within about half a second of talk and the words go up.
+    const said = say(page, "hero-ko");
+    const from = Date.now();
+    await expect(mic(page)).toHaveAttribute("data-voice-state", "listening", { timeout: 2000 });
+    const cutMs = Date.now() - from;
+    expect(cutMs).toBeLessThan(1500);
+    await expect.poll(() => live.sent()).toEqual(["audio", "end", "audio"]);
+    await expect(page.getByText("말씀 듣고 있어요…", { exact: true })).toBeVisible();
+    await check(page, info, "P2-open-barge-in-ko-large");
+    await said;
+    await expect.poll(() => live.sent(), { timeout: 5000 }).toEqual(["audio", "end", "audio", "end"]);
   });
 
   test("P3: speech under the customer's level for about 3 s shows the hint to hold", async ({ page, request }, info) => {

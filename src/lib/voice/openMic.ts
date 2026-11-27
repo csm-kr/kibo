@@ -14,6 +14,19 @@ import { loudGate } from "./loudGate";
 //   customer, or one whose first turn was a neighbour's, is heard from then on.
 // - About 3 s of speech under the bar with no turn opened: one hint to hold the button (also after a louder passer-by
 //   lifted the level over the customer, loudGate.ts).
+// - Barge-in (I-474; owner 11-27: "it must listen while it speaks"): the phone holds exactly what KIBO plays
+//   (playRef.ts), so while it plays, a frame is judged against it. `coupling` is how far the microphone sits from what
+//   played (mic dB - reference dB), learnt as the 75th percentile over KIBO's voiced frames, the greeting clip's included,
+//   across replies: low with good echo cancellation, high with poor. A frame is the customer over KIBO when it is
+//   BARGE_OVER_REF_DB over the reference + coupling and within BARGE_UNDER_ANCHOR_DB of the customer's anchored level
+//   (so a neighbour under the bar never cuts KIBO off); BARGE_NEED of the last BARGE_WINDOW frames (0.32 s of speech
+//   within 0.6 s) cut
+//   in where the hook allows it (`barge`: connected or ordering, not the greeting clip, not a hold, the switch on): the
+//   hook stops KIBO as a press does, and the turn opens reaching back to the run's first frame. Until the coupling is
+//   known it is taken as COUPLING_DEFAULT_DB (the echo as loud as what played), which keeps the bar over any customer;
+//   a phone whose echo stays that loud never cuts in (today's half-duplex). Before a first turn has anchored there is
+//   no customer level, so no cut-in. Nothing heard while KIBO plays moves the level, the floor or the epoch. In KIBO's
+//   pauses (nothing playing, past the mute tail) the hook lets the gate hear as usual (useLiveVoice listen).
 // - `epoch()`: how many times the level changed hands. useLiveVoice tells heard.ts the epoch each turn ended in, and a
 //   turn that ended before the latest change does not count as the customer's.
 
@@ -22,10 +35,45 @@ export const LOOK_BACK_FRAMES = 30;
 /** Speech kept out for this long, counted while no turn opens: the screen suggests holding the button. */
 export const QUIET_HINT_MS = 3000;
 const FRAME_MS = 40;
+/** Barge-in: how many of the last BARGE_WINDOW frames must be over the bar. Real speech dips between syllables: on the
+ *  rehearsal clips at the customer's level, 8 of 15 fire 0.44-0.6 s into the line, 12 of 15 not before 4 s. */
+export const BARGE_WINDOW = 15;
+export const BARGE_NEED = 8;
+/** How far over KIBO's own voice (the reference + the coupling) the customer must be. */
+export const BARGE_OVER_REF_DB = 8;
+/** And at least the customer's anchored level less this: the gate's own bar (DEPTH_DB), so a voice it keeps out (a
+ *  neighbour 10 dB under) never cuts KIBO off. At 3 dB, 12 of 15 frames of the customer's own order line never got
+ *  there (the anchor is the loud part of their speech). */
+export const BARGE_UNDER_ANCHOR_DB = 6;
+/** The coupling until it is learnt: the echo as loud as what played, which keeps barge-in off. */
+export const COUPLING_DEFAULT_DB = 0;
+/** KIBO's voiced frames needed before the coupling counts as learnt (about 0.5 s), and how many are kept (10 s). */
+export const COUPLING_MIN_FRAMES = 12;
+const COUPLING_FRAMES = 250;
+/** A reference frame this loud is KIBO speaking (Live's voice sits around -20 to -30 dBFS), not a pause. */
+const VOICED_REF_DB = -50;
+/** The turn starts this many frames before the first frame over the bar (0.2 s, the gate's pre-roll). */
+const BARGE_PRE_ROLL = 5;
+
+/** The coupling's quantile: the customer's frames over the bar are kept out of it, so what remains is KIBO's echo, its
+ *  pauses and the room; the median of that sat low (the frames before the echo arrives and KIBO's own pauses), and
+ *  echo alone cut in at 0 dB coupling. */
+const COUPLING_QUANTILE = 0.75;
+
+function quantile(xs: number[], p: number): number {
+  const s = [...xs].sort((a, b) => a - b);
+  return s[Math.min(s.length - 1, Math.floor(p * s.length))];
+}
 
 /** `own` on an opening: the gate took it as the customer's speech, at their anchored level and not a turn running on
  *  out of the 10 s cap (heard.ts; the server's confirm guard). */
-export type MicStep = { kind: "none" } | { kind: "open"; back: number; own: boolean } | { kind: "close" } | { kind: "hint" };
+export type MicStep =
+  | { kind: "none" }
+  | { kind: "open"; back: number; own: boolean }
+  | { kind: "close" }
+  | { kind: "hint" }
+  /** Barge-in: stop KIBO, then open the turn as "open" does; `back` reaches into the frames heard while deaf. */
+  | { kind: "barge"; back: number; own: boolean };
 const NONE: MicStep = { kind: "none" };
 
 export function openMic() {
@@ -38,11 +86,47 @@ export function openMic() {
   let hinted = false;
   /** The greeting clip plays, or the deaf frames run on straight after it (its mute tail). */
   let inClip = false;
+  /** Barge-in: the last frame was deaf; frames heard since KIBO began playing; whether each of the last was over. */
+  let wasDeaf = false;
+  let playing = 0;
+  let over: boolean[] = [];
+  /** mic dB - reference dB on KIBO's voiced frames, across replies (the newest COUPLING_FRAMES). */
+  const coupling: number[] = [];
+
+  const couplingDb = () => (coupling.length >= COUPLING_MIN_FRAMES ? quantile(coupling, COUPLING_QUANTILE) : COUPLING_DEFAULT_DB);
+
+  /** One frame while KIBO plays: learns the coupling, and returns a barge step when the customer talks over KIBO. */
+  function playFrame(db: number, ref: number | null, barge: boolean): MicStep {
+    playing++;
+    const anchor = g.anchored ? g.level() : null;
+    const isOver =
+      barge && anchor !== null && db >= anchor - BARGE_UNDER_ANCHOR_DB && db >= (ref ?? -Infinity) + couplingDb() + BARGE_OVER_REF_DB;
+    // The customer's frames are not KIBO's echo: they stay out of the coupling.
+    if (!isOver && ref !== null && ref >= VOICED_REF_DB) {
+      coupling.push(db - ref);
+      if (coupling.length > COUPLING_FRAMES) coupling.shift();
+    }
+    over.push(isOver);
+    if (over.length > BARGE_WINDOW) over.shift();
+    if (!barge || over.filter(Boolean).length < BARGE_NEED) return NONE;
+    const back = Math.min(LOOK_BACK_FRAMES, playing, over.length - over.indexOf(true) + BARGE_PRE_ROLL);
+    over = [];
+    g.openNow(back * FRAME_MS);
+    underMs = 0;
+    hinted = false;
+    return { kind: "barge", back, own: g.anchored && !g.fromCap };
+  }
 
   return {
     /** One microphone frame's level. `deaf`: the phone's voice plays or a reply is under way. `clip`: that voice is the
-     *  greeting clip. */
-    frame(db: number, deaf: boolean, clip = false): MicStep {
+     *  greeting clip. `barge`: the hook allows a cut-in by voice now (see the barge-in rule above). `ref`: the loudest
+     *  KIBO's own voice could be in this frame (playRef.ts), null when nothing plays. */
+    frame(db: number, deaf: boolean, clip = false, barge = false, ref: number | null = null): MicStep {
+      if (deaf && !wasDeaf) {
+        playing = 0;
+        over = [];
+      }
+      wasDeaf = deaf;
       if (held) {
         if (!deaf) heldLevels.push(db);
         return NONE;
@@ -50,9 +134,11 @@ export function openMic() {
       if (deaf) {
         inClip ||= clip;
         if (inClip) g.hearClip(db);
-        if (!g.isOpen) return NONE;
-        g.interrupt();
-        return { kind: "close" };
+        if (g.isOpen) {
+          g.interrupt();
+          return { kind: "close" };
+        }
+        return playFrame(db, ref, barge && !inClip);
       }
       inClip = false;
       const was = g.isOpen;

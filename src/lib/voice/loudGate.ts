@@ -234,6 +234,20 @@ export function loudGate(reachBack: "run" | "near" = REACH_BACK, rules: ClipRule
       run = [];
       hang = 0;
     },
+    /** Barge-in (openMic.ts): a turn the gate did not hear begin, because the phone was deaf while KIBO spoke, opens
+     *  now as if it began `backMs` ago. Nothing heard while deaf reaches the level, the anchor or the epoch. */
+    openNow(backMs: number) {
+      if (open) return;
+      const t = k * FRAME_MS;
+      const prevEnd = closed.length ? closed[closed.length - 1][1] : 0;
+      open = true;
+      start = Math.max(prevEnd, t - backMs, 0);
+      fromCap = false;
+      near = [];
+      run = [];
+      lastNearEnd = t;
+      hang = HANG;
+    },
     /** The levels of a hold (the person's own speech, by their press) set the level; under 0.6 s changes nothing. */
     anchorTo(levels: number[]) {
       const v = runLevel(levels);

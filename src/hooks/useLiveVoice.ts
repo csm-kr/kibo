@@ -13,6 +13,7 @@ import type { VoiceInput } from "@/lib/voice/input";
 import { heardLog } from "@/lib/voice/heard";
 import { frameDb } from "@/lib/voice/loudGate";
 import { LOOK_BACK_FRAMES, openMic } from "@/lib/voice/openMic";
+import { playRef } from "@/lib/voice/playRef";
 import { CATCH_UP_GAP_MS, END, heldBack } from "@/lib/voice/heldBack";
 import { e2eFrame, e2eMarks, e2eOutput, frameRms } from "@/lib/voice/e2eMarks";
 import { base64ToFloat32, downsampleTo16k, int16ToBase64 } from "@/lib/voice/pcm";
@@ -79,6 +80,9 @@ export interface LiveVoiceOptions {
   input?: VoiceInput;
   /** Open microphone: someone kept talking under the gate's bar for about 3 s; suggest holding the button. */
   onQuiet?(): void;
+  /** Open microphone: the customer can cut KIBO's reply off by talking over it (openMic.ts barge-in, I-474). The
+   *  server's VOICE_BARGE_IN=off turns it off without a rebuild. */
+  bargeIn?: boolean;
 }
 
 const OUTPUT_RATE = 24000;
@@ -123,6 +127,8 @@ interface Run {
   userText: string;
   aiText: string;
   stopped: boolean;
+  /** What the phone plays, as a level envelope on the context's clock: barge-in judges the microphone against it. */
+  ref: ReturnType<typeof playRef>;
   /** For UX "Noise": the running response answered something the user said, and ran a tool. */
   respHeard: boolean;
   respTools: boolean;
@@ -187,6 +193,9 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
   // VOICE_INPUT=open: the gate, the last frames it heard (its look-back reaches into them), and the finger, which wins.
   const mic = openMic();
   const heard: string[] = [];
+  // Barge-in: the frames heard since KIBO began playing (the look-back of a cut-in), and whether the last was deaf.
+  const played: string[] = [];
+  let wasDeaf = false;
   let finger = false;
   // Whose words each utterance was, and what Live heard, for a spoken confirm (heard.ts; the server decides).
   const said = heardLog();
@@ -252,6 +261,7 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
     }
     r.sources.clear();
     if (clip) return void r.sources.add(clip);
+    r.ref.clear();
     r.clip = null;
     r.playEnd = 0;
     r.mutedUntil = performance.now() + MUTE_TAIL_MS;
@@ -351,23 +361,34 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
    * where the person began: those frames wait in heldBack and go up at four times real time, the frame now and the
    * ones after behind them (sendFrame). A closing is a release.
    */
-  function listen(r: Run, frame: Float32Array): boolean {
-    const deaf = aiSpeaking(r) || (turns.responding && !r.dropReply);
-    const step = mic.frame(frameDb(frame), deaf, r.clip !== null);
-    if (!deaf && !finger) {
-      heard.push(int16ToBase64(downsampleTo16k(frame, r.ctx.sampleRate)));
-      if (heard.length > LOOK_BACK_FRAMES) heard.shift();
+  function listen(r: Run, frame: Float32Array, t: number): boolean {
+    // Barge-in (I-474): where a press may cut KIBO off, so may the voice. Then the gate is deaf only while KIBO's
+    // voice plays (and its mute tail), not for a whole reply: in its pauses and while a tool call runs it hears as
+    // usual, and while it plays openMic judges each frame against what plays (playRef.ts).
+    const canCut = o.bargeIn === true && r.live !== null && CUT_IN_STATES.has(o.status) && r.clip === null;
+    const playing = aiSpeaking(r);
+    const deaf = canCut ? playing : playing || (turns.responding && !r.dropReply);
+    const step = mic.frame(frameDb(frame), deaf, r.clip !== null, canCut, playing ? r.ref.at(t) : null);
+    if (deaf && !wasDeaf) played.length = 0;
+    wasDeaf = deaf;
+    if (!finger && (!deaf || canCut)) {
+      const into = deaf ? played : heard;
+      into.push(int16ToBase64(downsampleTo16k(frame, r.ctx.sampleRate)));
+      if (into.length > LOOK_BACK_FRAMES) into.shift();
     }
     if (step.kind === "close") {
       said.ended(mic.epoch());
       release(true);
     } else if (step.kind === "hint") o.onQuiet?.();
-    else if (step.kind === "open" && !hold.held) {
+    else if ((step.kind === "open" || step.kind === "barge") && !hold.held) {
+      // The customer talked over KIBO, or the gate opened in a pause of a reply still under way: KIBO stops, as for
+      // a press.
+      if (step.kind === "barge" || (canCut && turns.responding)) cutIn(r);
       r.greeter.skip();
       hold.press(performance.now());
       said.spoke(step.own, undefined, mic.epoch());
       // Everything but the frame now: sendFrame takes that one.
-      for (const earlier of heard.slice(-step.back, -1)) if (!back.add(earlier)) break;
+      for (const earlier of (step.kind === "barge" ? played : heard).slice(-step.back, -1)) if (!back.add(earlier)) break;
       if (r.answerTimer) clearTimeout(r.answerTimer);
       r.answerTimer = null;
       setState("listening");
@@ -411,6 +432,13 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
     }
   }
 
+  /** KIBO stops at once and the rest of the reply under way is not played: a press, or the voice (barge-in). */
+  function cutIn(r: Run) {
+    r.dropReply = turns.responding;
+    stopPlayback(r);
+    r.mutedUntil = 0;
+  }
+
   /** The mic button went down. Call from the pointer or key event. */
   function press() {
     const r = run;
@@ -430,12 +458,8 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
       setState("listening");
       return;
     }
-    if (aiSpeaking(r) && CUT_IN_STATES.has(o.status)) {
-      // The person comes first (owner 10-18): the AI stops at once and the rest of its reply is not played.
-      r.dropReply = turns.responding;
-      stopPlayback(r);
-      r.mutedUntil = 0;
-    }
+    // The person comes first (owner 10-18): the AI stops at once and the rest of its reply is not played.
+    if (aiSpeaking(r) && CUT_IN_STATES.has(o.status)) cutIn(r);
     // The fake mic may be mid-sentence: wait for its next silence, then send one whole utterance.
     if (marks) Object.assign(marks, { open: false, quietSince: null });
     hold.press(performance.now());
@@ -490,6 +514,7 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
     src.connect(r.ctx.destination);
     const at = Math.max(r.ctx.currentTime, r.playEnd);
     src.start(at);
+    if (o.input === "open") r.ref.add(at, buf.getChannelData(0), buf.sampleRate);
     r.playEnd = at + buf.duration;
     r.sources.add(src);
     setState("speaking");
@@ -798,6 +823,7 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
       timer: null,
       tools: Promise.resolve(),
       userText: "",
+      ref: playRef(),
       aiText: "",
       stopped: false,
       respHeard: false,
@@ -844,7 +870,7 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
       if (r.stopped) return free(r);
       const node = new AudioWorkletNode(ctx, "pcm-recorder");
       node.port.onmessage = (e: MessageEvent<Float32Array>) => {
-        const opened = o.input === "open" && listen(r, e.data);
+        const opened = o.input === "open" && listen(r, e.data, ctx.currentTime);
         sendFrame(r, e.data);
         // The look-back waits in heldBack: on an open connection it goes up now.
         if (opened && r.live) catchUp(r);

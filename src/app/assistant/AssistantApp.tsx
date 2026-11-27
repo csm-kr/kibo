@@ -19,7 +19,17 @@ const setAiVoice = (aiVoice: boolean) => setPhoneSettings({ aiVoice });
 const setLargeText = (largeText: boolean) => setPhoneSettings({ largeText });
 
 /** Standalone /assistant: owns the claim and the connection; /demo passes its own tokens to AssistantPanel. */
-export function AssistantApp({ sessionId, kiosks, voiceInput }: { sessionId: string | null; kiosks: Record<string, KioskData>; voiceInput?: VoiceInput }) {
+export function AssistantApp({
+  sessionId,
+  kiosks,
+  voiceInput,
+  bargeIn,
+}: {
+  sessionId: string | null;
+  kiosks: Record<string, KioskData>;
+  voiceInput?: VoiceInput;
+  bargeIn?: boolean;
+}) {
   // Language, AI voice and larger text, as chosen on /app (or here: the app bar and the dock change them too).
   const settings = usePhoneSettings();
   // null until hydration has read the user agent; the claim waits until then, or it would run before the hold.
@@ -52,6 +62,7 @@ export function AssistantApp({ sessionId, kiosks, voiceInput }: { sessionId: str
         onLargeTextChange={setLargeText}
         mode="phone"
         voiceInput={voiceInput}
+        bargeIn={bargeIn}
         examples={examplesFor(kiosk.kioskId, settings.locale)}
         claimError={ps.claimError}
         streamState={ps.streamState}
