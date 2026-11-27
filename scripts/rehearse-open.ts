@@ -15,6 +15,7 @@
 //
 //   VOICE_INPUT=open STORE=memory npx next start -p 3300 > <log> 2>&1
 //   npx tsx scripts/rehearse-open.ts --conditions alone,chat,menu --runs 6 --server-log <log> --cap-won 100000 [--ledger <spend.json>]
+//   [--lang ko] [--fake-live]
 // Each run is one session and one voice start. Live usage is priced as the bench's ledger does.
 
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
@@ -56,16 +57,41 @@ const WAIT_MS = 20_000;
 // --first-after-clip (kibo-59 11-27): in the babble conditions the first line starts 0.3 s after the greeting clip
 // ends (the first "speaking" gives way), as most people answer, instead of at the fixed time.
 const FIRST_AFTER_CLIP = process.argv.includes("--first-after-clip");
+// --lang ko (kibo-59 11-27): the Korean clips (e2e/fixtures/open/*-ko.wav, the neighbours' too) on a ko-KR phone.
+const LANG = arg("lang", "en");
+if (LANG !== "en" && LANG !== "ko") throw new Error(`--lang ${LANG}: en or ko`);
+// --fake-live: no Live session and no token. The phone's Live socket goes to a fake that answers each turn with the
+// transcript of the clip just said and nothing else, for checking the harness itself (clips, locale, rows) at no cost.
+const FAKE_LIVE = process.argv.includes("--fake-live");
+/** The phone's words the harness reads or presses (src/lib/i18n/phone.ts micOpenQuiet, micTurnOn). */
+const HINT = LANG === "ko" ? "잘 안 들려요" : "Can't hear you well";
+const MIC_ON = LANG === "ko" ? "마이크 켜기" : "Turn on the microphone";
 
 const b64 = (name: string) => readFileSync(join(DIR, `${name}.wav`)).toString("base64");
+const NEIGHBOUR = LANG === "ko" ? "-ko" : "";
 const CLIPS = {
-  enrol: b64("enrol-en"),
-  hero: b64("hero-en"),
-  pay: b64("pay-en"),
-  yes: b64("yes-en"),
-  chat: ["Charon", "Puck", "Fenrir"].map((v) => b64(`chat-${v}`)),
-  menu: ["Charon", "Puck", "Fenrir"].map((v) => b64(`menu-${v}`)),
+  enrol: b64(`enrol-${LANG}`),
+  hero: b64(`hero-${LANG}`),
+  pay: b64(`pay-${LANG}`),
+  yes: b64(`yes-${LANG}`),
+  chat: ["Charon", "Puck", "Fenrir"].map((v) => b64(`chat-${v}${NEIGHBOUR}`)),
+  menu: ["Charon", "Puck", "Fenrir"].map((v) => b64(`menu-${v}${NEIGHBOUR}`)),
 };
+/** What each customer clip says (the bench's texts), for --fake-live's transcripts. */
+const SAYS: Record<string, string> =
+  LANG === "ko"
+    ? {
+        enrol: "안녕하세요, 오늘은 여기서 먹고 갈게요. 메뉴 먼저 볼게요.",
+        hero: "치즈버거 세트 두 개 주세요. 하나는 피클 빼고, 음료는 제로콜라랑 사이다로요.",
+        pay: "그게 다예요. 결제할게요.",
+        yes: "네, 결제해 주세요.",
+      }
+    : {
+        enrol: "Hi, I'm eating here today. Let me have a look at the menu first.",
+        hero: "Two cheeseburger sets. One without pickles. Drinks zero cola and cider.",
+        pay: "That's all. I'll pay.",
+        yes: "Yes, please pay.",
+      };
 
 // A string, not a function: tsx adds helpers to functions that the page does not have.
 const FAKE_MIC = `(() => {
@@ -117,6 +143,7 @@ interface Cmd {
 }
 interface Run {
   condition: string;
+  lang: string;
   run: number;
   ok: boolean;
   paidAt: number | null;
@@ -180,6 +207,7 @@ const serverLines = () => (SERVER_LOG && existsSync(SERVER_LOG) ? readFileSync(S
 async function one(condition: string, run: number, ip: string): Promise<Run> {
   const out: Run = {
     condition,
+    lang: LANG,
     run,
     ok: false,
     paidAt: null,
@@ -208,7 +236,7 @@ async function one(condition: string, run: number, ip: string): Promise<Run> {
   try {
     const ctx = await browser.newContext({
       viewport: { width: 390, height: 844 },
-      locale: "en-US",
+      locale: LANG === "ko" ? "ko-KR" : "en-US",
       isMobile: true,
       hasTouch: true,
       permissions: ["microphone"],
@@ -216,6 +244,29 @@ async function one(condition: string, run: number, ip: string): Promise<Run> {
     });
     const phone = await ctx.newPage();
     await phone.addInitScript(FAKE_MIC);
+    if (FAKE_LIVE) {
+      await phone.route("**/api/live-token", (route) =>
+        route.fulfill({ json: { ok: true, token: "fake", model: "fake-live", expiresAt: Date.now() + 180_000, voiceSeconds: 600 } }),
+      );
+      await phone.routeWebSocket(/generativelanguage\.googleapis\.com/, (ws) => {
+        let setup = false;
+        ws.onMessage((m) => {
+          const text = String(m);
+          if (!setup) {
+            setup = true;
+            return ws.send(JSON.stringify({ setupComplete: {} }));
+          }
+          if (!text.includes("audioStreamEnd")) return;
+          const said = SAYS[out.lines.at(-1)?.clip ?? ""];
+          if (said) {
+            ws.send(JSON.stringify({ serverContent: { inputTranscription: { text: said } } }));
+            // A routed socket's frames do not reach the page's websocket events: the transcript is recorded here.
+            out.transcripts.push(`${Date.now() - t0}:${said}`);
+          }
+          ws.send(JSON.stringify({ serverContent: { turnComplete: true } }));
+        });
+      });
+    }
     const t0 = Date.now();
     phone.on("response", async (res: Response) => {
       if (res.request().method() !== "POST" || !res.url().endsWith("/api/command")) return;
@@ -261,11 +312,11 @@ async function one(condition: string, run: number, ip: string): Promise<Run> {
     await phone.goto(created.claimUrl.replace(/^https?:\/\/[^/]+/, BASE));
     // The mic's state, and whether the under-bar hint shows (it is read in the same poll, so it costs no extra call).
     const state = () =>
-      phone.evaluate(() => [
+      phone.evaluate((hintText) => [
         document.querySelector("[data-voice-state]")?.getAttribute("data-voice-state") ?? "none",
-        document.body.innerText.includes("Can't hear you well") ? "hint" : "",
+        document.body.innerText.includes(hintText) ? "hint" : "",
         document.querySelector("[data-voice-state]")?.getAttribute("data-barge-heard") ?? "0",
-      ]);
+      ], HINT);
     let last = "";
     let hintShown = false;
     let keptCuts = 0;
@@ -329,7 +380,7 @@ async function one(condition: string, run: number, ip: string): Promise<Run> {
       return want();
     };
 
-    await phone.getByRole("button", { name: "Turn on the microphone" }).click({ timeout: 60_000 });
+    await phone.getByRole("button", { name: MIC_ON }).click({ timeout: 60_000 });
     if (condition === "chat" || condition === "menu") {
       const list = condition === "chat" ? CLIPS.chat : CLIPS.menu;
       // Runs until the page closes, which rejects it.
