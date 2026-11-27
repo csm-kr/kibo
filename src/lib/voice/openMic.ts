@@ -420,7 +420,8 @@ export function openMic(rules: OwnRules = { ownRule: OWN_RULE, ownReference: OWN
       // (I-524, kibo-fd 11-27). Not only to a real hold: a quiet customer the gate keeps out is let in by their hold.
       // Stated limit, as 540a1f1: a press held over someone else's speech still anchors to that voice.
       const voiced = floor !== null && heldLevels.filter((db) => db >= floor + SPEECH_OVER_FLOOR_DB).length >= HOLD_SPEECH_FRAMES;
-      if (voiced) g.anchorTo(heldLevels);
+      // From the first spoken frame: press, a pause to think, then "네" read the pause as the level (kibo-fd seqb B2).
+      if (voiced) g.anchorTo(heldLevels.slice(heldLevels.findIndex((db) => db >= floor + SPEECH_OVER_FLOOR_DB)));
       heldLevels = [];
       return real;
     },

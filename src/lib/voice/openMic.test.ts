@@ -760,6 +760,21 @@ describe("openMic: after a real hold, the gate stays shut until the reply begins
     expect(feed(m, [...q(1500), ...t(-32, 1000)]).map((s) => s.step.kind)).toEqual(["open"]);
   });
 
+  it("press, think, then a short word: the level is read from the first spoken frame, not the silence before it (I-524, kibo-fd seqb B2)", () => {
+    const m = anchored();
+    // A 0.5 s pause, "네" for 0.5 s, the finger up 0.2 s later: the anchor went to the room (-58.6).
+    m.press();
+    feed(m, [...q(500), ...t(-20, 500), ...q(200)]);
+    m.release();
+    expect(m.level()).toBeCloseTo(-20, 0);
+    // A quiet customer who pauses before speaking is still let in (B3).
+    const quiet = anchored();
+    quiet.press();
+    feed(quiet, [...q(500), ...t(-32, 800)]);
+    quiet.release();
+    expect(quiet.level()).toBeCloseTo(-32, 0);
+  });
+
   it("a stated limit (I-524, as 540a1f1): a press held over someone else's speech while the customer is silent anchors to that voice", () => {
     const m = anchored();
     m.press();
