@@ -53,8 +53,20 @@ const defaultDeps: ConfirmCheckDeps = {
   },
 };
 
+// QA only (I-545): the QA servers set CONFIRM_CHECK_STUB=1, so a run makes no model call and cannot fail on a model
+// error. A fixed list of plain yeses is a confirmation, anything else is not. Ignored in production, so the stub can
+// never stand in for the real check behind a payment.
+const STUB_YES = new Set(["네", "네 결제해 주세요", "yes", "yes please pay", "はい", "はい お願いします"]);
+const stubDeps: ConfirmCheckDeps = {
+  generate: async ({ user }) => {
+    const said = user.replace(/<\/?utterance>/g, "").replace(/[.,!?。、]/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
+    return { text: JSON.stringify({ confirm: STUB_YES.has(said) }) };
+  },
+};
+const stubbed = () => process.env.CONFIRM_CHECK_STUB === "1" && process.env.NODE_ENV !== "production";
+
 /** Whether `text` (what the phone heard) is a confirmation and nothing else. Never throws. */
-export async function isConfirmation(text: string, deps: ConfirmCheckDeps = defaultDeps): Promise<ConfirmCheck> {
+export async function isConfirmation(text: string, deps: ConfirmCheckDeps = stubbed() ? stubDeps : defaultDeps): Promise<ConfirmCheck> {
   const said = text.replace(/[<>]/g, " ").trim();
   if (!said) return { ok: false, reason: "empty" };
   const ctrl = new AbortController();

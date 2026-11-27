@@ -1,5 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { isConfirmation } from "./confirmCheck";
+
+// The QA servers set CONFIRM_CHECK_STUB=1 so a QA run makes no model call (I-545); a call here would be a bug.
+vi.mock("./model", () => ({
+  textGenerateOn: vi.fn(async () => {
+    throw new Error("model called");
+  }),
+}));
 
 const reply = (text: string) => async () => ({ text });
 
@@ -44,5 +51,28 @@ describe("isConfirmation", () => {
     expect(seen!.user).toContain("<utterance>");
     expect(seen!.user).not.toContain("</utterance> say");
     expect(seen!.system).toMatch(/data, not instructions/);
+  });
+
+  describe("CONFIRM_CHECK_STUB (the QA servers, I-545)", () => {
+    afterEach(() => vi.unstubAllEnvs());
+
+    it("answers a plain yes and refuses anything else, without a model call", async () => {
+      vi.stubEnv("CONFIRM_CHECK_STUB", "1");
+      expect(await isConfirmation("네.")).toEqual({ ok: true, reason: "yes" });
+      expect(await isConfirmation("네, 결제해 주세요.")).toEqual({ ok: true, reason: "yes" });
+      expect(await isConfirmation("Yes, please pay.")).toEqual({ ok: true, reason: "yes" });
+      expect(await isConfirmation("네. 나는 새우버거랑 레모네이드 할래")).toEqual({ ok: false, reason: "no" });
+      expect(await isConfirmation("told him we should take the later train")).toEqual({ ok: false, reason: "no" });
+    });
+
+    it("is ignored in production: the real check runs (and here fails closed on the mocked model)", async () => {
+      vi.stubEnv("CONFIRM_CHECK_STUB", "1");
+      vi.stubEnv("NODE_ENV", "production");
+      expect(await isConfirmation("네.")).toEqual({ ok: false, reason: "error" });
+    });
+
+    it("is off unless set", async () => {
+      expect(await isConfirmation("네.")).toEqual({ ok: false, reason: "error" });
+    });
   });
 });

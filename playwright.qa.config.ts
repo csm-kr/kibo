@@ -47,7 +47,7 @@ export default defineConfig({
       url: "http://localhost:3200/api/health",
       // SHORT_APP_URL: the kiosk shows the short production host, as it will once deployed (12-phone-app:6). The E2E
       // config leaves it unset, so `npm run test:e2e` covers the "<host>/app" fallback.
-      env: { STORE: "memory", KIBO_DEV_CACHE: "off", SHORT_APP_URL: "kibo-2026.web.app" },
+      env: { STORE: "memory", KIBO_DEV_CACHE: "off", CONFIRM_CHECK_STUB: "1", SHORT_APP_URL: "kibo-2026.web.app" },
       reuseExistingServer: false,
       timeout: 120_000,
     },
@@ -56,7 +56,7 @@ export default defineConfig({
       // the two dev servers never share one.
       command: "npm run dev -- --port 3201",
       url: "http://localhost:3201/api/health",
-      env: { STORE: "memory", KIBO_DEV_CACHE: "off", VOICE_INPUT: "open", KIBO_DIST_DIR: ".next-qa-open" },
+      env: { STORE: "memory", KIBO_DEV_CACHE: "off", CONFIRM_CHECK_STUB: "1", VOICE_INPUT: "open", KIBO_DIST_DIR: ".next-qa-open" },
       reuseExistingServer: false,
       timeout: 120_000,
     },
@@ -66,7 +66,7 @@ export default defineConfig({
       // "VOICE_CONFIRM=hold".
       command: "npm run dev -- --port 3202",
       url: "http://localhost:3202/api/health",
-      env: { STORE: "memory", KIBO_DEV_CACHE: "off", VOICE_INPUT: "open", VOICE_CONFIRM: "hold", VOICE_TRACE: "1", KIBO_DIST_DIR: ".next-qa-confirm-hold" },
+      env: { STORE: "memory", KIBO_DEV_CACHE: "off", CONFIRM_CHECK_STUB: "1", VOICE_INPUT: "open", VOICE_CONFIRM: "hold", VOICE_TRACE: "1", KIBO_DIST_DIR: ".next-qa-confirm-hold" },
       reuseExistingServer: false,
       timeout: 120_000,
     },
