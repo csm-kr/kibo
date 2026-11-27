@@ -1500,6 +1500,17 @@ test.describe("the metro ticket machine on the phone", () => {
         });
         expect(box.lines, await name.innerText()).toBeLessThanOrEqual(box.words);
       }
+      // kibo-fd's tidy table row 12: Undo stays on the title's row (it dropped to its own row at ko 320 large).
+      const title = (await cart.getByRole("heading").boundingBox())!;
+      const undo = (await cart.getByRole("button", { name: pt("undo", lang.id) }).boundingBox())!;
+      expect(undo.y).toBeLessThan(title.y + title.height / 2);
+      // …and the title itself stays one line; only the count may wrap under it.
+      const titleLines = await cart.getByRole("heading").evaluate((el) => {
+        const range = document.createRange();
+        range.selectNodeContents(el.firstChild!);
+        return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
+      });
+      expect(titleLines).toBe(1);
     });
 
     await s.phone("offerChoices", stations);

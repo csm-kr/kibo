@@ -83,15 +83,18 @@ export function OrderCard(props: {
   const count = cart.reduce((n, line) => n + line.qty, 0);
   return (
     <section aria-labelledby={titleId} className={`${CARD} flex flex-col gap-2`}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id={titleId} className="text-xl font-bold">
+      {/* Undo keeps the title's row (kibo-fd's tidy table row 12: at 320 wide with larger text it took a row of its
+          own and pushed a ticket below the fold). There it is its icon alone, its name kept for screen readers, and
+          the count may wrap under the title. */}
+      <div className="flex items-start justify-between gap-2">
+        <h2 id={titleId} className="min-w-0 text-xl font-bold text-wrap">
           {pt("cartTitle", locale, kiosk.domain)}
-          {count > 0 && <span className="font-normal text-muted"> · {countAfterTitle(count, locale, kiosk.domain)}</span>}
+          {count > 0 && <span className="font-normal whitespace-nowrap text-muted"> · {countAfterTitle(count, locale, kiosk.domain)}</span>}
         </h2>
         {props.onUndo && (
-          <button type="button" onClick={props.onUndo} disabled={!props.canUndo} className={`${QUIET} -mr-2`}>
+          <button type="button" onClick={props.onUndo} disabled={!props.canUndo} className={`${QUIET} relative -mr-2 flex-none`}>
             <Undo2 {...ICON} />
-            {pt("undo", locale)}
+            <span className="max-[340px]:sr-only">{pt("undo", locale)}</span>
           </button>
         )}
       </div>
