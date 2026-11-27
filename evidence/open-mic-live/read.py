@@ -54,13 +54,16 @@ def order_line_whole(text, lang):
 
 
 def cart_right(cart):
-    if not cart:
+    """The hero order exactly: two cheeseburger set lines of one each, exactly one without pickles, drinks one cider and
+    one zero cola, nothing else. A single line of two cannot be right (one set must differ). (I-499: an earlier check
+    took any set without pickles and a line of two, so both sets without pickles counted as right.)"""
+    if not cart or len(cart) != 2:
         return False
-    sets = [l for l in cart if l["itemId"] == "cheese_burger" and l["variant"] == "set"]
-    others = [l for l in cart if l not in sets]
-    drinks = sorted(d for l in sets for d in l["selections"].get("drink", []) for _ in range(l["qty"] if len(sets) == 1 else 1))
-    pickles = any("no_pickles" in json.dumps(l["selections"]) for l in sets)
-    return sum(l["qty"] for l in sets) == 2 and not others and pickles and drinks == ["cider", "zero_cola"]
+    if any(l["itemId"] != "cheese_burger" or l["variant"] != "set" or l["qty"] != 1 for l in cart):
+        return False
+    no_pickles = [l for l in cart if "no_pickles" in json.dumps(l["selections"])]
+    drinks = sorted(d for l in cart for d in l["selections"].get("drink", []))
+    return len(no_pickles) == 1 and drinks == ["cider", "zero_cola"]
 
 
 def neighbour_words(text, lang="en"):

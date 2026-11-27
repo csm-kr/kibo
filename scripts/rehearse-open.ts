@@ -354,13 +354,23 @@ async function one(condition: string, run: number, ip: string): Promise<Run> {
         document.querySelector("[data-voice-state]")?.getAttribute("data-voice-state") ?? "none",
         document.body.innerText.includes(hintText) ? "hint" : "",
         document.querySelector("[data-voice-state]")?.getAttribute("data-barge-heard") ?? "0",
+        // The barge-in attributes while the mic is on screen: after paying it is gone (I-501), so the last seen counts.
+        document.querySelector("[data-voice-state]")
+          ? JSON.stringify(
+              [...document.querySelector("[data-voice-state]")!.attributes].map((a) => [a.name, a.value]).filter(([n]) => n.startsWith("data-barge-")),
+            )
+          : "",
       ], HINT);
     let last = "";
     let hintShown = false;
     let keptCuts = 0;
     watch = setInterval(() => {
       void state()
-        .then(([s, hint, kept]) => {
+        .then(([s, hint, kept, attrs]) => {
+          if (attrs) {
+            const a = Object.fromEntries(JSON.parse(attrs) as [string, string][]);
+            out.barge = { heard: Number(a["data-barge-heard"] ?? 0), echo: Number(a["data-barge-echo"] ?? 0), off: "data-barge-off" in a, attrs: Object.keys(a) };
+          }
           // A cut-in went up now: at the cut, or after the check of a held one (the poll's 50 ms resolution).
           if (Number(kept) > keptCuts) {
             keptCuts = Number(kept);
