@@ -1,0 +1,12 @@
+build: loudGate 6ef3c57daec4, openMic f12226274105, playRef a86ab4f40af6
+  coupling | burst dBFS RMS | cut KIBO off at 150 / 250 / 350 / 450 ms of burst
+   -30 dB  |  -18           |  0/24    1/24   24/24   24/24
+   -30 dB  |  -26           |  0/24    0/24   24/24   24/24
+   -15 dB  |  -18           |  0/24    1/24   24/24   24/24
+   -15 dB  |  -26           |  0/24    0/24   24/24   24/24
+build: loudGate 6ef3c57daec4, openMic 1ee361be7e07, playRef a86ab4f40af6
+  coupling | burst dBFS RMS | cut KIBO off at 150 / 250 / 350 / 450 ms of burst
+   -30 dB  |  -18           |  0/24   24/24   24/24   24/24
+   -30 dB  |  -26           |  0/24   23/24   24/24   24/24
+   -15 dB  |  -18           |  0/24   24/24   24/24   24/24
+   -15 dB  |  -26           |  0/24   23/24   24/24   24/24

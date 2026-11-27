@@ -1,0 +1,144 @@
+build: loudGate 6ef3c57daec4, openMic 1ee361be7e07, playRef a86ab4f40af6
+KIBO played at -24 dBFS speech RMS: clip open/greetingDine-ko 2845 ms; replies greeting-en 4794, greeting-ko 6834, greeting-ja 6949, greeting-zh 6209, greetingDine-es 6661, greetingDine-fr 5666 ms
+customer lines (active span): hero-en 5380 ms, enrol-en 4050 ms, pay-en 1260 ms, yes-en 1320 ms
+the gate's level from the first order alone (no echo, no neighbour): customer -26 -> -22.8, customer -30 -> -26.8, customer -34 -> -34.2
+
+1. WIRING (customer -26, hero-en 1.5 s into greeting-en, coupling -30 dB, 120 ms, clean, no neighbour)
+  as is: barge 318 ms after the onset, sent from -202 ms | switch off: no barge | no first order (no anchor): no barge
+
+2. KIBO-1B'S REPLAY, AS READ (clip open/greeting-en, enrol-en at 3.15 s, reply greeting-en, hero-en 2 s in, 120 ms, clean, neighbour)
+  coupling none: cut in 12/12, delay 256..515 ms, start kept 12/12, cut before 0, no anchor 0, anchor ok 12/12
+  coupling -15 dB: cut in 12/12, delay 256..514 ms, start kept 12/12, cut before 0, no anchor 0, anchor ok 12/12
+  coupling  -8 dB: cut in 12/12, delay 484..2255 ms, start kept 9/12, cut before 0, no anchor 0, anchor ok 12/12
+  coupling  -3 dB: cut in 0/12, delay -..- ms, start kept 0/12, cut before 0, no anchor 0, anchor ok 12/12
+  coupling   0 dB: cut in 0/12, delay -..- ms, start kept 0/12, cut before 0, no anchor 8, anchor ok 4/12
+  coupling   3 dB: cut in 0/12, delay -..- ms, start kept 0/12, cut before 0, no anchor 12, anchor ok 0/12
+
+3. CLEAN ECHO. False cut-ins: all six replies, delays pooled. Detection: customer -26 with the neighbour, 6 replies x 4 lines x 2
+   C dB | false: quiet  neighbour | cut in 40/120/250 ms | cut before | ended | no anchor | delay med p90 | kept | anchor ok | levelgap reading
+    -40 |     0/min     0/min |  90%  85%  90%       |   0%       |  12% |   0%      |   467  1052 |  87% | 100%      | 34.1 dB
+    -35 |     0/min     0/min |  83%  88%  88%       |   0%       |  14% |   0%      |   379  1036 |  83% | 100%      | 31.4 dB
+    -30 |     0/min     0/min |  90%  92%  88%       |   0%       |  10% |   0%      |   388  1041 |  88% | 100%      | 27.5 dB
+    -25 |     0/min     0/min |  94%  90%  90%       |   0%       |   9% |   0%      |   407  1050 |  88% | 100%      | 23.0 dB
+    -20 |     0/min     0/min |  88%  92%  90%       |   0%       |  10% |   0%      |   374  1061 |  88% | 100%      | 18.1 dB
+    -15 |     0/min     0/min |  85%  88%  83%       |   0%       |  15% |   0%      |   485  1061 |  85% | 100%      | 13.1 dB
+    -10 |     0/min     0/min |  71%  60%  65%       |   0%       |  35% |   0%      |   546  1066 |  61% | 100%      | 8.1 dB
+     -5 |     0/min     0/min |  25%  29%  31%       |   0%       |  72% |   0%      |   926  3318 |  20% | 100%      | 3.2 dB
+      0 |     0/min     0/min |   0%   0%   0%       |   0%       |   1% |  99%      |     -     - |   0% |   1%      | -1.8 dB
+   (minutes of KIBO played per row: quiet 5.6, neighbour about twice that)
+
+3. SPEAKER ECHO. False cut-ins: all six replies, delays pooled. Detection: customer -26 with the neighbour, 6 replies x 4 lines x 2
+   C dB | false: quiet  neighbour | cut in 40/120/250 ms | cut before | ended | no anchor | delay med p90 | kept | anchor ok | levelgap reading
+    -40 |     0/min     0/min |  85%  88%  88%       |   0%       |  13% |   0%      |   479  1042 |  86% | 100%      | 34.2 dB
+    -35 |     0/min     0/min |  88%  94%  94%       |   0%       |   8% |   0%      |   370  1039 |  91% | 100%      | 31.8 dB
+    -30 |     0/min     0/min |  90%  85%  85%       |   0%       |  13% |   0%      |   475  1062 |  84% | 100%      | 28.0 dB
+    -25 |     0/min     0/min |  92%  88%  88%       |   0%       |  11% |   0%      |   347  1005 |  89% | 100%      | 23.5 dB
+    -20 |     0/min     0/min |  94%  92%  88%       |   0%       |   9% |   0%      |   375  1045 |  90% | 100%      | 18.7 dB
+    -15 |     0/min     0/min |  75%  88%  88%       |   0%       |  17% |   0%      |   467  1055 |  82% | 100%      | 13.7 dB
+    -10 |     0/min     0/min |  63%  65%  56%       |   0%       |  39% |   0%      |   570  1402 |  54% | 100%      | 8.8 dB
+     -5 |     0/min     0/min |  25%  21%  15%       |   0%       |  80% |   0%      |   666  4302 |  14% | 100%      | 3.8 dB
+      0 |     0/min     0/min |   0%   4%   2%       |   0%       |  24% |  74%      |  1898  4270 |   1% |  26%      | -1.2 dB
+   (minutes of KIBO played per row: quiet 5.6, neighbour about twice that)
+
+4. PER LINE (customer -26 with the neighbour; both models and delays pooled): cut in / start kept / median delay ms
+   C dB | hero-en            | enrol-en           | pay-en             | yes-en            
+    -40 | 100% 100%   340    | 100% 100%   524    |  56%  51%   296    |  94%  94%  1032   
+    -35 | 100% 100%   332    | 100% 100%   518    |  63%  56%   294    |  93%  93%   445   
+    -30 | 100% 100%   335    | 100% 100%   523    |  64%  54%   295    |  89%  89%  1027   
+    -25 | 100% 100%   331    | 100% 100%   522    |  65%  60%   294    |  94%  94%   963   
+    -20 | 100% 100%   334    | 100% 100%   273    |  65%  58%   295    |  96%  96%  1020   
+    -15 | 100% 100%   345    | 100% 100%   529    |  61%  57%   300    |  76%  76%  1042   
+    -10 | 100%  82%   507    | 100%  99%   562    |  25%  22%   323    |  28%  28%  1039   
+     -5 |  44%  19%  1853    |  49%  44%   635    |   0%   0%     -    |   4%   4%  1047   
+      0 |   3%   0%  4270    |   1%   1%  1079    |   0%   0%     -    |   0%   0%     -   
+
+5. FAIL-SAFE (no neighbour; all four lines run, the order lines hero-en and enrol-en shown; delays pooled): cut in / start kept, per customer level
+   clean: C dB | customer -26  | customer -30  | customer -34 
+           -40 | 100% 100%     | 100% 100%     | 100% 100%    
+           -35 | 100% 100%     | 100% 100%     | 100% 100%    
+           -30 | 100% 100%     | 100% 100%     | 100% 100%    
+           -25 | 100% 100%     | 100% 100%     | 100% 100%    
+           -20 | 100% 100%     | 100% 100%     | 100% 100%    
+           -15 | 100% 100%     | 100%  99%     |  78%  64%    
+           -10 | 100% 100%     |  85%  64%     |  11%   6%    
+            -5 |  63%  47%     |  10%   4%     |   0%   0%    
+             0 |   0%   0%     |   0%   0%     |   0%   0%    
+   speaker: C dB | customer -26  | customer -30  | customer -34 
+             -40 | 100% 100%     | 100% 100%     | 100% 100%    
+             -35 | 100% 100%     | 100% 100%     | 100% 100%    
+             -30 | 100% 100%     | 100% 100%     | 100% 100%    
+             -25 | 100% 100%     | 100% 100%     | 100% 100%    
+             -20 | 100% 100%     | 100% 100%     | 100% 100%    
+             -15 | 100% 100%     | 100% 100%     |  71%  58%    
+             -10 | 100%  99%     |  76%  51%     |  21%  21%    
+              -5 |  76%  57%     |   7%   1%     |   0%   0%    
+               0 |   3%   1%     |   0%   0%     |   0%   0%    
+   levelgap reading at -15 dB coupling, customer -26: 13.1 dB (clean), 13.7 dB (speaker)
+   levelgap reading at -15 dB coupling, customer -30: 9.1 dB (clean), 9.7 dB (speaker)
+   levelgap reading at -15 dB coupling, customer -34: 5.1 dB (clean), 5.8 dB (speaker)
+
+6. PLAYED LEVEL (customer -26 with the neighbour, clean, 120 ms, the order lines): the echo at the same dBFS from three played levels
+   played -20, coupling -19 (echo -39 dBFS): cut in 100%, kept 100%, median 480 ms, before 0
+   played -24, coupling -15 (echo -39 dBFS): cut in 100%, kept 100%, median 482 ms, before 0
+   played -28, coupling -11 (echo -39 dBFS): cut in 100%, kept 100%, median 494 ms, before 0
+   played -20, coupling -15 (echo -35 dBFS): cut in 100%, kept  88%, median 543 ms, before 0
+   played -28, coupling -15 (echo -43 dBFS): cut in 100%, kept 100%, median 345 ms, before 0
+
+7. STRESS: ECHO LATER THAN THE WINDOW (playRef reaches 250 ms back). False cut-ins per minute, and the order lines cut in (customer -26, neighbour)
+   clean 300 ms | -40: 0 100% | -35: 0 100% | -30: 0 100% | -25: 0 100% | -20: 0 100% | -15: 0 100% | -10: 0 100% | -5: 0 42% | 0: 0 0%
+   clean 400 ms | -40: 0 100% | -35: 0 100% | -30: 0 100% | -25: 0 100% | -20: 0 100% | -15: 0 100% | -10: 0 100% | -5: 0 63% | 0: 0 0%
+   speaker 300 ms | -40: 0 100% | -35: 0 100% | -30: 0 100% | -25: 0 100% | -20: 0 100% | -15: 0 100% | -10: 0 100% | -5: 0 46% | 0: 0 4%
+   speaker 400 ms | -40: 0 100% | -35: 0 100% | -30: 0 100% | -25: 0 100% | -20: 0 100% | -15: 0 100% | -10: 0 100% | -5: 0 50% | 0: 0.9/min 4%
+
+8. STRESS: COUPLING JUMPS AFTER TWO REPLIES (the clip and replies 1-2 at C, then C + jump); delays pooled
+   clean +10 dB, nobody or the neighbour (27 sessions of six replies per step):
+     -30->-20 (reading 18 dB): 0
+     -25->-15 (reading 13 dB): 0
+     -20->-10 (reading 8 dB): 1 in 16.6 min, replies 3:1
+     -18->-8 (reading 6 dB): 36 in 14.0 min, replies 3:16 4:10 5:6 6:4
+     -16->-6 (reading 4 dB): 89 in 9.3 min, replies 3:26 4:22 5:22 6:19
+     -14->-4 (reading 2 dB): 108 in 6.8 min, replies 3:27 4:27 5:27 6:27
+     -12->-2 (reading 0 dB): 108 in 6.4 min, replies 3:27 4:27 5:27 6:27
+     -10->0 (reading -2 dB): 108 in 6.6 min, replies 3:27 4:27 5:27 6:27
+   clean -10 dB, customer in reply 3   | -30->-40: 100% (steady 100%) | -25->-35: 100% (steady 100%) | -20->-30: 100% (steady 100%) | -15->-25: 100% (steady 100%) | -10->-20: 100% (steady 100%) | -5->-15: 92% (steady 100%) | 0->-10: 0% (steady 100%)
+   speaker +10 dB, nobody or the neighbour (27 sessions of six replies per step):
+     -30->-20 (reading 19 dB): 0
+     -25->-15 (reading 14 dB): 0
+     -20->-10 (reading 9 dB): 0
+     -18->-8 (reading 7 dB): 11 in 15.9 min, replies 3:6 4:3 5:1 6:1
+     -16->-6 (reading 5 dB): 82 in 10.0 min, replies 3:24 4:23 5:18 6:17
+     -14->-4 (reading 3 dB): 108 in 6.5 min, replies 3:27 4:27 5:27 6:27
+     -12->-2 (reading 1 dB): 108 in 6.4 min, replies 3:27 4:27 5:27 6:27
+     -10->0 (reading -1 dB): 108 in 6.2 min, replies 3:27 4:27 5:27 6:27
+   speaker -10 dB, customer in reply 3   | -30->-40: 100% (steady 100%) | -25->-35: 100% (steady 100%) | -20->-30: 100% (steady 100%) | -15->-25: 100% (steady 100%) | -10->-20: 100% (steady 100%) | -5->-15: 92% (steady 100%) | 0->-10: 8% (steady 100%)
+
+9. EXTRA: THE CUSTOMER 6 dB LOWER WHILE KIBO'S ECHO ARRIVES (the anchor learnt at full level; -26 with the neighbour, 120 ms)
+   clean | -40: 79% | -35: 67% | -30: 79% | -25: 54% | -20: 71% | -15: 58% | -10: 4% | -5: 0% | 0: 0%
+   speaker | -40: 63% | -35: 75% | -30: 71% | -25: 79% | -20: 63% | -15: 63% | -10: 4% | -5: 0% | 0: 0%
+
+10. OTHER VOICES AS KIBO (bench TTS: Kore and Zephyr, extra + fries with 0.4 s between; clean, 120 ms, customer -26, the order lines)
+   -30 dB: false 0 in 1.8 min; cut in 100%, kept 100%, median 476 ms
+   -20 dB: false 0 in 1.8 min; cut in 100%, kept 100%, median 510 ms
+   -15 dB: false 0 in 1.8 min; cut in 100%, kept 100%, median 483 ms
+   -10 dB: false 0 in 1.8 min; cut in 100%, kept 63%, median 1028 ms
+   0 dB: false 0 in 1.8 min; cut in 0%, kept 0%, median - ms
+
+11. GO CRITERIA (written before the first full run)
+   G1 false cut-ins over sections 3 and 5: 0 in 301 min of KIBO, 0 before the line -> PASS
+   G2 (all four lines, each 1.26 s or more) clean: the working band 40 ms -25..-25 dB, 120 ms -20..-20 dB, 250 ms none -> FAIL
+   G2 (all four lines, each 1.26 s or more) speaker: the working band 40 ms -25..-20 dB, 120 ms -35..-35 dB, 250 ms -35..-35 dB -> PASS
+   G3 (all four lines) clean customer -26: 40 ms works to -, silent from 0; 120 ms works to -, silent from 0; 250 ms works to -20, silent from 0 -> FAIL
+   G3 (all four lines) clean customer -30: 40 ms works to -20, silent from 0; 120 ms works to -25, silent from 0; 250 ms works to -, silent from 0 -> FAIL
+   G3 (all four lines) clean customer -34: 40 ms works to -25, silent from -5; 120 ms works to -20, silent from -5; 250 ms works to -25, silent from -5 -> FAIL
+   G3 (all four lines) speaker customer -26: 40 ms works to -, silent from -; 120 ms works to -, silent from -; 250 ms works to -, silent from 0 -> FAIL
+   G3 (all four lines) speaker customer -30: 40 ms works to -35, silent from 0; 120 ms works to -30, silent from 0; 250 ms works to -20, silent from 0 -> FAIL
+   G3 (all four lines) speaker customer -34: 40 ms works to -20, silent from -5; 120 ms works to -25, silent from -5; 250 ms works to -25, silent from -5 -> FAIL
+   Added after the first run, because pay-en and yes-en never reach 8 of 15 frames within 6 dB of the anchor (section 4):
+   G2b (the order lines) clean: the working band 40 ms -40..-10 dB, 120 ms -40..-10 dB, 250 ms -40..-15 dB -> PASS
+   G2b (the order lines) speaker: the working band 40 ms -40..-10 dB, 120 ms -40..-15 dB, 250 ms -40..-15 dB -> PASS
+   G3b (the order lines) clean customer -26: 40 ms works to -10, silent from 0; 120 ms works to -10, silent from 0; 250 ms works to -10, silent from 0 -> FAIL
+   G3b (the order lines) clean customer -30: 40 ms works to -15, silent from 0; 120 ms works to -15, silent from 0; 250 ms works to -15, silent from 0 -> FAIL
+   G3b (the order lines) clean customer -34: 40 ms works to -20, silent from -5; 120 ms works to -20, silent from -5; 250 ms works to -20, silent from -5 -> FAIL
+   G3b (the order lines) speaker customer -26: 40 ms works to -10, silent from -; 120 ms works to -10, silent from -; 250 ms works to -10, silent from 0 -> FAIL
+   G3b (the order lines) speaker customer -30: 40 ms works to -15, silent from 0; 120 ms works to -15, silent from 0; 250 ms works to -15, silent from 0 -> FAIL
+   G3b (the order lines) speaker customer -34: 40 ms works to -20, silent from -5; 120 ms works to -20, silent from -5; 250 ms works to -20, silent from -5 -> FAIL
