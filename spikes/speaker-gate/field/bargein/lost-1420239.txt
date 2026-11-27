@@ -1,0 +1,54 @@
+build: loudGate 6ef3c57daec4, openMic 848b4a009778, playRef a86ab4f40af6
+KIBO played at -24 dBFS speech RMS: clip open/greetingDine-ko 2845 ms; replies greeting-en 4794, greeting-ko 6834, greeting-ja 6949, greeting-zh 6209, greetingDine-es 6661, greetingDine-fr 5666 ms
+customer lines (active span): hero-en 5380 ms, enrol-en 4050 ms, pay-en 1260 ms, yes-en 1320 ms
+the gate's level from the first order alone (no echo, no neighbour): customer -26 -> -22.8, customer -30 -> -26.8, customer -34 -> -34.2
+
+barge-in on
+
+L1. LOST WITH NOBODY TALKING, OR ONLY THE NEIGHBOUR (section 3's sessions and seeds: six replies, customer anchored at -26, steady coupling; delays pooled): lost steps (per minute of KIBO played)
+   clean   C dB |     nobody      | neighbour chat  | neighbour menu  | KIBO min (nobody)
+            -40 |    0 (0.00/min) |    0 (0.00/min) |    0 (0.00/min) | 5.6
+            -35 |    0 (0.00/min) |    0 (0.00/min) |    0 (0.00/min) | 5.6
+            -30 |    0 (0.00/min) |    0 (0.00/min) |    0 (0.00/min) | 5.6
+            -25 |    0 (0.00/min) |    0 (0.00/min) |    0 (0.00/min) | 5.6
+            -20 |    0 (0.00/min) |    0 (0.00/min) |    0 (0.00/min) | 5.6
+            -15 |    0 (0.00/min) |    0 (0.00/min) |    0 (0.00/min) | 5.6
+            -10 |    0 (0.00/min) |    0 (0.00/min) |    0 (0.00/min) | 5.6
+             -5 |    0 (0.00/min) |    0 (0.00/min) |    0 (0.00/min) | 5.6
+              0 |    0 (0.00/min) |    0 (0.00/min) |    0 (0.00/min) | 5.6
+   speaker C dB |     nobody      | neighbour chat  | neighbour menu  | KIBO min (nobody)
+            -40 |    0 (0.00/min) |    0 (0.00/min) |    0 (0.00/min) | 5.6
+            -35 |    0 (0.00/min) |    0 (0.00/min) |    0 (0.00/min) | 5.6
+            -30 |    0 (0.00/min) |    0 (0.00/min) |    0 (0.00/min) | 5.6
+            -25 |    0 (0.00/min) |    0 (0.00/min) |    0 (0.00/min) | 5.6
+            -20 |    0 (0.00/min) |    0 (0.00/min) |    0 (0.00/min) | 5.6
+            -15 |    0 (0.00/min) |    0 (0.00/min) |    0 (0.00/min) | 5.6
+            -10 |    0 (0.00/min) |    0 (0.00/min) |    0 (0.00/min) | 5.6
+             -5 |    0 (0.00/min) |    0 (0.00/min) |    0 (0.00/min) | 5.6
+              0 |    0 (0.00/min) |    0 (0.00/min) |    0 (0.00/min) | 5.6
+
+L2. LOST AFTER A COUPLING JUMP OF +10 dB AFTER TWO REPLIES (section 14's sessions and seeds; nobody, or only the neighbour; delays pooled): lost steps (per minute), and sessions where barge-in turned itself off
+   clean   C -20 | nobody    0 (0.00/min) | neighbour    0 (0.00/min) | off in 0 of 27 sessions | by reply: nobody 0 0 0 0 0 0, neighbour 0 0 0 0 0 0
+   clean   C -18 | nobody    0 (0.00/min) | neighbour    4 (0.37/min) | off in 0 of 27 sessions | by reply: nobody 0 0 0 0 0 0, neighbour 0 0 4 0 0 0
+   clean   C -16 | nobody    1 (0.20/min) | neighbour   11 (1.07/min) | off in 0 of 27 sessions | by reply: nobody 0 0 1 0 0 0, neighbour 0 0 9 2 0 0
+   clean   C -14 | nobody    0 (0.00/min) | neighbour    1 (0.10/min) | off in 0 of 27 sessions | by reply: nobody 0 0 0 0 0 0, neighbour 0 0 1 0 0 0
+   clean   C -12 | nobody    0 (0.00/min) | neighbour    0 (0.00/min) | off in 3 of 27 sessions | by reply: nobody 0 0 0 0 0 0, neighbour 0 0 0 0 0 0
+   clean   C -10 | nobody    0 (0.00/min) | neighbour    0 (0.00/min) | off in 1 of 27 sessions | by reply: nobody 0 0 0 0 0 0, neighbour 0 0 0 0 0 0
+   speaker C -20 | nobody    0 (0.00/min) | neighbour    0 (0.00/min) | off in 0 of 27 sessions | by reply: nobody 0 0 0 0 0 0, neighbour 0 0 0 0 0 0
+   speaker C -18 | nobody    1 (0.18/min) | neighbour    1 (0.09/min) | off in 0 of 27 sessions | by reply: nobody 0 0 1 0 0 0, neighbour 0 0 1 0 0 0
+   speaker C -16 | nobody    4 (0.76/min) | neighbour    4 (0.39/min) | off in 0 of 27 sessions | by reply: nobody 0 0 3 1 0 0, neighbour 0 0 4 0 0 0
+   speaker C -14 | nobody    2 (0.41/min) | neighbour    3 (0.31/min) | off in 0 of 27 sessions | by reply: nobody 0 0 2 0 0 0, neighbour 0 0 3 0 0 0
+   speaker C -12 | nobody    0 (0.00/min) | neighbour    0 (0.00/min) | off in 1 of 27 sessions | by reply: nobody 0 0 0 0 0 0, neighbour 0 0 0 0 0 0
+   speaker C -10 | nobody    0 (0.00/min) | neighbour    0 (0.00/min) | off in 2 of 27 sessions | by reply: nobody 0 0 0 0 0 0, neighbour 0 0 0 0 0 0
+
+L3. A CUSTOMER LINE OVER KIBO (section 4's cells: customer -26 with the neighbour, both models, delays pooled, C -40..-15): cut in / no cut but lost reported / neither; and lost reported before the line began
+   hero-en       | cut 100% | lost   0% | neither   0% | lost before the line   0% (n 432)
+   enrol-en      | cut 100% | lost   0% | neither   0% | lost before the line   0% (n 432)
+   pay-en        | cut   1% | lost   2% | neither  97% | lost before the line   0% (n 432)
+   yes-en        | cut  17% | lost  66% | neither  17% | lost before the line   0% (n 432)
+   hero-en-600   | cut  34% | lost   0% | neither  65% | lost before the line   0% (n 432)
+   hero-en-800   | cut  88% | lost   7% | neither   5% | lost before the line   0% (n 432)
+   hero-en-1000  | cut  95% | lost   3% | neither   1% | lost before the line   0% (n 432)
+   hero-en-1200  | cut  99% | lost   1% | neither   0% | lost before the line   0% (n 432)
+   word-yes-en   | cut  13% | lost   0% | neither  86% | lost before the line   0% (n 432)
+   word-ne-ko    | cut   0% | lost   0% | neither 100% | lost before the line   0% (n 432)

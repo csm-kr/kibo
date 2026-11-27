@@ -55,6 +55,20 @@ npx tsx $B/shape.mts --field $D --gate $G_e1 --quick --only 1 > $B/shape-e1.txt 
 npx tsx $B/shape.mts --field $D --gate $G_e2 --quick > $B/shape-e2.txt            # likewise e2b
 npx tsx $B/shape.mts --field $D --gate $G_e2bu --quick --only f1,f2 > $B/shape-e2bu.txt
 npx tsx $B/umodel.mts --field $D --gate $G_e1 > $B/umodel.txt
+# Short lines on 5035e5a: each build is 5035e5a's three voice files plus builds/s-<v>.patch; F2 runs on 8670280's fixtures (pay-ko, the longer yes-ko)
+H=$(mktemp -d); git archive 8670280 e2e/fixtures/open public/audio/greeting | tar -x -C $H
+K_5035e5a=$E/src/lib/voice/loudGate.ts
+for v in long longk long8k near9 long9 long9k; do G=$(mktemp -d); git archive 5035e5a src/lib/voice/loudGate.ts src/lib/voice/openMic.ts src/lib/voice/playRef.ts | tar -x -C $G; (cd $G && patch -s -p1) < $B/builds/s-$v.patch; eval "K_$v=$G/src/lib/voice/loudGate.ts"; done
+for v in 5035e5a long longk long8k near9 long9 long9k; do eval "g=\$K_$v"; npx tsx $B/shape.mts --field $H --gate $g --quick --only f2 --short pay-en,yes-en,pay-ko,yes-ko,word-yes-en,word-ne-ko,hero-en-600,hero-en-800; echo; done | sed '$d' > $B/short-f2.txt
+for v in 5035e5a longk long8k near9 long9; do eval "g=\$K_$v"; npx tsx $B/bargein.mts --field $D --gate $g --quick > $B/short-bench-$v.txt; done
+npx tsx $B/burst.mts --field $D --gate $K_5035e5a --gate $K_long --gate $K_longk --gate $K_long8k --gate $K_near9 --gate $K_long9 --gate $K_long9k > $B/short-burst.txt
+# 1420239 (the lost step): every table but the build line is 5035e5a's; then the lost counts
+L=$(mktemp -d); git archive 1420239 src/lib/voice/loudGate.ts src/lib/voice/openMic.ts src/lib/voice/playRef.ts | tar -x -C $L
+npx tsx $B/bargein.mts --field $D --gate $L/src/lib/voice/loudGate.ts --quick | sed 1d | diff - <(sed 1d $B/short-bench-5035e5a.txt)   # likewise burst.mts and cascade.mts --quick against $K_5035e5a
+npx tsx $B/lost.mts --field $D --gate $L/src/lib/voice/loudGate.ts > $B/lost-1420239.txt
+npx tsx $B/lost.mts --field $D --gate $L/src/lib/voice/loudGate.ts --barge-off > $B/lost-1420239-off.txt
+# The owner's talk-over takes (files from the phone, in a fresh folder): analysis, then replays on the builds named
+npx tsx $B/take.mts <dir>/kibo-talkover-*.json --gate $K_5035e5a --gate $G_e2b
 ```
 
 Each output starts with the sha1 of the gate, openMic and playRef files it ran. Section 10 and section 13's one-word answers need the bench TTS folder, which is git-ignored; without it, section 10 prints "skipped" and section 13 leaves the words out. A full run of `bargein.mts` takes about 10 minutes, `cascade.mts` about 2.
@@ -169,6 +183,59 @@ The reference's shape, E1 and E2 (kibo-59, 11-27; `shape.mts`, `--quick` only; n
   - With the output muted, the canceller got no reference: with noise suppression and gain control off it removed 0.3-0.6 dB, including with the reference sent as WebRTC far-end audio.
   - Giving it a reference would have played KIBO's voice out of the computer's speakers.
   - Such a loop could not show loudspeaker distortion, a room or a phone's own clock in any case.
+
+Short lines on `5035e5a` (kibo-59, 11-27 afternoon; `--quick`; the bar is the lever bar under Limits, with the 0.25 s burst held at `5035e5a`'s own 5 of 48):
+- `5035e5a` (`short-f2.txt`, per neighbour none/chat/menu/cont, couplings -40 to -25 dB, the three echo models and delays pooled):
+  - pay-en cuts in 0-8% and yes-en 8-14%.
+  - The Korean lines already cut in: pay-ko 97-100% and yes-ko 100%, with the start kept. Live run 1b's pay line, which never cut, was English (pay-en, 1.26 s).
+  - A single word does not cut in: "yes" 0-14%, "ne" 0-3%.
+- The builds (`builds/s-*.patch`). No build passes.
+  - `long` (cut on 8 of 15 as before, or 10 of the last 25 frames): pay-en cuts in 19-78% but keeps its start in 3-36%. The customer's run ends after a gap of more than 6 frames (0.24 s), so the look-back can start at the line's second phrase.
+  - `longk` (`long`, and the look-back starts at the first over frame in the window if that is earlier):
+    - pay-en 19-78% and yes-en 17-58%, with the start kept. Both are lowest with the chat neighbour.
+    - R1: 0 false cut-ins. Burst: 5 of 48, the same as `5035e5a`. R3's worst session holds at 2.
+    - But after the jump, 5 turns with no customer reached Live, all in sessions with the neighbour (0 on `5035e5a`).
+  - `long8k` (8 of the last 25):
+    - pay-en 19-89% and yes-en 28-69%.
+    - R3 fails: worst session 3, and 10 turns with no customer reached Live, 9 of them in sessions with the neighbour.
+  - `near9` (the trigger's frames at anchor -9; the check stays at -6):
+    - yes-en 67-81% and pay-en 6-39%. word-yes-en 33-72%.
+    - R1 fails: the neighbour alone cut in at 0.28-0.55 per minute. Burst: 7 of 48.
+  - `long9` and `long9k` (both changes):
+    - pay-en 58-92% and yes-en 78-86%.
+    - R1 fails worse on `long9`: 0.27-1.42 per minute with the neighbour alone. Burst: 7 of 48 on both.
+    - `long9k` had no bench run. Its cut rule is `long9`'s; only the look-back differs.
+- So both ways cost the neighbour (10 dB under the customer). With the trigger lower, the neighbour alone cut in at steady coupling. With the window longer, turns with no customer reached Live after the jump, in sessions with the neighbour.
+- `1420239` adds the lost step (I-485). It decides no cut.
+  - `bargein.mts --quick`, `burst.mts` and `cascade.mts --quick` print the same tables on it as on `5035e5a`, apart from the build line.
+  - `lost.mts` (`lost-1420239.txt`; the sessions and seeds of `bargein.mts` sections 3, 14 and 4):
+    - L1, steady coupling from -40 to 0 dB: 0 lost steps in 101 min of KIBO with nobody talking, and 0 in about 200 min with only the neighbour.
+    - L2, after a +10 dB jump: KIBO's echo alone gave 8 lost steps in about 62 min, and the neighbour alone 24 in about 125 min.
+      - All of them came at -18 to -14 dB before the jump (readings of 2-7 dB). The peak rows were 0.76 per minute with nobody talking and 1.07 with the neighbour.
+      - From -12 dB the echo cuts instead.
+    - L3, a line over KIBO with the neighbour, -40 to -15 dB:
+      - yes-en: cut in 17%, the lost step 66%, neither 17%.
+      - pay-en: cut in 1%, the lost step 2%, neither 97%. It is too sparse for 8 frames either way.
+      - hero-en cut to 0.6 s: 34% and 0%. "yes" and "ne" alone: 13% and 0% cut in, 0% lost.
+      - No lost step came before a line began.
+  - With barge-in off (`lost-1420239-off.txt`, `--barge-off`):
+    - openMic still counts a lost line when barge is false, and the hook shows it whatever `canCut` is. That covers `VOICE_BARGE_IN=off`, a review reply, the greeting clip, or before anchoring.
+    - L1, steady coupling: 0 lost steps, nobody or the neighbour.
+    - L2, after the +10 dB jump, KIBO's echo alone gave 186 lost steps in 108 sessions (about 67 min), and with the neighbour 288 in 216 sessions.
+      - At -16 to -10 dB before the jump, that is 2-4 per session with nobody talking (peak 6.1 per minute, clean -14).
+      - All came in the reply where the coupling jumped and the one after: nobody 118 and 68, neighbour 256 and 32. None came in replies 5-6, once the coupling had relearnt the louder echo.
+    - L3, lines over KIBO (nothing can cut):
+      - The lost step showed for hero-en 80%, enrol-en 89%, yes-en 82%, and hero-en cut to 0.8-1.2 s 95-99%.
+      - pay-en got it in 3%, hero-en cut to 0.6 s in 34%, "yes" alone 13% and "ne" 0%.
+      - "Neither" can include lines that ran on past KIBO's reply. The lost count runs only while the phone is deaf, so such a line gets no lost step, and its end goes to Live as usual. Not counted separately.
+- `take.mts` reads the owner's talk-over takes (`talkOver.ts`'s files). It reports:
+  - the echo's lag and gain;
+  - the lead's echo level against the order's level;
+  - U per stretch on the 40 ms frame grid, and a 10 ms lag search beside it. The frame grid alone can leave about 20 dB of lag error in U.
+  - the canceller's first second against the rest;
+  - for the move take, the coupling while closer.
+  - It then replays each take through the builds named, anchored by the owner's own order frames and at 3 dB steps around their level, cold and after a warm lead.
+  - It is tested on fake takes only. A replay stops at the first cut that is sent, and a held cut's check still hears KIBO's echo, because the take's KIBO did not stop.
 
 Limits:
 - The rise of 3 dB was chosen on these same echo models (51 echo cuts and 54 customer cuts on other seeds), so the best copy's pass is in-sample. A real phone's residual echo may sit differently against the learnt coupling.

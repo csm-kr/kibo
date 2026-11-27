@@ -439,7 +439,8 @@ if (run("f1")) {
 // F2 (kibo-59): short lines, now that nothing is held: how many cut in and are sent whole (start kept).
 if (run("f2")) {
   console.log("\nF2 SHORT LINES (reply 3; C -40..-25, models and delays pooled): cut in / sent whole (start kept) (n), per neighbour");
-  const shorts = [...CUTS.map((c) => `hero-en-${c}`), "pay-en", "yes-en", ...WORDS];
+  // --short a,b,c: these lines instead (the default list's output is unchanged).
+  const shorts = arg("--short")?.split(",") ?? [...CUTS.map((c) => `hero-en-${c}`), "pay-en", "yes-en", ...WORDS];
   for (const name of shorts) {
     const row: string[] = [];
     for (const nb of ["none", ...NBS] as Nb[]) {
