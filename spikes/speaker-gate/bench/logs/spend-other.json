@@ -21,9 +21,9 @@
   "note": "field-open 11-27, as kibo-1b reported it at 04:56 KST: scripts/rehearse-open.ts on the local server (VOICE_INPUT=open), Live usage from its usage messages at the ledger's prices; later reruns not yet added; +12 sessions, $0.9959, the ambient-lead run 06:38 to 06:52 KST (from its usage messages); +12 sessions, $1.0086, the waiting-customer run 07:31 to 07:42 KST; +12 sessions, $1.1200, the early-first-line run (about 07:45 to 08:00 KST); +1 session, $0.0885, the deploy check on the open tag (kibo-00049-yoq) 08:20 KST"
  },
  "field-open-tts": {
-  "requests": 1,
-  "usd": 0.0006,
-  "note": "field-open 11-27: one TTS request for e2e/fixtures/open/yes-en.wav"
+  "requests": 2,
+  "usd": 0.001,
+  "note": "field-open 11-27: one TTS request for e2e/fixtures/open/yes-en.wav; +1 request, $0.0004, yes-ko.wav for the Korean fixtures (kibo-fd, 11-27 about 10:00 KST)"
  },
  "owner-phone-test": {
   "sessions": 0,
