@@ -5,7 +5,7 @@ import Image from "next/image";
 import { useId, type ReactNode } from "react";
 import { findItem } from "@/lib/adapters/catalog";
 import { countAfterTitle, pt, qtyText } from "@/lib/i18n/phone";
-import { formatPrice, lineLabel } from "@/lib/kiosk/menu";
+import { formatPrice, kioskLineName, lineLabel } from "@/lib/kiosk/menu";
 import type { Currency, KioskData, Locale } from "@/types/menu";
 import type { CartLine } from "@/types/session";
 import { useAiText } from "./language";
@@ -15,15 +15,16 @@ import { CARD, ICON, QUIET } from "./ui";
 // never from model text (docs/ARCHITECTURE.md "Agent tools"). Prices use the kiosk's format (I-137).
 
 export function OrderLines({ kiosk, cart, locale }: { kiosk: KioskData; cart: CartLine[]; locale: Locale }) {
-  // An AI-only language (14-final:4): the name as the kiosk shows it, in Korean, with the English name under it, so a
-  // visitor can match the kiosk screen; the AI never translates names.
+  // An AI-only language (14-final:4): the name as the kiosk shows it, in the kiosk's language (浅草 on the metro,
+  // Korean elsewhere), with the English name under it, so a visitor can match the kiosk screen; the AI never
+  // translates names.
   const both = useAiText().ai !== null;
   return (
     <ul className="flex flex-col divide-y divide-line">
       {cart.map((line) => {
         const item = findItem(kiosk, line.itemId);
         const { title, detail } = lineLabel(kiosk, line, locale);
-        const korean = both ? lineLabel(kiosk, line, "ko").title : null;
+        const own = both ? kioskLineName(kiosk, line) : null;
         return (
           // The name never shrinks below its longest word; when the row cannot also hold the price (320px wide), the
           // price wraps to its own row on the right instead of running into the name.
@@ -36,12 +37,12 @@ export function OrderLines({ kiosk, cart, locale }: { kiosk: KioskData; cart: Ca
                 break-word, not the page's "anywhere" (globals.css), so the column keeps its longest word whole and the
                 price takes its own row first, as said above. */}
             <div className="whole-words flex-1">
-              {korean && (
-                <p lang="ko" className="text-xl leading-snug font-semibold">
-                  {korean}
+              {own && (
+                <p lang={own.lang} className="text-xl leading-snug font-semibold">
+                  {own.title}
                 </p>
               )}
-              <p className={korean ? "text-base text-muted" : "text-xl leading-snug font-semibold"}>{title}</p>
+              <p className={own ? "text-base text-muted" : "text-xl leading-snug font-semibold"}>{title}</p>
               {detail && <p className="text-base text-muted">{detail}</p>}
             </div>
             <div className="ml-auto flex flex-none flex-col items-end gap-1">

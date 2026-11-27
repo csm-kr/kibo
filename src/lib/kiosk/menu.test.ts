@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { getKiosk } from "@/lib/adapters/catalog";
 import type { MenuItem } from "@/types/menu";
 import type { CartLine } from "@/types/session";
-import { formatPrice, formatWon, lineLabel, sheetPrice, sheetSteps, tilePrice } from "./menu";
+import { formatPrice, formatWon, kioskLineName, lineLabel, sheetPrice, sheetSteps, tilePrice } from "./menu";
 
 const k = getKiosk("malo");
 const rail = getKiosk("airport_rail");
@@ -111,6 +111,16 @@ describe("lineLabel", () => {
 
   it("has an empty detail when nothing was chosen", () => {
     expect(lineLabel(k, line({ itemId: "soft_cone" }), "ko")).toEqual({ title: "소프트콘", detail: "" });
+  });
+});
+
+describe("kioskLineName", () => {
+  // kibo-fd's tidy table row 3: with an AI-only language the phone showed 아사쿠사 on the Japanese machine.
+  it("is the name as the kiosk's own screen shows it, in the kiosk's language", () => {
+    const metro = getKiosk("jp_metro");
+    expect(kioskLineName(metro, line({ itemId: "asakusa", variant: "single", selections: {} }))).toEqual({ title: "浅草", lang: "ja" });
+    expect(kioskLineName(metro, line({ itemId: "day_pass", variant: "single", selections: {} }))).toEqual({ title: "1日乗車券", lang: "ja" });
+    expect(kioskLineName(k, line({ variant: "set" }))).toEqual({ title: "치즈버거 세트", lang: "ko" });
   });
 });
 

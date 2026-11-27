@@ -39,7 +39,7 @@ const AI_TEXT = {
   micJustTalk: { ja: "そのまま話す", zh: "直接说话", es: "Solo habla", vi: "Cứ nói", fr: "Parlez", th: "พูดได้เลย", id: "Langsung bicara" },
   micRelease: { ja: "離すと送信", zh: "松开发送", es: "Suelta para enviar", vi: "Thả để gửi", fr: "Relâchez pour envoyer", th: "ปล่อยเพื่อส่ง", id: "Lepas untuk kirim" },
   sayYes: {
-    ja: "「はい」と言ってもOKです。",
+    ja: "「はい」でもOKです。",
     zh: "也可以说“是”。",
     es: "También puedes decir sí.",
     vi: "Bạn cũng có thể nói vâng.",

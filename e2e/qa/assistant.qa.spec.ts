@@ -1414,6 +1414,29 @@ test.describe("the metro ticket machine on the phone", () => {
     expect(await page.locator("body").innerText()).not.toMatch(/₩|\bwon\b/i);
   });
 
+  // kibo-fd's tidy table row 3: in an AI-only language the names showed in Korean (아사쿠사) on the Japanese machine.
+  test("in 日本語 the cart and the review name each ticket as the machine's own screen does", async ({ browser }, info) => {
+    const ctx = await browser.newContext({ viewport: VIEWPORTS[0], locale: "en-US", isMobile: true, hasTouch: true, extraHTTPHeaders: { "X-Forwarded-For": "192.0.2.220" } });
+    const page = await ctx.newPage();
+    await page.addInitScript(() => localStorage.setItem("kibo.phone.aiLang", "ja"));
+    const s = await openPhone(page, ctx.request, "jp_metro");
+    await page.getByRole("button", { name: "Type instead" }).click();
+    await expect(page.locator("[data-ai-language]")).toHaveAttribute("data-ai-language", "ja");
+    for (const line of HERO_LINES) await s.phone("addToCart", line, { utteranceSeq: 1 });
+    const names = () => page.locator("[data-line-id] [lang]");
+    await expect(names()).toHaveText(["浅草", "浅草", "1日乗車券"]);
+    for (const el of await names().all()) await expect(el).toHaveAttribute("lang", "ja");
+    await expect(page.locator("body")).not.toContainText("아사쿠사");
+    await s.phone("requestCheckout", {}, { utteranceSeq: 2 });
+    await page.getByRole("button", { name: "Hide keyboard", exact: true }).click();
+    await expect(names()).toHaveText(["浅草", "浅草", "1日乗車券"]);
+    await expect(page.locator("body")).not.toContainText("1일 승차권");
+    // Row 4: the hint under the pay button kept "言っ / て" apart; the shorter line breaks nowhere inside a word.
+    await expect(page.getByText("「はい」でもOKです。")).toBeVisible();
+    await check(page, info, "P4-metro-confirm-ja", [VIEWPORTS[0]]);
+    await ctx.close();
+  });
+
   // I-448: on the first metro a five-syllable Korean name broke inside the word at 320 wide with larger text.
   test("the longest Korean place names stay whole in the cart at 320 wide with larger text", async ({ browser }, info) => {
     const ctx = await browser.newContext({ viewport: VIEWPORTS[3], locale: "ko-KR", isMobile: true, hasTouch: true, extraHTTPHeaders: { "X-Forwarded-For": "192.0.2.215" } });

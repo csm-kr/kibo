@@ -58,6 +58,12 @@ export function lineLabel(k: KioskData, line: CartLine, locale: KioskLocale): { 
   return { title, detail: names.join(" · ") };
 }
 
+/** A cart line's name as the kiosk's own screen shows it, in the kiosk's language (浅草 on the metro, 치즈버거 세트 on
+ * MALO): what a visitor using an AI-only language matches against the machine (kibo-fd's tidy table row 3). */
+export function kioskLineName(k: KioskData, line: CartLine): { title: string; lang: KioskLocale } {
+  return { title: lineLabel(k, line, k.locale).title, lang: k.locale };
+}
+
 export interface SheetStep {
   kind: "variant" | "group" | "qty";
   groupId?: string;
