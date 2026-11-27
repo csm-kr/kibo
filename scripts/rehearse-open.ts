@@ -135,6 +135,11 @@ interface Run {
   /** When the under-bar hint to hold ("Can't hear you well") appeared, ms from the tap, each time it appeared. */
   hints: number[];
   spokeOver: number;
+  /** Each customer line: which clip, when it started and ended (ms from the tap), and the mic's state as it started. */
+  lines: { clip: string; at: number; end: number | null; stateAtStart: string }[];
+  /** Each cut (barge-in, I-474): the mic went to "listening" straight from "speaking" or "thinking", and the customer
+   *  line in progress then (null: only the neighbour was talking). */
+  cuts: { at: number; from: string; line: string | null }[];
   usd: number;
   error?: string;
 }
@@ -187,6 +192,8 @@ async function one(condition: string, run: number, ip: string): Promise<Run> {
     customerFirstAt: null,
     hints: [],
     spokeOver: 0,
+    lines: [],
+    cuts: [],
     usd: 0,
   };
   const logFrom = serverLines().length;
@@ -264,6 +271,11 @@ async function one(condition: string, run: number, ip: string): Promise<Run> {
             if (hintShown) out.hints.push(Date.now() - t0);
           }
           if (s !== last) {
+            if (s === "listening" && (last === "speaking" || last === "thinking")) {
+              const now = Date.now() - t0;
+              const line = out.lines.find((l) => l.at <= now && (l.end === null || now <= l.end));
+              out.cuts.push({ at: now, from: last, line: line ? line.clip : null });
+            }
             last = s;
             out.states.push(`${s}@${Date.now() - t0}`);
             if (s === "speaking" && out.states.length < 4 && condition === "slowclip") out.clipPlayed = true;
@@ -285,9 +297,18 @@ async function one(condition: string, run: number, ip: string): Promise<Run> {
     };
     /** When the customer's last line ended, by this script's clock. */
     let lineEnd = 0;
+    const names = new Map<string, string>([
+      [CLIPS.enrol, "enrol"],
+      [CLIPS.hero, "hero"],
+      [CLIPS.pay, "pay"],
+      [CLIPS.yes, "yes"],
+    ]);
     const say = async (clip: string, db = CUSTOMER_DB) => {
+      const line = { clip: names.get(clip) ?? "other", at: Date.now() - t0, end: null as number | null, stateAtStart: last };
+      out.lines.push(line);
       const end = await phone.evaluate(([c, d]) => (window as unknown as { __say(c: string, d: number): Promise<number> }).__say(c, d), [clip, db] as const);
       lineEnd = Date.now();
+      line.end = lineEnd - t0;
       return end;
     };
     const until = async (want: () => boolean, ms: number) => {

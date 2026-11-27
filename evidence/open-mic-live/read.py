@@ -64,3 +64,15 @@ for r in rows:
         f'hintsBeforeCustomer {[h for h in r.get("hints", []) if h < first]} '
         f'lastWordToPaying {r.get("lastWordToPayingMs")} {(r.get("error") or "")[:50]}'
     )
+    # Barge-in rows (I-474): whether the order line reached Live with its start, each customer line said while KIBO
+    # spoke and whether a cut came during it (ms after the line began), and cuts while only the neighbour talked.
+    if "lines" in r:
+        whole = any("two cheeseburger sets" in h.lower() for _, h in heard)
+        over = []
+        for l in r["lines"]:
+            if l["stateAtStart"] != "speaking":
+                continue
+            cut = next((c for c in r["cuts"] if c["line"] == l["clip"] and c["at"] >= l["at"]), None)
+            over.append(f'{l["clip"]}@{l["at"]}:{"cut +" + str(cut["at"] - l["at"]) if cut else "no cut"}')
+        alone = [f'{c["at"]}({c["from"]})' for c in r["cuts"] if c["line"] is None]
+        print(f"         orderLineWhole {whole} talkOver {over} neighbourOnlyCuts {alone}")
