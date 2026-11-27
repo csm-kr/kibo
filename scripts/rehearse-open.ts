@@ -140,6 +140,9 @@ interface Run {
   /** Each cut (barge-in, I-474): the mic went to "listening" straight from "speaking" or "thinking", and the customer
    *  line in progress then (null: only the neighbour was talking). */
   cuts: { at: number; from: string; line: string | null }[];
+  /** Barge-in's checks after a cut at the end of the run (the mic's data-barge-* attributes): cuts found to be echo,
+   *  unknown (dropped, nothing sent), and whether it turned itself off. */
+  barge: { echo: number; unknown: number; off: boolean } | null;
   usd: number;
   error?: string;
 }
@@ -194,6 +197,7 @@ async function one(condition: string, run: number, ip: string): Promise<Run> {
     spokeOver: 0,
     lines: [],
     cuts: [],
+    barge: null,
     usd: 0,
   };
   const logFrom = serverLines().length;
@@ -394,6 +398,13 @@ async function one(condition: string, run: number, ip: string): Promise<Run> {
       await until(() => status === "paying", 15_000);
     }
     out.ok = status === "paying";
+    out.barge = await phone
+      .evaluate(() => {
+        const m = document.querySelector("[data-voice-state]");
+        const n = (a: string) => Number(m?.getAttribute(a) ?? 0);
+        return { echo: n("data-barge-echo"), unknown: n("data-barge-unknown"), off: m?.hasAttribute("data-barge-off") ?? false };
+      })
+      .catch(() => null);
     if (out.ok && out.paidAt) out.lastWordToPayingMs = out.paidAt - out.yesEnds[out.yesEnds.length - 1];
     await phone.evaluate(() => (window as unknown as { __quiet(): void }).__quiet()).catch(() => {});
     // The last usage message comes with the last turn.

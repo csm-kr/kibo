@@ -65,6 +65,20 @@ const COUPLING_SKIP_FRAMES = 8;
 /** The customer's run, for the look-back: frames within this of their anchored level, with gaps up to RUN_GAP_FRAMES. */
 const RUN_UNDER_ANCHOR_DB = 12;
 const RUN_GAP_FRAMES = 6;
+/** The check after a cut (kibo-fd's offline judge of cd8ca90: echo that rose after the coupling was learnt cut every
+ *  later reply). KIBO's echo dies within the speaker path's delay once it stops; a person talks on. The first
+ *  ECHO_TAIL_FRAMES after the cut (280 ms, over ECHO_LAG_MAX_MS) are the echo's tail and prove nothing; then
+ *  PERSON_FRAMES of the next CHECK_FRAMES at the customer's bar keep the turn, else it is dropped. */
+const ECHO_TAIL_FRAMES = 7;
+const CHECK_FRAMES = 8;
+const PERSON_FRAMES = 2;
+/** A dropped cut is KIBO's echo when the sound began with KIBO's voice (the run's first frame within this many frames
+ *  of the playback starting): the coupling is then relearnt from that stretch. Else it was a short sound or a line that
+ *  ended at the cut (unknown): nothing is relearnt. */
+const ECHO_START_FRAMES = 12;
+/** Barge-in turns itself off for the voice session after this many cuts found to be echo, or this many unknown. */
+export const ECHO_CUTS_OFF = 2;
+export const UNKNOWN_CUTS_OFF = 3;
 
 function quantile(xs: number[], p: number): number {
   const s = [...xs].sort((a, b) => a - b);
@@ -78,9 +92,15 @@ export type MicStep =
   | { kind: "open"; back: number; own: boolean }
   | { kind: "close" }
   | { kind: "hint" }
-  /** Barge-in: stop KIBO, then open the turn as "open" does; `back` reaches into the frames heard while deaf. */
-  | { kind: "barge"; back: number; own: boolean };
+  /** Barge-in: stop KIBO and hold the turn (nothing goes up yet); `back` reaches into the frames heard while deaf. */
+  | { kind: "barge"; back: number }
+  /** The check after the cut: the customer talked on, so the held turn goes up and stays open as "open" does. */
+  | { kind: "bargeHeard"; own: boolean }
+  /** The sound ended with KIBO: the held turn is dropped. `echo`: it began with KIBO's voice too, so it was its echo. */
+  | { kind: "bargeDropped"; echo: boolean };
 const NONE: MicStep = { kind: "none" };
+/** Barge-in's checks after a cut in this order: found to be echo, unknown, and whether it turned itself off. */
+export type BargeLog = { echo: number; unknown: number; off: boolean };
 
 export function openMic() {
   const g = loudGate();
@@ -101,6 +121,11 @@ export function openMic() {
   let runGap = 0;
   /** mic dB - reference dB on KIBO's voiced frames, across replies (the newest COUPLING_FRAMES). */
   const coupling: number[] = [];
+  /** The same for this playback stretch, the customer's frames included: what an echo verdict relearns from. */
+  let stretch: number[] = [];
+  /** The check after a cut: the frames heard since, how many reached the customer's bar after the echo's tail. */
+  let check: { levels: number[]; voiced: number; back: number; early: boolean } | null = null;
+  const log: BargeLog = { echo: 0, unknown: 0, off: false };
 
   const couplingDb = () => (coupling.length >= COUPLING_MIN_FRAMES ? quantile(coupling, COUPLING_QUANTILE) : COUPLING_DEFAULT_DB);
 
@@ -113,11 +138,14 @@ export function openMic() {
       runGap = 0;
     } else if (runFirst >= 0 && ++runGap > RUN_GAP_FRAMES) runFirst = -1;
     const isOver =
-      barge && anchor !== null && db >= anchor - BARGE_UNDER_ANCHOR_DB && db >= (ref ?? -Infinity) + couplingDb() + BARGE_OVER_REF_DB;
+      barge && !log.off && anchor !== null && db >= anchor - BARGE_UNDER_ANCHOR_DB && db >= (ref ?? -Infinity) + couplingDb() + BARGE_OVER_REF_DB;
     // The customer's frames are not KIBO's echo: they stay out of the coupling.
-    if (!isOver && ref !== null && ref >= VOICED_REF_DB && playing > COUPLING_SKIP_FRAMES) {
-      coupling.push(db - ref);
-      if (coupling.length > COUPLING_FRAMES) coupling.shift();
+    if (ref !== null && ref >= VOICED_REF_DB && playing > COUPLING_SKIP_FRAMES) {
+      stretch.push(db - ref);
+      if (!isOver) {
+        coupling.push(db - ref);
+        if (coupling.length > COUPLING_FRAMES) coupling.shift();
+      }
     }
     over.push(isOver);
     if (over.length > BARGE_WINDOW) over.shift();
@@ -125,12 +153,38 @@ export function openMic() {
     // From the start of the customer's run (their first words, before the bar was reached), else the first frame over.
     const first = runFirst >= 0 ? playing - runFirst + 1 : over.length - over.indexOf(true);
     const back = Math.min(LOOK_BACK_FRAMES, playing, first + BARGE_PRE_ROLL);
+    check = { levels: [], voiced: 0, back, early: playing - first + 1 <= ECHO_START_FRAMES };
     over = [];
     runFirst = -1;
-    g.openNow(back * FRAME_MS);
-    underMs = 0;
-    hinted = false;
-    return { kind: "barge", back, own: g.anchored && !g.fromCap };
+    return { kind: "barge", back };
+  }
+
+  /** One frame after a cut, KIBO silent: nothing reaches the gate until the check ends. */
+  function checkFrame(c: NonNullable<typeof check>, db: number): MicStep {
+    c.levels.push(db);
+    const anchor = g.level();
+    if (c.levels.length > ECHO_TAIL_FRAMES && anchor !== null && db >= anchor - BARGE_UNDER_ANCHOR_DB) c.voiced++;
+    if (c.voiced >= PERSON_FRAMES) {
+      check = null;
+      // The turn the gate did not hear begin opens where the customer began, and hears what came since.
+      g.openNow((c.back + c.levels.length) * FRAME_MS);
+      for (const x of c.levels) g.push(x);
+      heard += c.levels.length;
+      underMs = 0;
+      hinted = false;
+      return { kind: "bargeHeard", own: g.anchored && !g.fromCap };
+    }
+    if (c.levels.length < ECHO_TAIL_FRAMES + CHECK_FRAMES) return NONE;
+    check = null;
+    if (c.early) {
+      // KIBO's echo, louder than the coupling learnt: learn it again from this stretch alone (the old frames would
+      // hold the median where it was, and every later reply would be cut).
+      coupling.length = 0;
+      coupling.push(...stretch.slice(-COUPLING_FRAMES));
+      log.echo++;
+    } else log.unknown++;
+    log.off ||= log.echo >= ECHO_CUTS_OFF || log.unknown >= UNKNOWN_CUTS_OFF;
+    return { kind: "bargeDropped", echo: c.early };
   }
 
   return {
@@ -143,8 +197,17 @@ export function openMic() {
         over = [];
         runFirst = -1;
         runGap = 0;
+        stretch = [];
       }
       wasDeaf = deaf;
+      if (check && !held) {
+        if (!deaf) return checkFrame(check, db);
+        // KIBO plays again before the check ended: the held turn is dropped, as a sound that proved nothing.
+        check = null;
+        log.unknown++;
+        log.off ||= log.unknown >= UNKNOWN_CUTS_OFF;
+        return { kind: "bargeDropped", echo: false };
+      }
       if (held) {
         if (!deaf) heldLevels.push(db);
         return NONE;
@@ -185,6 +248,7 @@ export function openMic() {
     /** The finger went down: the gate stops until it comes up. */
     press(): void {
       g.interrupt();
+      check = null;
       held = true;
       heldLevels = [];
       underMs = 0;
@@ -200,6 +264,8 @@ export function openMic() {
     level: () => g.level(),
     /** A first turn (or a hold) has set the customer's level. */
     anchored: () => g.anchored,
+    /** Barge-in's checks after a cut in this voice session, and whether it has turned itself off. */
+    bargeLog: () => ({ ...log }),
     epoch: () => g.epoch,
   };
 }

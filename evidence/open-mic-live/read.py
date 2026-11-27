@@ -75,4 +75,6 @@ for r in rows:
             cut = next((c for c in r["cuts"] if c["line"] == l["clip"] and c["at"] >= l["at"]), None)
             over.append(f'{l["clip"]}@{l["at"]}:{"cut +" + str(cut["at"] - l["at"]) if cut else "no cut"}')
         alone = [f'{c["at"]}({c["from"]})' for c in r["cuts"] if c["line"] is None]
-        print(f"         orderLineWhole {whole} talkOver {over} neighbourOnlyCuts {alone}")
+        b = r.get("barge") or {}
+        print(f"         orderLineWhole {whole} talkOver {over} neighbourOnlyCuts {alone} "
+              f"echoCuts {b.get('echo')} droppedCuts {b.get('unknown')} bargeOff {b.get('off')}")

@@ -12,7 +12,7 @@ import { holdToTalk } from "@/lib/voice/hold";
 import type { VoiceInput } from "@/lib/voice/input";
 import { heardLog } from "@/lib/voice/heard";
 import { frameDb } from "@/lib/voice/loudGate";
-import { LOOK_BACK_FRAMES, openMic } from "@/lib/voice/openMic";
+import { LOOK_BACK_FRAMES, openMic, type BargeLog } from "@/lib/voice/openMic";
 import { playRef } from "@/lib/voice/playRef";
 import { CATCH_UP_GAP_MS, END, heldBack } from "@/lib/voice/heldBack";
 import { e2eFrame, e2eMarks, e2eOutput, frameRms } from "@/lib/voice/e2eMarks";
@@ -83,6 +83,8 @@ export interface LiveVoiceOptions {
   /** Open microphone: the customer can cut KIBO's reply off by talking over it (openMic.ts barge-in, I-474). The
    *  server's VOICE_BARGE_IN=off turns it off without a rebuild. */
   bargeIn?: boolean;
+  /** Barge-in's checks after a cut so far (echo, unknown, turned off), for the screen's diagnostics. */
+  onBarge?(log: BargeLog): void;
 }
 
 const OUTPUT_RATE = 24000;
@@ -137,6 +139,8 @@ interface Run {
   /** A reply that opened the order review (requestCheckout) is under way or still playing: no barge-in over it, even
    *  before the session's status has reached `confirming` (the review's spoken confirm guard). */
   reviewReply: boolean;
+  /** Barge-in cut KIBO off and the check after the cut runs: the turn's audio waits in heldBack, none goes up. */
+  checking: boolean;
   /** What the AI said aloud for one utteranceSeq, for offerScheduling.ts. */
   said: { seq: number; text: string };
   /** The connection uses an ephemeral token (offerChoices NON_BLOCKING there), not the relay. */
@@ -351,7 +355,7 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
     if (!hold.frame(canSend && whole)) return;
     const data = int16ToBase64(downsampleTo16k(frame, r.ctx.sampleRate));
     // Straight up with a connection and nothing waiting; else behind what waits (heldBack.ts).
-    if (r.live && !back.waiting) return sendAudio(r, data);
+    if (r.live && !back.waiting && !r.checking) return sendAudio(r, data);
     // More waits than a connection should ever take: this hold has failed.
     if (!back.add(data)) miss(r);
   }
@@ -371,8 +375,8 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
     const playing = aiSpeaking(r);
     if (!playing && !turns.responding) r.reviewReply = false;
     // Only once a first turn has set the customer's level: before that (Live's own greeting on the relay, a failed
-    // clip) a neighbour could open a turn inside it.
-    const canCut = o.bargeIn === true && r.live !== null && CUT_IN_STATES.has(o.status) && r.clip === null && !r.reviewReply && mic.anchored();
+    // clip) a neighbour could open a turn inside it. Once it has turned itself off (openMic.ts), the old half-duplex.
+    const canCut = o.bargeIn === true && r.live !== null && CUT_IN_STATES.has(o.status) && r.clip === null && !r.reviewReply && mic.anchored() && !mic.bargeLog().off;
     const deaf = canCut ? playing : playing || (turns.responding && !r.dropReply);
     const step = mic.frame(frameDb(frame), deaf, r.clip !== null, canCut, playing ? r.ref.at(t) : null);
     if (deaf && !wasDeaf) played.length = 0;
@@ -386,19 +390,36 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
       said.ended(mic.epoch());
       release(true);
     } else if (step.kind === "hint") o.onQuiet?.();
-    else if ((step.kind === "open" || step.kind === "barge") && !hold.held) {
+    else if (step.kind === "bargeHeard" && r.checking) {
+      // The customer talked on after KIBO stopped: what waited goes up (the frame loop's catchUp).
+      r.checking = false;
+      said.spoke(step.own, undefined, mic.epoch());
+      o.onBarge?.(mic.bargeLog());
+      return true;
+    } else if (step.kind === "bargeDropped" && r.checking) {
+      // The sound ended with KIBO: its echo, or a sound too short to be a line. Nothing went up, nothing will (no
+      // audio, no end signal), so Live never hears its own voice. The reply stays cut off.
+      r.checking = false;
+      back.dropOpen();
+      hold.answered();
+      if (!step.echo) o.onMissed?.();
+      o.onBarge?.(mic.bargeLog());
+      if (turns.responding) setState("thinking");
+      else rest(r);
+    } else if ((step.kind === "open" || step.kind === "barge") && !hold.held) {
       // The customer talked over KIBO, or the gate opened in a pause of a reply still under way: KIBO stops, as for
-      // a press.
+      // a press. A cut by voice holds its turn until the check after it (openMic.ts) says it was a person.
       if (step.kind === "barge" || (canCut && turns.responding)) cutIn(r);
       r.greeter.skip();
       hold.press(performance.now());
-      said.spoke(step.own, undefined, mic.epoch());
+      if (step.kind === "open") said.spoke(step.own, undefined, mic.epoch());
+      r.checking = step.kind === "barge";
       // Everything but the frame now: sendFrame takes that one.
       for (const earlier of (step.kind === "barge" ? played : heard).slice(-step.back, -1)) if (!back.add(earlier)) break;
       if (r.answerTimer) clearTimeout(r.answerTimer);
       r.answerTimer = null;
       setState("listening");
-      return true;
+      return !r.checking;
     }
     return false;
   }
@@ -839,6 +860,7 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
       respTools: false,
       respCalls: [],
       reviewReply: false,
+      checking: false,
       said: { seq: -1, text: "" },
       direct: false,
       misses: 0,
@@ -994,6 +1016,11 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
       // A gate turn the press cut short ends here, before the hold re-anchors.
       said.ended(mic.epoch());
       said.spoke(true);
+      // A finger during the check after a voice cut-in: the finger's word wins, and what waited goes up with the hold.
+      if (run?.checking) {
+        run.checking = false;
+        if (run.live) catchUp(run);
+      }
       press();
     },
     release() {

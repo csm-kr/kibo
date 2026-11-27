@@ -35,6 +35,7 @@ import { bridgeNotice, phoneScreen, type BridgeNotice, type PhoneLocal, type Pho
 import { greetingKey } from "@/lib/voice/greeting";
 import { greetingClipUrl } from "@/lib/voice/greetingClip";
 import type { VoiceInput } from "@/lib/voice/input";
+import type { BargeLog } from "@/lib/voice/openMic";
 import { LARGE_TEXT_SCALE } from "@/lib/phone/settings";
 import type { KioskData, Locale, LocalizedName } from "@/types/menu";
 import type { DineOption, Session } from "@/types/session";
@@ -198,6 +199,8 @@ export function AssistantPanel(props: Props) {
   const voiceInBar = mode === "phone" && Boolean(props.largeText) && narrow;
   /** One plain sentence in the dock: why voice stopped, or the noise suggestion. */
   const [voiceNote, setVoiceNote] = useState<string | null>(null);
+  // Barge-in's checks after a cut (I-474), on the mic as data attributes for the rehearsal and a phone's report.
+  const [barge, setBarge] = useState<BargeLog | null>(null);
   /** Open mode: the mic is held now, so its words say [release] rather than offering the hold. */
   const [finger, setFinger] = useState(false);
   const openMic = open ? { finger } : undefined;
@@ -225,6 +228,7 @@ export function AssistantPanel(props: Props) {
     bargeIn: open && props.bargeIn !== false,
     onQuiet: () => setVoiceNote(pt("micOpenQuiet", locale)),
     onMissed: () => setVoiceNote(pt(open ? "micOpenAgain" : "micAgain", locale)),
+    onBarge: setBarge,
     voiceOutput,
     utterances,
     getCart: () => session?.cart ?? [],
@@ -487,6 +491,7 @@ export function AssistantPanel(props: Props) {
     <Dock
       key="dock"
       state={voice.state}
+      barge={barge}
       locale={locale}
       disabled={!session || !deviceToken}
       sendDisabled={busy}

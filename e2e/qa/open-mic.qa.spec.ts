@@ -41,11 +41,26 @@ const FAKE_MIC = `(() => {
     s.start();
     return new Promise((r) => (s.onended = () => r(true)));
   };
+  // A short sound, not a line: white noise at db dBFS for ms.
+  window.__burst = (ms, db) => {
+    const buf = ctx.createBuffer(1, Math.round((ctx.sampleRate * ms) / 1000), ctx.sampleRate);
+    const x = buf.getChannelData(0);
+    const a = Math.pow(10, db / 20) * Math.sqrt(3);
+    for (let i = 0; i < x.length; i++) x[i] = a * (Math.random() * 2 - 1);
+    const s = ctx.createBufferSource();
+    s.buffer = buf;
+    s.connect(dest);
+    s.start();
+    return new Promise((r) => (s.onended = () => r(true)));
+  };
   navigator.mediaDevices.getUserMedia = async () => { await ctx.resume(); return dest.stream; };
 })()`;
 
 const say = (page: Page, name: string, db = -26) =>
   page.evaluate(([c, d]) => (window as unknown as { __say(c: string, d: number): Promise<boolean> }).__say(c, d), [clip(name), db] as const);
+
+const burst = (page: Page, ms: number, db: number) =>
+  page.evaluate(([m, d]) => (window as unknown as { __burst(m: number, d: number): Promise<boolean> }).__burst(m, d), [ms, db] as const);
 
 /** A fake Live that records "audio" and "end" from the phone and can answer: a reply, a transcript, a tool call. */
 async function fakeLive(page: Page) {
@@ -195,6 +210,28 @@ test.describe("open microphone (VOICE_INPUT=open)", () => {
     await expect.poll(() => live.sent(), { timeout: 5000 }).toEqual(["audio", "end", "audio", "end"]);
   });
 
+  test("P2: barge-in: a short sound over KIBO cuts it off, but the check after the cut sends nothing to Live and asks to say it again (I-474)", async ({ page, request }) => {
+    const live = await fakeLive(page);
+    await openPhone(page, request);
+    await page.getByRole("button", { name: "마이크 켜기" }).click();
+    await expect(mic(page)).toHaveAttribute("data-voice-state", "ready");
+    await say(page, "enrol-ko");
+    await expect.poll(() => live.sent(), { timeout: 5000 }).toEqual(["audio", "end"]);
+    live.speak(8000);
+    await expect(mic(page)).toHaveAttribute("data-voice-state", "speaking");
+    await page.waitForTimeout(1500);
+    // 0.45 s at the customer's level: enough to cut in, too short to be a line.
+    await burst(page, 450, -21);
+    await expect(mic(page)).toHaveAttribute("data-barge-unknown", "1", { timeout: 3000 });
+    // The reply stays cut off; the held turn never went up: no audio, no end signal, so Live hears nothing of it.
+    await expect(mic(page)).toHaveAttribute("data-voice-state", "thinking");
+    await expect(page.getByText("방금 말을 못 들었어요. 다시 말씀해 주세요.", { exact: true })).toBeVisible();
+    await page.waitForTimeout(1000);
+    expect(live.sent()).toEqual(["audio", "end"]);
+    await expect(mic(page)).not.toHaveAttribute("data-barge-echo", /[1-9]/);
+    await expect(mic(page)).not.toHaveAttribute("data-barge-off", /.+/);
+  });
+
   test("P2: barge-in: the gap inside a two-part reply (KIBO spoke, a tool call runs) hears the customer, and the rest of that reply is dropped (I-474)", async ({ page, request }) => {
     const live = await fakeLive(page);
     await openPhone(page, request);
@@ -227,7 +264,8 @@ test.describe("open microphone (VOICE_INPUT=open)", () => {
     await expect.poll(() => live.sent(), { timeout: 5000 }).toEqual(["audio", "end"]);
     // Live opens the review and reads it out; the customer talks over the readout.
     live.call("다 됐어요. 결제할게요.", "requestCheckout");
-    live.speak(6000);
+    // Longer than the line (5.7 s), so none of it falls after the readout, where the gate hears as usual.
+    live.speak(9000);
     await expect(mic(page)).toHaveAttribute("data-voice-state", "speaking");
     await say(page, "hero-ko");
     await expect(mic(page)).toHaveAttribute("data-voice-state", "speaking");
