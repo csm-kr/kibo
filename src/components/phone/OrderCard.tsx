@@ -32,7 +32,9 @@ export function OrderLines({ kiosk, cart, locale }: { kiosk: KioskData; cart: Ca
             {item && kiosk.kind !== "learned" && (
               <Image src={item.image} alt="" width={48} height={48} className="size-12 flex-none rounded-[12px] bg-cream object-cover" />
             )}
-            <div className="flex-1">
+            {/* break-word, not the page's "anywhere": the name's narrowest is its longest word, so the price wraps to
+                its own row first (I-475: "치즈버 / 거 세트" at 320 with larger text). */}
+            <div className="whole-words flex-1">
               {korean && (
                 <p lang="ko" className="text-xl leading-snug font-semibold">
                   {korean}

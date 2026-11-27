@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { micAction, micStatus } from "./Dock";
+import { confirmMicWords, micAction, micStatus } from "./Dock";
 
 describe("mic words", () => {
   it("hold (the default) is as before: listening means the finger is down", () => {
@@ -46,5 +46,19 @@ describe("mic words", () => {
     expect(micAction("listening", { finger: true, hearing: "cut" })).toBe("micRelease");
     // Hold to talk is unchanged.
     expect(micAction("speaking")).toBe("micHold");
+  });
+
+  it("the review's mic (P4): no \"say yes\" while KIBO speaks or a reply is coming; one line where just talking works (QA Q3, Q7)", () => {
+    const open = { finger: false, hearing: "hears" as const };
+    expect(confirmMicWords("ready", open)).toEqual(["sayYesNow"]);
+    expect(confirmMicWords("listening", open)).toEqual(["sayYesNow"]);
+    expect(confirmMicWords("speaking", { finger: false, hearing: "deaf" })).toEqual(["micAfterKibo"]);
+    expect(confirmMicWords("thinking", { finger: false, hearing: "deaf" })).toEqual(["micWait"]);
+    expect(confirmMicWords("listening", { finger: true, hearing: "hears" })).toEqual(["micRelease"]);
+    // Hold to talk: the hold, and that a spoken yes works, while nothing is under way.
+    expect(confirmMicWords("ready")).toEqual(["micHold", "sayYes"]);
+    expect(confirmMicWords("speaking")).toEqual(["micHold"]);
+    expect(confirmMicWords("thinking")).toEqual(["micHold"]);
+    expect(confirmMicWords("listening")).toEqual(["micRelease"]);
   });
 });

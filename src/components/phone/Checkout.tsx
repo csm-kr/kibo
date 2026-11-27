@@ -7,7 +7,8 @@ import { payMethodHint, pt } from "@/lib/i18n/phone";
 import { formatWon } from "@/lib/kiosk/menu";
 import type { KioskData, Locale } from "@/types/menu";
 import type { CartLine } from "@/types/session";
-import { HOLD, micAction, MicState, useMicEvents, voiceActive, type OpenMicView } from "./Dock";
+import { StatusChip } from "./Conversation";
+import { confirmMicWords, HOLD, MicState, micStatus, useMicEvents, voiceActive, type OpenMicView } from "./Dock";
 import { useAiText } from "./language";
 import { OrderLines, OrderTotal } from "./OrderCard";
 import { CARD, COMPACT, FOCUS, ICON, PRESS, PRIMARY, SECONDARY } from "./ui";
@@ -81,58 +82,74 @@ export function ConfirmBar(props: {
   limit?: ReactNode;
   /** VOICE_INPUT=open: the phone listens without a press (Dock.tsx micStatus). */
   openMic?: OpenMicView;
+  /** A small phone with larger text: [Type] shows its icon only (its words stay for screen readers), so the mic's
+   *  words have room to break between words (QA Q7). */
+  iconType?: boolean;
 }) {
   const { locale } = props;
   const ai = useAiText();
   const active = voiceActive(props.voice) && props.voice !== "ready";
   const mic = useMicEvents(props.voice, { tap: props.onMic, press: props.onMicPress, release: props.onMicRelease });
   const typing = props.typing && !props.limit;
+  const status = micStatus(props.voice, props.openMic);
+  const [first, second] = confirmMicWords(props.voice, props.openMic);
   return (
-    <div className="flex flex-none flex-col gap-3 rounded-t-sheet bg-white px-4 pt-3 pb-3 shadow-dock">
-      <OrderTotal total={props.total} locale={locale} />
-      <button type="button" onClick={props.onPay} disabled={props.payDisabled} lang={ai.lang} className={`${PRIMARY} min-h-22`}>
-        {ai.t("payNow", locale)}
-      </button>
-      {props.note && <p className="rounded-tile bg-staff-tint px-4 py-2 text-base text-staff-ink">{props.note}</p>}
-      {props.limit}
-      {typing && props.typingSheet}
-      <div className="flex gap-2">
-        {!props.limit && (
+    <div className="flex flex-none flex-col gap-2">
+      {/* As on P3 (Dock): the pill says what voice is doing, not only the mic's ring (QA Q3). */}
+      {status && (
+        <div className="flex justify-center px-4">
+          <StatusChip text={pt(status, locale)} />
+        </div>
+      )}
+      <div className="flex flex-col gap-3 rounded-t-sheet bg-white px-4 pt-3 pb-3 shadow-dock">
+        <OrderTotal total={props.total} locale={locale} />
+        <button type="button" onClick={props.onPay} disabled={props.payDisabled} lang={ai.lang} className={`${PRIMARY} min-h-22`}>
+          {ai.t("payNow", locale)}
+        </button>
+        {props.note && <p className="rounded-tile bg-staff-tint px-4 py-2 text-base text-staff-ink">{props.note}</p>}
+        {props.limit}
+        {typing && props.typingSheet}
+        <div className="flex gap-2">
+          {!props.limit && (
+            <button
+              type="button"
+              aria-expanded={typing}
+              aria-label={typing ? pt("closeTyping", locale) : undefined}
+              onClick={() => props.onTyping(!typing)}
+              className={`${COMPACT} min-h-22 text-ink active:bg-kibo-tint`}
+            >
+              {typing ? <KeyboardOff {...ICON} /> : <Keyboard {...ICON} />}
+              <span className={props.iconType ? "sr-only" : undefined}>{pt(typing ? "closeTypingShort" : "typeButton", locale)}</span>
+            </button>
+          )}
           <button
             type="button"
-            aria-expanded={typing}
-            aria-label={typing ? pt("closeTyping", locale) : undefined}
-            onClick={() => props.onTyping(!typing)}
-            className={`${COMPACT} min-h-22 text-ink active:bg-kibo-tint`}
+            data-voice-state={props.voice}
+            disabled={props.micDisabled}
+            {...mic}
+            className={`flex min-h-22 flex-1 items-center gap-3 rounded-full bg-kibo-tint px-3 text-left text-kibo-deep active:bg-kibo-tint-pressed disabled:opacity-60 ${HOLD} ${PRESS} ${FOCUS}`}
           >
-            {typing ? <KeyboardOff {...ICON} /> : <Keyboard {...ICON} />}
-            <span>{pt(typing ? "closeTypingShort" : "typeButton", locale)}</span>
+            <span
+              className={`flex size-14 flex-none items-center justify-center rounded-full bg-white text-kibo ${
+                active ? "border-[3px] border-kibo" : ""
+              } ${props.voice === "listening" ? "kibo-listen" : ""}`}
+            >
+              <Mic {...ICON} />
+            </span>
+            {/* Breaks inside a word only when that word alone is wider than the line (QA Q7: "말씀하 / 세요"). */}
+            <span className="flex min-w-0 flex-col whole-words">
+              <span className="text-xl font-semibold">
+                <MicState state={props.voice} locale={locale} open={props.openMic} />
+                <span lang={ai.lang}>{ai.t(first, locale)}</span>
+              </span>
+              {second && (
+                <span lang={ai.lang} className="text-base">
+                  {ai.t(second, locale)}
+                </span>
+              )}
+            </span>
           </button>
-        )}
-        <button
-          type="button"
-          data-voice-state={props.voice}
-          disabled={props.micDisabled}
-          {...mic}
-          className={`flex min-h-22 flex-1 items-center gap-3 rounded-full bg-kibo-tint px-3 text-left text-kibo-deep active:bg-kibo-tint-pressed disabled:opacity-60 ${HOLD} ${PRESS} ${FOCUS}`}
-        >
-          <span
-            className={`flex size-14 flex-none items-center justify-center rounded-full bg-white text-kibo ${
-              active ? "border-[3px] border-kibo" : ""
-            } ${props.voice === "listening" ? "kibo-listen" : ""}`}
-          >
-            <Mic {...ICON} />
-          </span>
-          <span className="flex min-w-0 flex-col">
-            <span className="text-xl font-semibold">
-              <MicState state={props.voice} locale={locale} open={props.openMic} />
-              <span lang={ai.lang}>{ai.t(micAction(props.voice, props.openMic), locale)}</span>
-            </span>
-            <span lang={ai.lang} className="text-base">
-              {ai.t("sayYes", locale)}
-            </span>
-          </span>
-        </button>
+        </div>
       </div>
     </div>
   );

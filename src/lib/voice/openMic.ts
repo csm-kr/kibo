@@ -137,9 +137,8 @@ export function openMic() {
   /** A line being lost: its customer-like frames so far, and frames since the last. */
   let lost = 0;
   let lostQuiet = 0;
-  /** Where the line being lost began and ended in `stretch`, and whether this playback stretch reported one already. */
+  /** KIBO's frames in `stretch` before the line being lost began, and whether this playback stretch reported one. */
   let lostFrom = 0;
-  let lostTo = 0;
   let lostTold = false;
   /** mic dB - reference dB on KIBO's voiced frames, across replies (the newest COUPLING_FRAMES). */
   const coupling: number[] = [];
@@ -152,10 +151,9 @@ export function openMic() {
   const couplingDb = () => (coupling.length >= COUPLING_MIN_FRAMES ? quantile(coupling, COUPLING_QUANTILE) : COUPLING_DEFAULT_DB);
 
   /** Counts a frame toward a line being lost; "lost" once the line has ended (I-485). */
-  function lostFrame(personLike: boolean): MicStep {
+  function lostFrame(personLike: boolean, before: number): MicStep {
     if (personLike) {
-      if (lost === 0) lostFrom = stretch.length;
-      lostTo = stretch.length;
+      if (lost === 0) lostFrom = before;
       lost++;
       lostQuiet = 0;
       return NONE;
@@ -166,12 +164,13 @@ export function openMic() {
     lostQuiet = 0;
     if (was < LOST_MIN_FRAMES || lostTold) return NONE;
     // KIBO's echo, risen since the coupling was learnt, passes the same level tests (kibo-fd's bench, 11-27: after a
-    // +10 dB jump, 2-4 false reports per reply with barge-in off). As at a cut, KIBO's voice around the line tells:
-    // risen echo leaves those frames high too, a person leaves them at the coupling. They are the frames before the
-    // line and the quiet ones after it (a line said as KIBO begins has few before); too few to tell, nothing is
-    // reported. And one report per reply at most.
-    const around = [...stretch.slice(0, lostFrom), ...stretch.slice(lostTo)];
-    if (around.length < ECHO_RISE_MIN_FRAMES || quantile(around, 0.5) - couplingDb() >= ECHO_RISE_DB) return NONE;
+    // +10 dB jump, 2-4 false reports per reply with barge-in off). As at a cut, KIBO's frames before the line tell:
+    // risen echo leaves them high too, a person leaves them at the coupling. Fewer than ECHO_RISE_MIN_FRAMES: nothing
+    // is reported, since risen echo is person-like from KIBO's first frames (a line said as KIBO begins gets no note,
+    // a known cost). Not the frames after the line: KIBO's pause sits far under the coupling there (the reference's
+    // look-back lingers) and hid the rise (kibo-fd's dump of bd430f5). One report per reply at most.
+    const kibo = stretch.slice(0, lostFrom);
+    if (kibo.length < ECHO_RISE_MIN_FRAMES || quantile(kibo, 0.5) - couplingDb() >= ECHO_RISE_DB) return NONE;
     lostTold = true;
     return { kind: "lost" };
   }
@@ -179,6 +178,8 @@ export function openMic() {
   /** One frame while KIBO plays: learns the coupling, and returns a barge step when the customer talks over KIBO. */
   function playFrame(db: number, ref: number | null, barge: boolean): MicStep {
     playing++;
+    // KIBO's frames so far, before this one: a line that begins now is judged by these (lostFrame).
+    const before = stretch.length;
     const anchor = g.anchored ? g.level() : null;
     if (anchor !== null && db >= anchor - RUN_UNDER_ANCHOR_DB) {
       if (runFirst < 0) runFirst = playing;
@@ -197,7 +198,7 @@ export function openMic() {
     over.push(isOver);
     if (over.length > BARGE_WINDOW) over.shift();
     // Once echo has fooled barge-in into turning off, the same test would take echo for a lost line: none is reported.
-    if (!barge || over.filter(Boolean).length < BARGE_NEED) return lostFrame(personLike && !log.off);
+    if (!barge || over.filter(Boolean).length < BARGE_NEED) return lostFrame(personLike && !log.off, before);
     lost = 0;
     lostQuiet = 0;
     // From the start of the customer's run (their first words, before the bar was reached), else the first frame over.

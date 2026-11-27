@@ -70,6 +70,8 @@ const PHONE_TEXT = {
   payNow: { ko: "네, 결제할게요", en: "Yes, pay now" },
   pickMore: { ko: "더 고를게요", en: "Pick more" },
   sayYes: { ko: "\"네\"라고 말해도 돼요.", en: "You can also say yes." },
+  // The review's mic in open mode while the phone listens: one line (QA Q7).
+  sayYesNow: { ko: "\"네\"라고 말씀하세요", en: "Just say \"yes\"" },
   typeButton: { ko: "글자 입력", en: "Type" },
   // It only hides the text field and the on-screen keyboard; the order stays (15-judge-fixes:2). The accessible name;
   // the short word is what shows under the keyboard icon, where a 320px dock has no room for two words.

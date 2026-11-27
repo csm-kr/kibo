@@ -39,6 +39,15 @@ export function micStatus(state: VoiceState, open?: OpenMicView): PhoneTextKey |
   return STATUS[state];
 }
 
+/** The words in the review's mic (P4, Checkout.tsx): the mic's own line, and that a spoken yes pays only while the
+ *  person may talk; in open mode where just talking works, one line that says it (QA Q3, Q7). */
+export function confirmMicWords(state: VoiceState, open?: OpenMicView): PhoneTextKey[] {
+  const action = micAction(state, open);
+  if (open && !open.finger && (state === "ready" || state === "listening")) return ["sayYesNow"];
+  if (state === "speaking" || state === "thinking" || state === "listening") return [action];
+  return [action, "sayYes"];
+}
+
 /** Voice is running (or getting there). */
 export function voiceActive(state: VoiceState): boolean {
   return state !== "off" && state !== "error";
@@ -246,13 +255,11 @@ export function Dock(props: {
             <span className={`flex items-center justify-center rounded-full ${compact ? "size-14" : "size-22"} ${micLook}`}>
               <Mic size={compact ? 24 : 32} strokeWidth={2} aria-hidden />
             </span>
-            {/* One line of fixed height, centred under the circle and free to run wider than it, so the dock never
-                changes height or wraps when the words change (QA Q2, Q11); the side buttons end above it. */}
-            <span className={compact ? "sr-only" : "relative block h-6 w-full text-base leading-6 font-semibold text-ink"}>
+            {/* Open mode: the words change as KIBO starts and stops, so their box keeps two lines' height and the dock
+                never moves (QA Q2); they wrap between words inside the mic's column, never past it (the side buttons). */}
+            <span className={compact ? "sr-only" : `text-base leading-normal font-semibold text-ink ${props.openMic ? "min-h-[2lh]" : ""}`}>
               <MicState state={state} locale={locale} />
-              <span lang={ai.lang} className={compact ? undefined : "absolute top-0 left-1/2 -translate-x-1/2 whitespace-nowrap"}>
-                {ai.t(micAction(state, props.openMic), locale)}
-              </span>
+              <span lang={ai.lang}>{ai.t(micAction(state, props.openMic), locale)}</span>
             </span>
           </button>
           {props.voiceSwitch === false ? (

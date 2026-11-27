@@ -348,10 +348,13 @@ test.describe("open microphone (VOICE_INPUT=open)", () => {
     // The reply is under way and the phone cannot hear: one moment, not an invitation to talk (I-492).
     await expect(mic(page)).toHaveAttribute("data-voice-state", "thinking");
     await expect(page.getByText("잠시만요", { exact: true })).toBeVisible();
-    // Longer than the line (5.7 s), so none of it falls after the readout, where the gate hears as usual.
+    // Longer than the line (5.7 s) a second in, so none of it falls after the readout, where the gate hears as usual.
     live.speak(9000);
     await expect(mic(page)).toHaveAttribute("data-voice-state", "speaking");
     await expect(page.getByText("끝나면 말씀하세요", { exact: true })).toBeVisible();
+    // A second into the readout: a line said as KIBO begins gets no note (openMic's lost step needs KIBO's frames before
+    // it to tell it from risen echo, a known cost).
+    await page.waitForTimeout(1000);
     await say(page, "hero-ko");
     const ended = Date.now();
     await expect(mic(page)).toHaveAttribute("data-voice-state", "speaking");
@@ -390,7 +393,15 @@ test.describe("open microphone (VOICE_INPUT=open)", () => {
     await phone("requestCheckout", {});
     await expect(page.locator("[data-phone-screen]")).toHaveAttribute("data-phone-screen", "confirm");
     await expect(mic(page)).toHaveAttribute("data-voice-state", "ready", { timeout: 8000 });
+    // The pill says what voice does, as on P3 (QA Q3); the mic says it in one line (QA Q7).
+    await expect(page.getByRole("status").filter({ hasText: "듣고 있어요…" })).toBeVisible();
+    await expect(page.getByText("\"네\"라고 말씀하세요", { exact: true })).toBeVisible();
+    await expect(page.getByText("\"네\"라고 말해도 돼요.")).toHaveCount(0);
     await check(page, info, "P4-open-confirm-ko-large");
+    // The order is on screen first at the smallest size with larger text, not pushed down by KIBO's reply (QA Q7).
+    await page.setViewportSize({ width: 320, height: 700 });
+    await expect(page.locator("#phone-confirm-title")).toBeInViewport();
+    await expect(page.getByText("치즈버거 세트").first()).toBeInViewport();
 
     await say(page, "yes-ko");
     await expect.poll(() => live.sent(), { timeout: 5000 }).toEqual(["audio", "end", "audio", "end"]);

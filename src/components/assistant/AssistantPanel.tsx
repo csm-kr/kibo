@@ -704,13 +704,14 @@ export function AssistantPanel(props: Props) {
       body = session && (
         <>
           <Scroll>
-            {/* The AI's reply above the card: below [Pick more] it sat under the bottom bar (15-judge-fixes:2). */}
-            <LastMessage messages={fresh} locale={locale} />
+            {/* The AI's reply under the card, above [Pick more]: above the card it pushed every order line off a small
+                screen with larger text (QA Q7); below [Pick more] it sat under the bottom bar (15-judge-fixes:2). */}
             <ConfirmCard
               kiosk={kiosk}
               cart={session.cart}
               locale={locale}
               dine={session.dineOption ? kiosk.dineOptions?.[session.dineOption].name[locale] : undefined}
+              after={<LastMessage messages={fresh} locale={locale} />}
               onPickMore={() => void command("cancelCheckout", {})}
               pickMoreDisabled={busy}
               autoFocus
@@ -729,6 +730,7 @@ export function AssistantPanel(props: Props) {
             onMicPress={pressMic}
             onMicRelease={releaseMic}
             openMic={openMic}
+            iconType={voiceInBar}
             typing={typing}
             onTyping={(open) => (open ? focusText() : setTyping(false))}
             note={voiceNote}

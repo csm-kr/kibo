@@ -47,6 +47,7 @@ const AI_TEXT = {
     th: "พูดว่า ใช่ ก็ได้",
     id: "Anda juga bisa bilang ya.",
   },
+  sayYesNow: { ja: "「はい」と言ってください", zh: "说“是”就行", es: "Solo di sí", vi: "Cứ nói vâng", fr: "Dites oui", th: "พูดว่า ใช่ ได้เลย", id: "Cukup bilang ya" },
   payNow: { ja: "はい、支払います", zh: "是的，去付款", es: "Sí, pagar ahora", vi: "Vâng, thanh toán", fr: "Oui, payer", th: "ใช่ ชำระเงิน", id: "Ya, bayar sekarang" },
   pickMore: { ja: "もっと選ぶ", zh: "再选一些", es: "Elegir más", vi: "Chọn thêm", fr: "Ajouter autre chose", th: "เลือกเพิ่ม", id: "Pilih lagi" },
   payTitle: {

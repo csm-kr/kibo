@@ -399,13 +399,16 @@ describe("openMic: a line lost under KIBO's voice (I-485)", () => {
       }
   });
 
-  it("a line said as KIBO begins (no frames before it to judge the echo by) is judged by the frames after it", () => {
+  it("a line said as KIBO begins gets no note: too few of KIBO's frames before it to tell it from risen echo (kibo-59 11-27, a known cost)", () => {
     const m = anchored();
     for (let k = 0; k < 4; k++) {
       playback(m, kiboVoice(4000, 10 + k), -20, { barge: false });
       feed(m, q(1000));
     }
-    expect(kinds(playback(m, kiboVoice(6000, 22), -20, { talker: words(-20, 4, 240, 400, 4), talkFromMs: 100, barge: false }))).toEqual(["lost"]);
+    expect(kinds(playback(m, kiboVoice(6000, 22), -20, { talker: words(-20, 4, 240, 400, 4), talkFromMs: 100, barge: false }))).toEqual([]);
+    feed(m, q(1000));
+    // A second into the reply it does.
+    expect(kinds(playback(m, kiboVoice(6000, 23), -20, { talker: words(-20, 4, 240, 400, 4), talkFromMs: 1000, barge: false }))).toEqual(["lost"]);
   });
 
   it("a line over KIBO after the coupling is learnt is still reported lost, barge-in on or off", () => {

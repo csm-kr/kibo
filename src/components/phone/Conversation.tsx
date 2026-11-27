@@ -62,7 +62,9 @@ export function LastMessage({ messages, locale }: { messages: ChatMessage[]; loc
   }, [shownId]);
   if (!last || last.role === "user") return null;
   return (
-    <div ref={ref} className="flex flex-col">
+    // relative: the bubble's screen-reader "KIBO:" (absolute) stays inside the scroll area; under P4's card it hung below
+    // the phone and made the frame taller than the screen (/demo QA).
+    <div ref={ref} className="relative flex flex-col">
       <Bubble m={last} locale={locale} />
     </div>
   );
