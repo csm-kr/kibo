@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>neighbour-first</title>
+<link rel="stylesheet" href="fig.css">
+<style>
+  .cols { grid-template-columns: 470px 1fr; }
+  .first h3 { margin-bottom: 22px; }
+  .first .num { font-size: 96px; margin: 12px 0 8px; }
+  .first hr { margin: 24px 0; }
+  .right h3 { margin-bottom: 22px; }
+  .bars { --lbw: 430px; }
+  .right .chips { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); }
+</style>
+</head>
+<body>
+<main class="fig">
+  <h1>KIBO answered the neighbour first in all 24 sessions.<br>After the fix: 0&nbsp;of&nbsp;24.</h1>
+
+  <div class="cols">
+    <section class="card first">
+      <h3>KIBO answered the neighbour before the customer's first line</h3>
+      <span class="pill plain">Before</span>
+      <div class="num ink" id="a1">all 24</div>
+      <p>sessions, on two versions of an earlier level rule</p>
+      <hr>
+      <span class="pill">After the fix</span>
+      <div class="num" id="a2">0&nbsp;of&nbsp;24</div>
+      <p>sessions (two runs of 12)</p>
+    </section>
+
+    <section class="card right">
+      <h3>The right order confirmed by voice</h3>
+      <div class="bars">
+        <div class="r">
+          <div class="l"><b>Before</b><span>2 wrong carts confirmed</span></div>
+          <div class="t"><i class="neutral" style="width:0"></i><span class="v" id="b1">0&nbsp;of&nbsp;24</span></div>
+        </div>
+        <div class="r">
+          <div class="l"><b>After: the customer waits for KIBO to finish speaking</b></div>
+          <div class="t"><i style="width:55%"></i><span class="v" id="b2">10&nbsp;of&nbsp;12</span></div>
+        </div>
+        <div class="r">
+          <div class="l"><b>After: the customer speaks right after the greeting</b><span>no earlier run at that timing</span></div>
+          <div class="t"><i class="soft" style="width:66%"></i><span class="v" id="b3">12&nbsp;of&nbsp;12</span></div>
+        </div>
+        <div class="r">
+          <div class="l"><b>Korean, a later build, same levels, a customer who waits</b><span>KIBO answered the neighbour first in none</span></div>
+          <div class="t"><i class="soft" style="width:66%"></i><span class="v" id="b4">12&nbsp;of&nbsp;12</span></div>
+        </div>
+      </div>
+      <div class="chips">
+        <span class="chip">After: no neighbour item in any cart</span>
+        <span class="chip">The neighbour's words still reached Live in some sessions</span>
+      </div>
+    </section>
+  </div>
+
+  <p class="fn">Local Gemini Live sessions, 12 per run: synthetic voices fed straight into the microphone, a simulated neighbour 10 dB quieter talking from the moment of the tap. Not a phone. “Confirmed by voice” means the spoken yes was accepted and the kiosk asked for the card; the runs stop there. The fix's 4 dB was chosen on replays of sessions like these, so this is not a held-out result.</p>
+</main>
+</body>
+</html>

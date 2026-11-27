@@ -1,0 +1,46 @@
+/* Blog figures (docs/images/*.webp). Same identity as videos/deck-final/deck.css, drawn at 1440 px wide:
+   cream cards, KIBO blue used flat, Space Grotesk for headlines and numbers, IBM Plex Sans for text, IBM Plex Mono for code.
+   One claim headline, one dominant visual, few words, test conditions as one grey footnote. No text under 22 px.
+   Every number in a figure is copied from the body of docs/plan/BLOG.md. Render: node docs/images/src/render.mjs */
+@import url("../../../videos/deck-final/assets/fonts/fonts.css");
+:root {
+  --cream: #FBF7EF; --card: #F6F3EC; --panel: #F3EEE4; --line: #E2DACB; --ink: #15171C; --body: #33302B; --muted: #4B463F; --grey: #6A645A;
+  --blue: #3446D4; --tint: #EEF0FD; --deep: #1F2A8A; --soft: #A9B1EA; --neutral: #C9C1B2;
+  --warn: #B4400F; --warn-tint: #FDE9DC; --ok: #1E7F4F; --ok-tint: #E3F2EA;
+  --sans: "IBM Plex Sans", "IBM Plex Sans KR", "Apple SD Gothic Neo", system-ui, sans-serif;
+  --display: "Space Grotesk", "IBM Plex Sans", "Apple SD Gothic Neo", sans-serif; --mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #fff; }
+body { font-family: var(--sans); font-size: 22px; line-height: 1.36; color: var(--body); -webkit-font-smoothing: antialiased; }
+h1, h2, h3, p, ul, figure { margin: 0; }
+ul { padding: 0; list-style: none; }
+.fig { width: 1440px; padding: 16px 56px 26px; background: #fff; }
+h1 { font-family: var(--display); font-weight: 700; font-size: 38px; line-height: 1.14; letter-spacing: -0.015em; color: var(--ink); margin-bottom: 24px; }
+h3 { font-size: 24px; line-height: 1.25; font-weight: 700; color: var(--ink); text-wrap: balance; }
+p, li { text-wrap: pretty; }
+b { color: var(--ink); font-weight: 600; }
+code { font-family: var(--mono); font-weight: 500; font-size: 22px; }
+.card { background: var(--card); border-radius: 18px; padding: 30px 32px; }
+.cols { display: grid; gap: 26px; align-items: stretch; }
+.num { font-family: var(--display); font-weight: 700; letter-spacing: -0.03em; line-height: 1; color: var(--blue); white-space: nowrap; }
+.num.ink { color: var(--ink); } .num.warn { color: var(--warn); }
+.pill { display: inline-block; font-size: 22px; line-height: 1.25; font-weight: 700; padding: 6px 16px; border-radius: 999px; background: var(--tint); color: var(--deep); }
+.pill.you { background: var(--blue); color: #fff; } .pill.warn { background: var(--warn-tint); color: var(--warn); } .pill.plain { background: var(--panel); color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 10px 12px; }
+.chip { font-size: 22px; line-height: 1.25; color: var(--ink); background: var(--panel); padding: 7px 14px; border-radius: 12px; }
+.sub { color: var(--grey); }
+.warn-ink { color: var(--warn); }
+.fn { margin-top: 18px; font-size: 22px; line-height: 1.36; color: var(--grey); }
+hr { border: 0; border-top: 1px solid var(--line); margin: 0; }
+
+/* horizontal bars: label, then a track whose fill is the share k of N, then the count */
+.bars { display: grid; gap: 18px; }
+.bars .r { display: grid; grid-template-columns: var(--lbw, 400px) 1fr; gap: 20px; align-items: center; }
+.bars .l { text-align: right; }
+.bars .l b { display: block; text-wrap: balance; font-size: 23px; line-height: 1.22; font-weight: 600; }
+.bars .l span { display: block; font-size: 22px; line-height: 1.22; color: var(--grey); margin-top: 3px; }
+.bars .t { display: flex; align-items: center; gap: 14px; height: 46px; border-left: 2px solid var(--line); }
+.bars .t i { display: block; height: 100%; background: var(--blue); border-radius: 0 4px 4px 0; flex: none; }
+.bars .t i.soft { background: var(--soft); } .bars .t i.neutral { background: var(--neutral); } .bars .t i.warn { background: var(--warn); }
+.bars .t .v { font-family: var(--display); font-weight: 700; font-size: 28px; color: var(--ink); white-space: nowrap; letter-spacing: -0.01em; }

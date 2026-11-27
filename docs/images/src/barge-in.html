@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>barge-in</title>
+<link rel="stylesheet" href="fig.css">
+<style>
+  .cols { grid-template-columns: 1fr 1fr 1fr; }
+  .run { display: flex; flex-direction: column; }
+  .run .what { text-wrap: balance; font-size: 22px; color: var(--body); margin: 12px 0 0; min-height: 60px; }
+  .run .num { font-size: 96px; margin: 14px 0 12px; }
+  .run .cap { font-size: 23px; font-weight: 600; color: var(--ink); line-height: 1.25; }
+  .meter { height: 14px; border-radius: 7px; background: var(--panel); margin: 16px 0 20px; overflow: hidden; }
+  .meter i { display: block; height: 100%; background: var(--blue); border-radius: 7px; }
+  .run ul { display: grid; gap: 10px; }
+  .run li { padding-left: 22px; position: relative; }
+  .run li::before { content: ""; position: absolute; left: 0; top: 11px; width: 10px; height: 10px; border-radius: 50%; background: var(--blue); }
+  .run.off li::before { background: var(--warn); }
+  .run .pay { margin-top: auto; padding-top: 18px; }
+  .run .pay div { border-top: 1px solid var(--line); padding-top: 16px; text-wrap: balance; }
+  .run .pay b.q { display: block; margin-bottom: 4px; }
+  .status { margin: -8px 0 20px; }
+</style>
+</head>
+<body>
+<main class="fig">
+  <h1>Talking over KIBO: the right order was confirmed in 0&nbsp;of&nbsp;12.<br>With a voice cut-in: 10&nbsp;of&nbsp;12 and 12&nbsp;of&nbsp;12.</h1>
+
+  <p class="status"><span class="pill plain" id="status">The cut-in is switched on only on a test address, not in production</span></p>
+
+  <div class="cols">
+    <section class="card run off">
+      <div><span class="pill warn">Without the cut-in</span></div>
+      <p class="what">The phone is deaf while KIBO speaks.</p>
+      <div class="num warn" id="a1">0 of 12</div>
+      <p class="cap">the right order confirmed</p>
+      <div class="meter"><i style="width:0"></i></div>
+      <ul>
+        <li>A wrong cart confirmed in <b id="a2">6</b>, on the scripted customer's own yes</li>
+        <li>The start of the order lost in <b id="a3">12&nbsp;of&nbsp;12</b></li>
+      </ul>
+    </section>
+
+    <section class="card run">
+      <div><span class="pill you">Voice cut-in, English script</span></div>
+      <p class="what">A way to let the customer cut KIBO off by voice.</p>
+      <div class="num" id="b1">10 of 12</div>
+      <p class="cap">the right order confirmed by voice</p>
+      <div class="meter"><i style="width:83.33%"></i></div>
+      <ul>
+        <li>No wrong cart confirmed</li>
+        <li>Every order KIBO cut reached Live whole (<b id="b2">10&nbsp;of&nbsp;10</b>)</li>
+      </ul>
+      <div class="pay"><div><b class="q">“That's all. I'll pay.”</b>Said over KIBO's reply, it was never cut and had to be said again in <b id="b3">9&nbsp;of&nbsp;9</b>.</div></div>
+    </section>
+
+    <section class="card run">
+      <div><span class="pill you">Voice cut-in, Korean script</span></div>
+      <p class="what">The same cut rule, one script.</p>
+      <div class="num" id="c1">12 of 12</div>
+      <p class="cap">the right order confirmed by voice</p>
+      <div class="meter"><i style="width:100%"></i></div>
+      <ul>
+        <li>No wrong cart</li>
+        <li>Every order reached Live whole</li>
+      </ul>
+      <div class="pay"><div><b class="q">“그게 다예요. 결제할게요.”</b>Cut in all <b id="c2">9</b> sessions where it came over KIBO's reply.</div></div>
+    </section>
+  </div>
+
+  <p class="fn">Local Gemini Live sessions, 12 per run: synthetic voices fed straight into the microphone, so with no echo of KIBO in it, and a simulated neighbour 10 dB quieter. In the Korean run, Live's transcript held the neighbour's sentence instead of the customer's in 7&nbsp;of the&nbsp;14 turns that carried the pay line. This compares two scripts, not two languages. These runs test how a cut is handled, not telling the customer from KIBO's own echo on a real phone, which is what keeps it off.</p>
+</main>
+</body>
+</html>

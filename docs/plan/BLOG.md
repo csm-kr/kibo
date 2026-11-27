@@ -39,6 +39,13 @@ Paste notes (not for publication):
 - Medium has no tables (as far as we know): paste each of the two tables as a picture, or retype it as a list.
 - Upload each picture from `docs/images/` where its `![…]` line stands; its text is the picture's description and can
   serve as the caption.
+- Five pictures were added on 11-27 for Problems 1 and 2 (`gate`, `neighbour-first`, `barge-in`, `confirm-guard`,
+  `first-hello`), drawn in the deck's look from `docs/images/src/*.html` and rendered with
+  `node docs/images/src/render.mjs`; every number in them is copied from a body sentence. Two of them carry a status
+  that can change before publishing: `confirm-guard` ("Found, not fixed.", ids `n1`, `n2`, `n3`, `status` in its
+  HTML) and `barge-in` (the pill "switched on only on a test address", id `status`). If the body's sentence changes,
+  change the picture and render again; if the BARGE-IN block is deleted, its picture goes with it (it is inside the
+  fence).
 - Three fenced blocks sit in the body (section 4). Before publishing, each is either deleted whole (both fence lines and
   what is between them) or kept with its two fence lines removed. The text around them reads correctly either way.
 - Where the six topics the organizer asks for sit: problem ("The problem we chose"); solution and how it works ("What
@@ -166,7 +173,11 @@ So the phone build has a guard: a spoken confirmation counts only if the phone's
 
 **A neighbour who talks first.** With a simulated neighbour 10 dB quieter talking from the moment of the tap, it failed at first: the spoken yes was accepted in 1 of 12 sessions, and after two versions of a new level rule the right order was confirmed in 0 of 24, with 2 wrong carts confirmed on the scripted customer's own yes. (In all these runs "confirmed by voice" means the spoken yes was accepted and the kiosk asked for the card; the runs stop there, and no card step is run.) In all 24, KIBO answered the neighbour before the customer's first line. The gate took the first voice after the greeting as the customer's, and with a neighbour talking from the tap that was the neighbour. The greeting's seconds, when the customer is only listening, went unused.
 
+![The phone's level gate: during KIBO's greeting a voice has to be at least 4 dB above talk heard nearby to open a turn, then the bar sits under the customer's own level; the simulated neighbour is 10 dB quieter](docs/images/gate.webp)
+
 **The greeting's seconds.** The fix uses them: if someone is heard talking during the greeting, a voice has to be at least 4 dB above that talk to open a turn, until the customer's own level is set. With that, KIBO answered the neighbour first in 0 of 24 sessions (two runs of 12), and a customer who waits for KIBO to finish speaking got the right order confirmed by voice in 10 of 12, and in 12 of 12 when the customer spoke right after the greeting, as most people do (we have no earlier run at that timing to compare it with), with no neighbour item in any cart. In Korean, on a later build with the same levels and a customer who waits, the right order was confirmed by voice in 12 of 12 sessions, KIBO answered the neighbour first in none, and no neighbour item reached a cart; one pay line, said while KIBO had paused mid-reply for a tool call, was lost and went through when the customer said it again (the same pause ended the two English misses, where our script stopped waiting instead).
+
+![KIBO answered the neighbour first in all 24 sessions before the fix and in 0 of 24 after; the right order was confirmed by voice in 0 of 24 before, then 10 of 12 and 12 of 12, and 12 of 12 in Korean](docs/images/neighbour-first.webp)
 
 Read these numbers narrowly. The 4 dB was chosen on replays of sessions like these, so this is not a held-out result, and the margin is thin: in replays the chatting neighbour came within about 2 dB of the bar in every session. The neighbour's words still reached Live in some sessions; they did not reach a cart. It is local sessions with synthetic voices, not a phone: the rule assumes that a phone's echo cancellation removes KIBO's own voice and leaves the room's level alone during the greeting, and neither is measured. Against a neighbour as loud as the customer the bar sits above both voices, so it would hold the customer out too; we have not run that case.
 
@@ -180,9 +191,13 @@ Read these numbers narrowly. The 4 dB was chosen on replays of sessions like the
 
 **In Korean.** In a Korean run with the same cut rule (12 sessions, one script, synthetic voices again fed straight into the microphone) the Korean pay line ("그게 다예요. 결제할게요.") was cut in all 9 sessions where it came over KIBO's reply, as our offline replay had predicted, every order reached Live whole, and the right order was confirmed by voice in 12 of 12 with no wrong cart. But in 7 of the 14 turns that carried the pay line, Live's transcript held the neighbour's overlapping sentence instead of the customer's, and twice KIBO did not open the review and the line had to be said again; the two scripts differ in wording and length, so this compares two scripts, not how well Live hears each language. These runs test how a cut is handled, not the hard part: telling the customer from KIBO's own echo on a real phone, which is what keeps it off.
 
+![Talking over KIBO: without the voice cut-in the right order was confirmed in 0 of 12 and a wrong cart in 6; with it, 10 of 12 on the English script and 12 of 12 on the Korean script, with no wrong cart](docs/images/barge-in.webp)
+
 [[BARGE-IN END]]
 
 **The neighbour says yes.** When we played a neighbour's whole sentence through the phone build's gate, the guard failed. With the review open and the customer silent, a simulated neighbour 10 dB quieter said "네, 결제해 주세요" ("yes, please pay"), and the confirmation was accepted in 4 of 4 sessions: the gate opened on the sentence's louder syllables, and "the customer's" turned out to mean only that the gate had learnt a customer's level earlier, not that this voice was at it. When the customer was saying something else at that moment, or had just finished, no confirmation was tried (4 sessions each, one timing each: too few to call it safe). Nothing is paid until the customer puts the card in, but this is the promise the product rests on, and as we publish it is found, not fixed.
+
+![The spoken-confirm guard failed on a neighbour's whole "yes": with the customer silent it was accepted in 4 of 4 sessions; in the two other timings no confirmation was tried (4 sessions each); found, not fixed](docs/images/confirm-guard.webp)
 
 **How we will know.** The benchmark screens ideas; a real phone in a loud place decides. Three arms in one sitting (production, hold to talk, no press), 10 orders each, the phone 20 to 30 cm away with no headset, a second person making small talk, then menu talk, orders right with no retry.
 
@@ -197,6 +212,8 @@ Read these numbers narrowly. The 4 dB was chosen on replays of sessions like the
 From the tap on the microphone to KIBO's hello, production took 3.5 to 6.0 seconds, median 3.8 (5 runs on November 20, headless Chrome on a laptop with a fake microphone).
 
 In the build we are testing, the phone plays the greeting itself at the tap, tells Live it was said, and connects underneath. On a local server with the microphone already allowed, tap to first sound went from a median 3,569 ms (12 runs) to 27 ms (10 runs); otherwise the clip plays once the person allows the microphone. Live itself is ready a median 2.2 seconds after the tap, short of our 2-second target. It is not in production and not yet measured on a phone.
+
+![Tap to first sound: production took 3.5 to 6.0 seconds, median 3.8 (5 runs); in the build under test on a local server the median went from 3,569 ms to 27 ms; not in production, not yet measured on a phone](docs/images/first-hello.webp)
 
 ## What this could change, and what comes next
 
