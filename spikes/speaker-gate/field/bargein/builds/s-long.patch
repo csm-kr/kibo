@@ -1,0 +1,14 @@
+--- a/src/lib/voice/openMic.ts
++++ b/src/lib/voice/openMic.ts
+@@ -155,8 +155,9 @@
+       }
+     }
+     over.push(isOver);
+-    if (over.length > BARGE_WINDOW) over.shift();
+-    if (!barge || over.filter(Boolean).length < BARGE_NEED) return NONE;
++    // Candidate (kibo-fd, short lines): or 10 of the last 25 frames, for a line of two short phrases.
++    if (over.length > 25) over.shift();
++    if (!barge || (over.slice(-BARGE_WINDOW).filter(Boolean).length < BARGE_NEED && over.filter(Boolean).length < 10)) return NONE;
+     // From the start of the customer's run (their first words, before the bar was reached), else the first frame over.
+     const first = runFirst >= 0 ? playing - runFirst + 1 : over.length - over.indexOf(true);
+     const back = Math.min(LOOK_BACK_FRAMES, playing, first + BARGE_PRE_ROLL);

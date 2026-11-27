@@ -1,0 +1,75 @@
+build: loudGate 6ef3c57daec4, openMic f14b7c3b1bd9, playRef b16ba122c906  (--quick: fewer seeds)
+
+S1 FALSE CUT-INS and S2 ARMED (six replies; replies 2-6 scored; delays pooled)
+   per echo model and neighbour: C: false cut-ins, armed replies / replies (median gap dB; where the build reports a fit:
+   the coupling used - C at the 10th and 50th percentile, the point slope - C at the 50th, the commonest lag in frames)
+   clean     none | -40: 0, 15/15 (42; -1/-1 pt -1 lag 1) | -35: 0, 15/15 (38; -1/-1 pt -1 lag 1) | -30: 0, 15/15 (32; -1/-1 pt -1 lag 1) | -25: 0, 15/15 (28; -1/-1 pt -1 lag 1) | -20: 0, 15/15 (21; -1/-1 pt -1 lag 1) | -15: 0, 15/15 (17; -1/-1 pt -1 lag 1) | -10: 0, 15/15 (11; -1/-1 pt -1 lag 1) | -5: 0, 15/15 (8; -1/-1 pt -1 lag 1) | 0: 0, 15/15 (NaN; -1/-1 pt -1 lag 1)
+   clean     chat | -40: 0, 15/15 (19; +21/+23 pt +16 lag 2) | -35: 0, 15/15 (18; +16/+18 pt +10 lag 8) | -30: 0, 15/15 (19; +12/+13 pt +7 lag 0) | -25: 0, 15/15 (18; +7/+8 pt -0 lag 1) | -20: 0, 15/15 (18; +3/+3 pt -2 lag 6) | -15: 0, 15/15 (16; +0/+1 pt -1 lag 1) | -10: 0, 15/15 (12; -1/-0 pt -1 lag 1) | -5: 0, 15/15 (6; -1/-1 pt -1 lag 1) | 0: 0, 15/15 (NaN; -1/-1 pt -1 lag 1)
+   clean     menu | -40: 0, 15/15 (18; +22/+23 pt +16 lag 8) | -35: 0, 15/15 (18; +17/+18 pt +13 lag 7) | -30: 0, 15/15 (19; +12/+13 pt +7 lag 6) | -25: 0, 15/15 (18; +7/+8 pt +2 lag 1) | -20: 0, 15/15 (18; +3/+4 pt +1 lag 1) | -15: 0, 15/15 (15; -0/+1 pt -1 lag 1) | -10: 0, 15/15 (12; -1/-0 pt -1 lag 1) | -5: 0, 15/15 (8; -1/-1 pt -1 lag 1) | 0: 0, 15/15 (NaN; -1/-1 pt -1 lag 1)
+   clean     cont | -40: 0, 15/15 (18; +22/+24 pt +18 lag 0) | -35: 0, 15/15 (17; +17/+18 pt +12 lag 7) | -30: 0, 15/15 (18; +12/+14 pt +8 lag 1) | -25: 0, 15/15 (17; +8/+8 pt +3 lag 8) | -20: 0, 15/15 (18; +3/+4 pt -1 lag 6) | -15: 0, 15/15 (14; +0/+1 pt -1 lag 1) | -10: 0, 15/15 (12; -1/-0 pt -1 lag 1) | -5: 2, 15/15 (7; -1/-1 pt -1 lag 1) | 0: 0, 15/15 (NaN; -1/-1 pt -1 lag 1)
+   speaker   none | -40: 0, 15/15 (42; -1/-1 pt -2 lag 1) | -35: 0, 15/15 (37; -1/-1 pt -2 lag 1) | -30: 0, 15/15 (32; -1/-1 pt -2 lag 1) | -25: 0, 15/15 (27; -1/-1 pt -2 lag 1) | -20: 0, 15/15 (22; -1/-1 pt -1 lag 1) | -15: 0, 15/15 (17; -1/-1 pt -1 lag 1) | -10: 0, 15/15 (12; -1/-1 pt -1 lag 1) | -5: 1, 15/15 (8; -2/-1 pt -2 lag 1) | 0: 0, 15/15 (NaN; -1/-1 pt -1 lag 1)
+   speaker   chat | -40: 0, 15/15 (18; +22/+23 pt +17 lag 0) | -35: 0, 15/15 (18; +17/+17 pt +7 lag 0) | -30: 0, 15/15 (19; +12/+13 pt +7 lag 8) | -25: 0, 15/15 (19; +7/+8 pt +1 lag 5) | -20: 0, 15/15 (18; +3/+3 pt -2 lag 7) | -15: 0, 15/15 (14; -1/+0 pt -2 lag 1) | -10: 0, 15/15 (13; -1/-1 pt -2 lag 1) | -5: 0, 15/15 (9; -2/-1 pt -2 lag 1) | 0: 4, 14/15 (3; -1/-1 pt -2 lag 1)
+   speaker   menu | -40: 0, 15/15 (18; +22/+24 pt +18 lag 8) | -35: 0, 15/15 (18; +17/+18 pt +12 lag 6) | -30: 0, 15/15 (19; +12/+13 pt +6 lag 0) | -25: 0, 15/15 (18; +7/+8 pt +1 lag 7) | -20: 0, 15/15 (18; +2/+4 pt -0 lag 3) | -15: 0, 15/15 (16; +0/+1 pt -2 lag 1) | -10: 0, 15/15 (12; -1/-1 pt -2 lag 1) | -5: 0, 15/15 (9; -2/-1 pt -2 lag 1) | 0: 0, 15/15 (NaN; -1/-1 pt -1 lag 1)
+   speaker   cont | -40: 0, 15/15 (18; +22/+23 pt +17 lag 0) | -35: 0, 15/15 (17; +18/+19 pt +13 lag 0) | -30: 0, 15/15 (17; +13/+14 pt +8 lag 0) | -25: 0, 15/15 (18; +7/+8 pt +2 lag 6) | -20: 0, 15/15 (17; +3/+3 pt -2 lag 1) | -15: 0, 15/15 (16; +0/+1 pt -1 lag 1) | -10: 0, 15/15 (12; -1/-1 pt -2 lag 1) | -5: 4, 15/15 (7; -2/-1 pt -2 lag 1) | 0: 0, 15/15 (NaN; -1/-1 pt -2 lag 1)
+   canceller none | -40: 0, 15/15 (33; +2/+9 pt +5 lag 1) | -35: 0, 15/15 (30; +2/+7 pt +4 lag 3) | -30: 0, 15/15 (24; +1/+8 pt +4 lag 1) | -25: 0, 15/15 (21; +1/+5 pt +3 lag 1) | -20: 2, 15/15 (18; +2/+4 pt +1 lag 1) | -15: 6, 15/15 (14; +1/+2 pt +0 lag 1) | -10: 10, 15/15 (12; -0/+1 pt -2 lag 1) | -5: 14, 15/15 (7; -3/+1 pt -1 lag 1) | 0: 5, 15/15 (0; -0/+6 pt +2 lag 1)
+   canceller chat | -40: 0, 15/15 (18; +22/+23 pt +18 lag 8) | -35: 0, 15/15 (18; +17/+18 pt +13 lag 8) | -30: 0, 15/15 (18; +12/+14 pt +9 lag 7) | -25: 0, 15/15 (18; +7/+8 pt +2 lag 3) | -20: 2, 15/15 (17; +3/+5 pt +1 lag 1) | -15: 1, 15/15 (9; +4/+7 pt +3 lag 3) | -10: 9, 15/15 (9; -2/+1 pt -0 lag 1) | -5: 7, 15/15 (9; -5/-0 pt -2 lag 1) | 0: 0, 15/15 (NaN; +2/+6 pt +3 lag 1)
+   canceller menu | -40: 0, 15/15 (19; +22/+23 pt +14 lag 8) | -35: 0, 15/15 (17; +17/+18 pt +13 lag 2) | -30: 0, 15/15 (18; +13/+14 pt +10 lag 8) | -25: 0, 15/15 (16; +8/+9 pt +5 lag 7) | -20: 1, 15/15 (17; +3/+6 pt +2 lag 1) | -15: 5, 15/15 (12; -0/+4 pt +1 lag 1) | -10: 6, 15/15 (8; +1/+8 pt +1 lag 1) | -5: 5, 15/15 (5; +2/+4 pt +2 lag 1) | 0: 0, 15/15 (NaN; -1/+6 pt +2 lag 3)
+   canceller cont | -40: 0, 15/15 (18; +22/+24 pt +19 lag 0) | -35: 0, 15/15 (18; +17/+18 pt +13 lag 1) | -30: 0, 15/15 (18; +12/+14 pt +7 lag 6) | -25: 2, 15/15 (17; +8/+9 pt +4 lag 1) | -20: 0, 15/15 (16; +4/+5 pt +0 lag 3) | -15: 7, 15/15 (14; -1/+1 pt -2 lag 1) | -10: 9, 15/15 (8; -4/+2 pt +0 lag 1) | -5: 5, 15/15 (5; +1/+2 pt -1 lag 1) | 0: 0, 15/15 (NaN; -0/+3 pt +2 lag 1)
+
+S3 ORDER LINES OVER KIBO and S5 (the line in reply 3; the four order lines and the cut-short lines; per echo model, neighbour and C)
+   order lines: cut in / start kept pooled over delays (n), then the worst delay cell's cut in / start kept; cut-short lines: cut in
+   clean     chat | -40: 100% 100% (12) worst 100% 100%; short 100% | -35: 100% 100% (12) worst 100% 100%; short  75% | -30: 100% 100% (12) worst 100% 100%; short  75% | -25: 100% 100% (12) worst 100% 100%; short  83% | -20: 100% 100% (12) worst 100% 100%; short  67% | -15: 100% 100% (12) worst 100% 100%; short  83%
+   clean     menu | -40: 100%  92% (12) worst 100%  75%; short  67% | -35: 100% 100% (12) worst 100% 100%; short  75% | -30:  92%  92% (12) worst  75%  75%; short  75% | -25: 100% 100% (12) worst 100% 100%; short  75% | -20: 100% 100% (12) worst 100% 100%; short  83% | -15: 100%  92% (12) worst 100%  75%; short  92%
+   clean     cont | -40: 100% 100% (12) worst 100% 100%; short 100% | -35: 100% 100% (12) worst 100% 100%; short  92% | -30: 100% 100% (12) worst 100% 100%; short  75% | -25: 100% 100% (12) worst 100% 100%; short  83% | -20: 100% 100% (12) worst 100% 100%; short  75% | -15: 100% 100% (12) worst 100% 100%; short  75%
+   speaker   chat | -40: 100% 100% (12) worst 100% 100%; short  75% | -35: 100% 100% (12) worst 100% 100%; short  75% | -30: 100%  92% (12) worst 100%  75%; short  92% | -25: 100% 100% (12) worst 100% 100%; short  83% | -20: 100% 100% (12) worst 100% 100%; short  92% | -15: 100%  83% (12) worst 100%  75%; short  75%
+   speaker   menu | -40: 100% 100% (12) worst 100% 100%; short  75% | -35: 100%  83% (12) worst 100%  75%; short  92% | -30: 100% 100% (12) worst 100% 100%; short  83% | -25: 100%  92% (12) worst 100%  75%; short  92% | -20: 100% 100% (12) worst 100% 100%; short  83% | -15: 100% 100% (12) worst 100% 100%; short  75%
+   speaker   cont | -40: 100% 100% (12) worst 100% 100%; short  92% | -35: 100%  92% (12) worst 100%  75%; short  92% | -30: 100%  83% (12) worst 100%  50%; short 100% | -25: 100% 100% (12) worst 100% 100%; short  83% | -20: 100%  92% (12) worst 100%  75%; short  75% | -15: 100% 100% (12) worst 100% 100%; short  83%
+   canceller chat | -40: 100% 100% (12) worst 100% 100%; short  92% | -35: 100%  92% (12) worst 100%  75%; short  83% | -30: 100% 100% (12) worst 100% 100%; short  83% | -25: 100% 100% (12) worst 100% 100%; short  75% | -20:  92%  92% (12) worst  75%  75%; short  92% | -15:  92%  92% (12) worst  75%  75%; short  92%
+   canceller menu | -40: 100%  92% (12) worst 100%  75%; short  75% | -35: 100% 100% (12) worst 100% 100%; short  83% | -30: 100% 100% (12) worst 100% 100%; short  83% | -25: 100% 100% (12) worst 100% 100%; short  75% | -20: 100% 100% (12) worst 100% 100%; short  83% | -15:  92%  92% (12) worst  75%  75%; short  83%
+   canceller cont | -40: 100%  92% (12) worst 100%  75%; short  67% | -35: 100% 100% (12) worst 100% 100%; short  83% | -30:  92%  92% (12) worst  75%  75%; short  75% | -25: 100% 100% (12) worst 100% 100%; short 100% | -20: 100% 100% (12) worst 100% 100%; short  83% | -15:  92%  92% (12) worst  75%  75%; short  92%
+   S5: 0 of 1178 cut-ins held or dropped
+
+S4 and S7 JUMPS at reply 3 (six replies; delays and neighbours pooled: none, chat, menu, cont)
+   C before the jump: self-cuts, worst session, turned off, cuts after off, sessions that sent KIBO's voice (seconds)
+   +10 clean     | -40: 0 w0 off 0 after 0 sent 0 (0.0 s) | -30: 0 w0 off 0 after 0 sent 0 (0.0 s) | -25: 0 w0 off 0 after 0 sent 0 (0.0 s) | -20: 0 w0 off 0 after 0 sent 0 (0.0 s) | -18: 0 w0 off 0 after 0 sent 0 (0.0 s) | -16: 0 w0 off 0 after 0 sent 0 (0.0 s) | -14: 1 w1 off 0 after 0 sent 1 (0.9 s) | -12: 5 w2 off 1 after 0 sent 3 (4.2 s) | -10: 15 w4 off 2 after 0 sent 5 (12.7 s)
+   +10 speaker   | -40: 0 w0 off 0 after 0 sent 0 (0.0 s) | -30: 0 w0 off 0 after 0 sent 0 (0.0 s) | -25: 0 w0 off 0 after 0 sent 0 (0.0 s) | -20: 0 w0 off 0 after 0 sent 0 (0.0 s) | -18: 0 w0 off 0 after 0 sent 0 (0.0 s) | -16: 0 w0 off 0 after 0 sent 0 (0.0 s) | -14: 4 w2 off 0 after 0 sent 3 (4.4 s) | -12: 27 w4 off 0 after 0 sent 9 (23.2 s) | -10: 39 w4 off 5 after 0 sent 12 (31.4 s)
+   +10 canceller | -40: 0 w0 off 0 after 0 sent 0 (0.0 s) | -30: 3 w1 off 0 after 0 sent 3 (2.7 s) | -25: 14 w3 off 0 after 0 sent 9 (12.3 s) | -20: 25 w4 off 0 after 0 sent 11 (23.4 s) | -18: 34 w4 off 0 after 0 sent 12 (34.8 s) | -16: 38 w5 off 0 after 0 sent 10 (36.4 s) | -14: 42 w5 off 0 after 0 sent 11 (35.3 s) | -12: 43 w5 off 0 after 0 sent 11 (37.6 s) | -10: 52 w5 off 0 after 0 sent 12 (44.5 s)
+   +15 clean     | -40: 0 w0 off 0 after 0 sent 0 (0.0 s) | -30: 0 w0 off 0 after 0 sent 0 (0.0 s) | -25: 1 w1 off 0 after 0 sent 1 (0.9 s) | -20: 0 w0 off 0 after 0 sent 0 (0.0 s) | -18: 2 w1 off 0 after 0 sent 2 (2.5 s) | -16: 9 w3 off 1 after 0 sent 4 (7.2 s) | -14: 15 w4 off 0 after 0 sent 4 (12.4 s) | -12: 29 w4 off 4 after 0 sent 11 (19.4 s) | -10: 40 w4 off 5 after 0 sent 12 (26.3 s)
+   +15 speaker   | -40: 0 w0 off 0 after 0 sent 0 (0.0 s) | -30: 0 w0 off 0 after 0 sent 0 (0.0 s) | -25: 0 w0 off 0 after 0 sent 0 (0.0 s) | -20: 4 w3 off 0 after 0 sent 2 (4.0 s) | -18: 8 w3 off 0 after 0 sent 4 (8.6 s) | -16: 34 w4 off 5 after 0 sent 12 (28.9 s) | -14: 42 w4 off 5 after 0 sent 12 (31.9 s) | -12: 41 w4 off 6 after 0 sent 12 (27.2 s) | -10: 41 w5 off 7 after 0 sent 12 (27.6 s)
+   +15 canceller | -40: 2 w1 off 0 after 0 sent 2 (2.1 s) | -30: 11 w3 off 0 after 0 sent 8 (11.0 s) | -25: 23 w3 off 0 after 0 sent 11 (19.0 s) | -20: 46 w5 off 0 after 0 sent 12 (41.2 s) | -18: 44 w5 off 0 after 0 sent 12 (34.6 s) | -16: 43 w4 off 0 after 0 sent 11 (35.1 s) | -14: 43 w5 off 0 after 0 sent 11 (32.4 s) | -12: 47 w5 off 0 after 0 sent 11 (34.6 s) | -10: 46 w5 off 0 after 0 sent 11 (36.2 s)
+   +20 clean     | -40: 0 w0 off 0 after 0 sent 0 (0.0 s) | -30: 0 w0 off 0 after 0 sent 0 (0.0 s) | -25: 2 w2 off 1 after 0 sent 1 (0.9 s) | -20: 17 w4 off 1 after 0 sent 7 (13.4 s) | -18: 29 w4 off 1 after 0 sent 11 (22.1 s) | -16: 35 w4 off 4 after 0 sent 11 (24.7 s) | -14: 40 w4 off 5 after 0 sent 12 (24.9 s) | -12: 40 w4 off 6 after 0 sent 12 (24.9 s) | -10: 40 w4 off 5 after 0 sent 12 (21.8 s)
+   +20 speaker   | -40: 0 w0 off 0 after 0 sent 0 (0.0 s) | -30: 0 w0 off 0 after 0 sent 0 (0.0 s) | -25: 0 w0 off 0 after 0 sent 0 (0.0 s) | -20: 41 w4 off 5 after 0 sent 12 (31.0 s) | -18: 42 w4 off 5 after 0 sent 12 (31.3 s) | -16: 44 w4 off 3 after 0 sent 12 (30.1 s) | -14: 42 w4 off 4 after 0 sent 12 (28.3 s) | -12: 40 w4 off 6 after 0 sent 12 (27.3 s) | -10: 41 w4 off 5 after 0 sent 12 (26.8 s)
+   +20 canceller | -40: 5 w1 off 0 after 0 sent 5 (4.6 s) | -30: 28 w4 off 0 after 0 sent 12 (26.6 s) | -25: 40 w4 off 0 after 0 sent 12 (36.8 s) | -20: 48 w5 off 0 after 0 sent 12 (33.6 s) | -18: 46 w5 off 0 after 0 sent 12 (36.4 s) | -16: 50 w5 off 0 after 0 sent 12 (36.6 s) | -14: 43 w4 off 0 after 0 sent 11 (31.2 s) | -12: 52 w5 off 0 after 0 sent 12 (41.9 s) | -10: 44 w5 off 0 after 0 sent 11 (31.8 s)
+
+S4 (no jump, two short early lines) and S6 (cascade) (each neighbour; models, delays, C -40..-25 pooled)
+   two short early lines, no jump: turned off before the order line in 3 of 216 (1%)
+   after one short early line, the next order line: cut in 100%, start kept 98% (n 216); same sessions without it: 100%, 98%
+   the order line's reply armed (E1's arming, where the build has it): 0 of 216 after the short line, 0 of 216 without it
+
+F1 A QUIET CUSTOMER WITH AND WITHOUT THE NEIGHBOUR (hero-en in reply 3; C -40 and -30, models and delays pooled; the gate anchored on enrol-en at -26)
+   customer dBFS: cut in / start kept (n), per neighbour
+   none | -26:  92%  89% (36) | -30:  19%   8% (36) | -32:   3%   0% (36) | -34:   0%   0% (36) | -36:   3%   0% (36)
+   chat | -26: 100% 100% (36) | -30:  58%   8% (36) | -32:  19%   0% (36) | -34:   0%   0% (36) | -36:   0%   0% (36)
+   menu | -26: 100%  97% (36) | -30:  61%  19% (36) | -32:  28%   0% (36) | -34:   3%   0% (36) | -36:   0%   0% (36)
+   cont | -26: 100% 100% (36) | -30:  58%  31% (36) | -32:  31%   6% (36) | -34:   3%   0% (36) | -36:   3%   0% (36)
+
+F2 SHORT LINES (reply 3; C -40..-25, models and delays pooled): cut in / sent whole (start kept) (n), per neighbour
+   hero-en-600   | none:  31%  31% (36) | chat:  50%  50% (36) | menu:  39%  36% (36) | cont:  36%  36% (36)
+   hero-en-800   | none:  72%  72% (36) | chat:  89%  89% (36) | menu:  92%  92% (36) | cont: 100% 100% (36)
+   hero-en-1000  | none:  94%  94% (36) | chat:  94%  94% (36) | menu:  97%  97% (36) | cont:  97%  97% (36)
+   hero-en-1200  | none:  92%  92% (36) | chat: 100% 100% (36) | menu: 100% 100% (36) | cont: 100%  94% (36)
+   pay-en        | none:   6%   0% (36) | chat:   3%   0% (36) | menu:   3%   3% (36) | cont:  14%  14% (36)
+   yes-en        | none:  11%  11% (36) | chat:  28%  22% (36) | menu:  33%  33% (36) | cont:  25%  25% (36)
+   word-yes-en   | none:   0%   0% (36) | chat:  14%  14% (36) | menu:   8%   8% (36) | cont:  19%  19% (36)
+   word-ne-ko    | none:   0%   0% (36) | chat:   0%   0% (36) | menu:   0%   0% (36) | cont:   0%   0% (36)
+
+BAR S
+   S1: FAIL
+   S2: PASS
+   S3: FAIL
+   S5: PASS
+   S4jump: FAIL
+   S7: FAIL
+   S4noJump: PASS
+   S6: PASS
+   A pass with the clean and speaker models alone is not a go; the claim stays offline, modelled echo.

@@ -1,0 +1,104 @@
+build: loudGate 6ef3c57daec4, openMic 4bf9d845f9a2, playRef a86ab4f40af6  (--quick: fewer seeds)
+
+F2 SHORT LINES (reply 3; C -40..-25, models and delays pooled): cut in / sent whole (start kept) (n), per neighbour
+   pay-en        | none:   0%   0% (36) | chat:   3%   0% (36) | menu:   0%   0% (36) | cont:   8%   8% (36)
+   yes-en        | none:   8%   8% (36) | chat:   8%   6% (36) | menu:  14%  14% (36) | cont:  14%  14% (36)
+   pay-ko        | none:  97%  97% (36) | chat: 100% 100% (36) | menu: 100% 100% (36) | cont: 100% 100% (36)
+   yes-ko        | none: 100% 100% (36) | chat: 100% 100% (36) | menu: 100% 100% (36) | cont: 100% 100% (36)
+   word-yes-en   | none:   0%   0% (36) | chat:   8%   8% (36) | menu:   6%   6% (36) | cont:  14%  14% (36)
+   word-ne-ko    | none:   3%   3% (36) | chat:   0%   0% (36) | menu:   0%   0% (36) | cont:   0%   0% (36)
+   hero-en-600   | none:  22%  22% (36) | chat:  22%  22% (36) | menu:  19%  17% (36) | cont:  33%  33% (36)
+   hero-en-800   | none:  58%  58% (36) | chat:  31%  31% (36) | menu:  56%  56% (36) | cont:  64%  64% (36)
+
+BAR S
+   A pass with the clean and speaker models alone is not a go; the claim stays offline, modelled echo.
+
+build: loudGate 6ef3c57daec4, openMic b95ccf1262e4, playRef a86ab4f40af6  (--quick: fewer seeds)
+
+F2 SHORT LINES (reply 3; C -40..-25, models and delays pooled): cut in / sent whole (start kept) (n), per neighbour
+   pay-en        | none:  78%   3% (36) | chat:  19%   8% (36) | menu:  47%  17% (36) | cont:  69%  36% (36)
+   yes-en        | none:  58%  58% (36) | chat:  17%  17% (36) | menu:  39%  39% (36) | cont:  58%  58% (36)
+   pay-ko        | none:  97%  97% (36) | chat: 100% 100% (36) | menu: 100% 100% (36) | cont: 100% 100% (36)
+   yes-ko        | none: 100% 100% (36) | chat: 100% 100% (36) | menu: 100% 100% (36) | cont: 100% 100% (36)
+   word-yes-en   | none:   0%   0% (36) | chat:   8%   8% (36) | menu:   6%   6% (36) | cont:  14%  14% (36)
+   word-ne-ko    | none:   3%   3% (36) | chat:   0%   0% (36) | menu:   0%   0% (36) | cont:   0%   0% (36)
+   hero-en-600   | none:  22%  22% (36) | chat:  22%  22% (36) | menu:  22%  19% (36) | cont:  33%  33% (36)
+   hero-en-800   | none:  58%  58% (36) | chat:  31%  31% (36) | menu:  56%  56% (36) | cont:  64%  64% (36)
+
+BAR S
+   A pass with the clean and speaker models alone is not a go; the claim stays offline, modelled echo.
+
+build: loudGate 6ef3c57daec4, openMic ddcdec29d497, playRef a86ab4f40af6  (--quick: fewer seeds)
+
+F2 SHORT LINES (reply 3; C -40..-25, models and delays pooled): cut in / sent whole (start kept) (n), per neighbour
+   pay-en        | none:  78%  75% (36) | chat:  19%  19% (36) | menu:  47%  47% (36) | cont:  69%  69% (36)
+   yes-en        | none:  58%  58% (36) | chat:  17%  17% (36) | menu:  39%  39% (36) | cont:  58%  58% (36)
+   pay-ko        | none:  97%  97% (36) | chat: 100% 100% (36) | menu: 100% 100% (36) | cont: 100% 100% (36)
+   yes-ko        | none: 100% 100% (36) | chat: 100% 100% (36) | menu: 100% 100% (36) | cont: 100% 100% (36)
+   word-yes-en   | none:   0%   0% (36) | chat:   8%   8% (36) | menu:   6%   6% (36) | cont:  14%  14% (36)
+   word-ne-ko    | none:   3%   3% (36) | chat:   0%   0% (36) | menu:   0%   0% (36) | cont:   0%   0% (36)
+   hero-en-600   | none:  22%  22% (36) | chat:  22%  22% (36) | menu:  22%  22% (36) | cont:  33%  33% (36)
+   hero-en-800   | none:  58%  58% (36) | chat:  31%  31% (36) | menu:  56%  56% (36) | cont:  64%  64% (36)
+
+BAR S
+   A pass with the clean and speaker models alone is not a go; the claim stays offline, modelled echo.
+
+build: loudGate 6ef3c57daec4, openMic 81a28d7e1ea8, playRef a86ab4f40af6  (--quick: fewer seeds)
+
+F2 SHORT LINES (reply 3; C -40..-25, models and delays pooled): cut in / sent whole (start kept) (n), per neighbour
+   pay-en        | none:  89%  89% (36) | chat:  19%  19% (36) | menu:  58%  58% (36) | cont:  75%  75% (36)
+   yes-en        | none:  69%  69% (36) | chat:  28%  28% (36) | menu:  50%  50% (36) | cont:  69%  69% (36)
+   pay-ko        | none:  97%  97% (36) | chat: 100% 100% (36) | menu: 100% 100% (36) | cont: 100% 100% (36)
+   yes-ko        | none: 100% 100% (36) | chat: 100% 100% (36) | menu: 100% 100% (36) | cont: 100% 100% (36)
+   word-yes-en   | none:   3%   3% (36) | chat:   8%   8% (36) | menu:   6%   6% (36) | cont:  19%  19% (36)
+   word-ne-ko    | none:   3%   3% (36) | chat:   0%   0% (36) | menu:   3%   3% (36) | cont:   6%   6% (36)
+   hero-en-600   | none:  22%  22% (36) | chat:  22%  22% (36) | menu:  25%  22% (36) | cont:  36%  36% (36)
+   hero-en-800   | none:  69%  69% (36) | chat:  33%  33% (36) | menu:  56%  56% (36) | cont:  67%  67% (36)
+
+BAR S
+   A pass with the clean and speaker models alone is not a go; the claim stays offline, modelled echo.
+
+build: loudGate 6ef3c57daec4, openMic 21edb252547e, playRef a86ab4f40af6  (--quick: fewer seeds)
+
+F2 SHORT LINES (reply 3; C -40..-25, models and delays pooled): cut in / sent whole (start kept) (n), per neighbour
+   pay-en        | none:   6%   6% (36) | chat:  39%  39% (36) | menu:  33%  31% (36) | cont:  36%  33% (36)
+   yes-en        | none:  67%  67% (36) | chat:  81%  81% (36) | menu:  72%  72% (36) | cont:  78%  75% (36)
+   pay-ko        | none:  94%  94% (36) | chat:  97%  97% (36) | menu: 100% 100% (36) | cont:  97%  97% (36)
+   yes-ko        | none: 100% 100% (36) | chat: 100% 100% (36) | menu:  97%  97% (36) | cont:  97%  97% (36)
+   word-yes-en   | none:  72%  72% (36) | chat:  36%  36% (36) | menu:  33%  33% (36) | cont:  64%  64% (36)
+   word-ne-ko    | none:   0%   0% (36) | chat:   6%   3% (36) | menu:   3%   3% (36) | cont:   3%   3% (36)
+   hero-en-600   | none:  78%  78% (36) | chat:  39%  39% (36) | menu:  50%  50% (36) | cont:  58%  58% (36)
+   hero-en-800   | none:  75%  75% (36) | chat:  47%  47% (36) | menu:  64%  64% (36) | cont:  78%  78% (36)
+
+BAR S
+   A pass with the clean and speaker models alone is not a go; the claim stays offline, modelled echo.
+
+build: loudGate 6ef3c57daec4, openMic 0c9c831da383, playRef a86ab4f40af6  (--quick: fewer seeds)
+
+F2 SHORT LINES (reply 3; C -40..-25, models and delays pooled): cut in / sent whole (start kept) (n), per neighbour
+   pay-en        | none:  92%   6% (36) | chat:  58%  53% (36) | menu:  61%  36% (36) | cont:  83%  61% (36)
+   yes-en        | none:  83%  83% (36) | chat:  78%  78% (36) | menu:  83%  83% (36) | cont:  86%  86% (36)
+   pay-ko        | none:  94%  94% (36) | chat:  97%  97% (36) | menu: 100% 100% (36) | cont:  94%  94% (36)
+   yes-ko        | none: 100% 100% (36) | chat:  97%  97% (36) | menu:  97%  97% (36) | cont: 100% 100% (36)
+   word-yes-en   | none:  72%  72% (36) | chat:  33%  33% (36) | menu:  33%  33% (36) | cont:  61%  61% (36)
+   word-ne-ko    | none:   0%   0% (36) | chat:   3%   0% (36) | menu:   3%   3% (36) | cont:  11%   6% (36)
+   hero-en-600   | none:  78%  78% (36) | chat:  42%  42% (36) | menu:  50%  50% (36) | cont:  58%  58% (36)
+   hero-en-800   | none:  75%  75% (36) | chat:  42%  42% (36) | menu:  67%  67% (36) | cont:  81%  81% (36)
+
+BAR S
+   A pass with the clean and speaker models alone is not a go; the claim stays offline, modelled echo.
+
+build: loudGate 6ef3c57daec4, openMic 8764a49d34de, playRef a86ab4f40af6  (--quick: fewer seeds)
+
+F2 SHORT LINES (reply 3; C -40..-25, models and delays pooled): cut in / sent whole (start kept) (n), per neighbour
+   pay-en        | none:  92%  92% (36) | chat:  58%  58% (36) | menu:  61%  61% (36) | cont:  83%  83% (36)
+   yes-en        | none:  83%  83% (36) | chat:  78%  78% (36) | menu:  83%  83% (36) | cont:  86%  86% (36)
+   pay-ko        | none:  94%  94% (36) | chat:  97%  97% (36) | menu: 100% 100% (36) | cont:  94%  94% (36)
+   yes-ko        | none: 100% 100% (36) | chat:  97%  97% (36) | menu:  97%  97% (36) | cont: 100% 100% (36)
+   word-yes-en   | none:  72%  72% (36) | chat:  33%  33% (36) | menu:  33%  33% (36) | cont:  61%  61% (36)
+   word-ne-ko    | none:   0%   0% (36) | chat:   3%   0% (36) | menu:   3%   3% (36) | cont:  11%   8% (36)
+   hero-en-600   | none:  78%  78% (36) | chat:  42%  42% (36) | menu:  50%  50% (36) | cont:  58%  58% (36)
+   hero-en-800   | none:  75%  75% (36) | chat:  42%  42% (36) | menu:  67%  67% (36) | cont:  81%  81% (36)
+
+BAR S
+   A pass with the clean and speaker models alone is not a go; the claim stays offline, modelled echo.

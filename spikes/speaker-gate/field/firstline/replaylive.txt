@@ -1,0 +1,52 @@
+build openMic ad3257146705 + loudGate 0018bece430e | control loudGate 0d6a592db831
+
+== neighbour-first-ambient-lead.jsonl (7257cc6d55a4, 12 rows)
+  chat 0: EQUAL | clip 684-2494 | line 6607-10657 | opens before the line: replay 0, log 0 | listening log 6792 replay 6724 (68) | thinking log 11174 replay 11084 (90) | hint before the first thinking: replay 0, log 0
+  menu 0: EQUAL | clip 486-2357 | line 6387-10437 | opens before the line: replay 0, log 0 | listening log 6543 replay 6486 (57) | thinking log 10967 replay 10846 (121) | hint before the first thinking: replay 0, log 0
+  chat 1: EQUAL | clip 1223-3091 | line 7186-11236 | opens before the line: replay 0, log 0 | listening log 7380 replay 7303 (77) | thinking log 11711 replay 11663 (48) | hint before the first thinking: replay 0, log 0
+  menu 1: EQUAL | clip 487-2336 | line 6387-10437 | opens before the line: replay 0, log 0 | listening log 6577 replay 6487 (90) | thinking log 10955 replay 10887 (68) | hint before the first thinking: replay 0, log 0
+  chat 2: EQUAL | clip 1199-3057 | line 7101-11151 | opens before the line: replay 0, log 0 | listening log 7296 replay 7199 (97) | thinking log 11670 replay 11599 (71) | hint before the first thinking: replay 0, log 0
+  menu 2: EQUAL | clip 1206-3067 | line 7116-11166 | opens before the line: replay 0, log 0 | listening log 7268 replay 7246 (22) | thinking log 11688 replay 11646 (42) | hint before the first thinking: replay 0, log 0
+  chat 3: EQUAL | clip 492-2361 | line 6403-10453 | opens before the line: replay 0, log 0 | listening log 6553 replay 6532 (21) | thinking log 10986 replay 10932 (54) | hint before the first thinking: replay 0, log 0
+  menu 3: EQUAL | clip 479-2324 | line 6383-10433 | opens before the line: replay 0, log 0 | listening log 6526 replay 6519 (7) | thinking log 10954 replay 10879 (75) | hint before the first thinking: replay 0, log 0
+  chat 4: EQUAL | clip 502-2365 | line 6402-10452 | opens before the line: replay 0, log 0 | listening log 6549 replay 6502 (47) | thinking log 10981 replay 10902 (79) | hint before the first thinking: replay 0, log 0
+  menu 4: EQUAL | clip 1199-3067 | line 7101-11151 | opens before the line: replay 0, log 0 | listening log 7260 replay 7199 (61) | thinking log 11646 replay 11599 (47) | hint before the first thinking: replay 0, log 0
+  chat 5: EQUAL | clip 504-2356 | line 6404-10454 | opens before the line: replay 0, log 0 | listening log 6600 replay 6504 (96) | thinking log 10975 replay 10904 (71) | hint before the first thinking: replay 0, log 0
+  menu 5: EQUAL | clip 486-2354 | line 6401-10451 | opens before the line: replay 0, log 0 | listening log 6550 replay 6526 (24) | thinking log 10983 replay 10886 (97) | hint before the first thinking: replay 0, log 0
+  verdict: EQUAL 12/12 (S1 12, S2 12, T 12); log - replay: listening 7..97, thinking 42..121 ms
+  sensitivity (2304 alignments): S2 fails 51 (rows: chat 0, chat 1, chat 3, chat 5), timing outside the band 217, the first line split 0
+  control: the replay opens before the line in 12/12, EQUAL 0/12
+
+== neighbour-first-ambient-lead-waits.jsonl (8a312e859898, 12 rows)
+  chat 0: EQUAL | clip 739-2577 | line 6669-10719 | opens before the line: replay 0, log 0 | listening log 6808 replay 6779 (29) | thinking log 11235 replay 11179 (56) | hint before the first thinking: replay 0, log 0
+  menu 0: EQUAL | clip 495-2380 | line 6407-10457 | opens before the line: replay 0, log 0 | listening log 6559 replay 6535 (24) | thinking log 10935 replay 10895 (40) | hint before the first thinking: replay 0, log 0
+  chat 1: EQUAL | clip 487-2370 | line 6399-10449 | opens before the line: replay 0, log 0 | listening log 6546 replay 6527 (19) | thinking log 10968 replay 10927 (41) | hint before the first thinking: replay 0, log 0
+  menu 1: EQUAL | clip 1188-3075 | line 7116-11166 | opens before the line: replay 0, log 0 | listening log 7312 replay 7228 (84) | thinking log 11683 replay 11588 (95) | hint before the first thinking: replay 0, log 0
+  chat 2: EQUAL | clip 493-2333 | line 6399-10449 | opens before the line: replay 0, log 0 | listening log 6562 replay 6493 (69) | thinking log 10986 replay 10893 (93) | hint before the first thinking: replay 0, log 0
+  menu 2: EQUAL | clip 485-2375 | line 6400-10450 | opens before the line: replay 0, log 0 | listening log 6552 replay 6525 (27) | thinking log 10974 replay 10885 (89) | hint before the first thinking: replay 0, log 0
+  chat 3: NOT EQUAL | clip 1186-3077 | line 7120-11170 | opens before the line: replay 1, log 0 | listening log 7310 replay 7226 (84) | thinking log 11700 replay 11626 (74) | hint before the first thinking: replay 0, log 0
+  menu 3: EQUAL | clip 491-2354 | line 6399-10449 | opens before the line: replay 0, log 0 | listening log 6553 replay 6531 (22) | thinking log 10980 replay 10891 (89) | hint before the first thinking: replay 0, log 0
+  chat 4: EQUAL | clip 501-2364 | line 6402-10452 | opens before the line: replay 0, log 0 | listening log 6564 replay 6501 (63) | thinking log 10942 replay 10901 (41) | hint before the first thinking: replay 0, log 0
+  menu 4: EQUAL | clip 501-2336 | line 6397-10447 | opens before the line: replay 0, log 0 | listening log 6565 replay 6501 (64) | thinking log 10931 replay 10901 (30) | hint before the first thinking: replay 0, log 0
+  chat 5: EQUAL | clip 492-2332 | line 6399-10449 | opens before the line: replay 0, log 0 | listening log 6567 replay 6532 (35) | thinking log 10989 replay 10892 (97) | hint before the first thinking: replay 0, log 0
+  menu 5: EQUAL | clip 1200-3082 | line 7118-11168 | opens before the line: replay 0, log 0 | listening log 7264 replay 7240 (24) | thinking log 11643 replay 11600 (43) | hint before the first thinking: replay 0, log 0
+  verdict: EQUAL 11/12 (S1 12, S2 11, T 12); log - replay: listening 19..84, thinking 30..97 ms
+  sensitivity (2304 alignments): S2 fails 24 (rows: chat 0, chat 1, chat 3), timing outside the band 96, the first line split 0
+  control: the replay opens before the line in 12/12, EQUAL 0/12
+
+== neighbour-first-ambient-lead-early.jsonl (9b94f5eb15b1, 12 rows)
+  chat 0: NOT EQUAL | clip 1375-3207 | line 3509-7559 | opens before the line: replay 0, log 0 | listening log 3713 replay 3615 (98) | thinking log 8032 replay 6015 (2017) SPLIT | hint before the first thinking: replay 0, log 0
+  menu 0: EQUAL | clip 495-2328 | line 2666-6716 | opens before the line: replay 0, log 0 | listening log 2834 replay 2775 (59) | thinking log 7202 replay 7175 (27) | hint before the first thinking: replay 0, log 0
+  chat 1: EQUAL | clip 494-2331 | line 2651-6701 | opens before the line: replay 0, log 0 | listening log 2789 replay 2774 (15) | thinking log 7210 replay 7134 (76) | hint before the first thinking: replay 0, log 0
+  menu 1: NOT EQUAL | clip 499-2337 | line 2690-6740 | opens before the line: replay 0, log 0 | listening log 2892 replay 2819 (73) | thinking log 7270 replay 7339 (-69) | hint before the first thinking: replay 0, log 0
+  chat 2: EQUAL | clip 508-2376 | line 2704-6754 | opens before the line: replay 0, log 0 | listening log 2894 replay 2828 (66) | thinking log 7276 replay 7188 (88) | hint before the first thinking: replay 0, log 0
+  menu 2: EQUAL | clip 605-2447 | line 2801-6851 | opens before the line: replay 0, log 0 | listening log 2966 replay 2925 (41) | thinking log 7362 replay 7325 (37) | hint before the first thinking: replay 0, log 0
+  chat 3: EQUAL | clip 1198-3069 | line 3424-7474 | opens before the line: replay 0, log 0 | listening log 3584 replay 3518 (66) | thinking log 8011 replay 7918 (93) | hint before the first thinking: replay 0, log 0
+  menu 3: NOT EQUAL | clip 844-2703 | line 3057-7107 | opens before the line: replay 0, log 0 | listening log 3221 replay 3164 (57) | thinking log 7607 replay 7724 (-117) | hint before the first thinking: replay 0, log 0
+  chat 4: EQUAL | clip 502-2368 | line 2721-6771 | opens before the line: replay 0, log 0 | listening log 2885 replay 2822 (63) | thinking log 7270 replay 7222 (48) | hint before the first thinking: replay 0, log 0
+  menu 4: NOT EQUAL | clip 489-2325 | line 2665-6715 | opens before the line: replay 0, log 0 | listening log 2835 replay 2769 (66) | thinking log 7207 replay 7329 (-122) | hint before the first thinking: replay 0, log 0
+  chat 5: EQUAL | clip 491-2327 | line 2669-6719 | opens before the line: replay 0, log 0 | listening log 2833 replay 2771 (62) | thinking log 7253 replay 7171 (82) | hint before the first thinking: replay 0, log 0
+  menu 5: NOT EQUAL | clip 483-2317 | line 2619-6669 | opens before the line: replay 0, log 0 | listening log 2776 replay 2723 (53) | thinking log 7206 replay 5123 (2083) SPLIT | hint before the first thinking: replay 0, log 0
+  verdict: EQUAL 7/12 (S1 12, S2 12, T 7); log - replay: listening 15..98, thinking -122..2083 ms
+  sensitivity (2304 alignments): S2 fails 0 (rows: none), timing outside the band 279, the first line split 96
+  control: the replay opens before the line in 0/12, EQUAL 2/12

@@ -1,0 +1,11 @@
+--- a/src/lib/voice/openMic.ts
++++ b/src/lib/voice/openMic.ts
+@@ -145,7 +145,7 @@
+       runGap = 0;
+     } else if (runFirst >= 0 && ++runGap > RUN_GAP_FRAMES) runFirst = -1;
+     const isOver =
+-      barge && !log.off && anchor !== null && db >= anchor - BARGE_UNDER_ANCHOR_DB && db >= (ref ?? -Infinity) + couplingDb() + BARGE_OVER_REF_DB;
++      barge && !log.off && anchor !== null && db >= anchor - 9 && db >= (ref ?? -Infinity) + couplingDb() + BARGE_OVER_REF_DB;
+     // The customer's frames are not KIBO's echo: they stay out of the coupling.
+     if (ref !== null && ref >= VOICED_REF_DB && playing > COUPLING_SKIP_FRAMES) {
+       stretch.push(db - ref);

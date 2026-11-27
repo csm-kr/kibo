@@ -1,0 +1,27 @@
+--- a/src/lib/voice/openMic.ts
++++ b/src/lib/voice/openMic.ts
+@@ -145,7 +145,7 @@
+       runGap = 0;
+     } else if (runFirst >= 0 && ++runGap > RUN_GAP_FRAMES) runFirst = -1;
+     const isOver =
+-      barge && !log.off && anchor !== null && db >= anchor - BARGE_UNDER_ANCHOR_DB && db >= (ref ?? -Infinity) + couplingDb() + BARGE_OVER_REF_DB;
++      barge && !log.off && anchor !== null && db >= anchor - 9 && db >= (ref ?? -Infinity) + couplingDb() + BARGE_OVER_REF_DB;
+     // The customer's frames are not KIBO's echo: they stay out of the coupling.
+     if (ref !== null && ref >= VOICED_REF_DB && playing > COUPLING_SKIP_FRAMES) {
+       stretch.push(db - ref);
+@@ -155,10 +155,12 @@
+       }
+     }
+     over.push(isOver);
+-    if (over.length > BARGE_WINDOW) over.shift();
+-    if (!barge || over.filter(Boolean).length < BARGE_NEED) return NONE;
++    // Candidate (kibo-fd, short lines): or 10 of the last 25 frames, for a line of two short phrases.
++    if (over.length > 25) over.shift();
++    if (!barge || (over.slice(-BARGE_WINDOW).filter(Boolean).length < BARGE_NEED && over.filter(Boolean).length < 10)) return NONE;
+     // From the start of the customer's run (their first words, before the bar was reached), else the first frame over.
+-    const first = runFirst >= 0 ? playing - runFirst + 1 : over.length - over.indexOf(true);
++    // Candidate (kibo-fd): from the first frame over in the window too, so a line of two phrases keeps its first.
++    const first = Math.max(runFirst >= 0 ? playing - runFirst + 1 : 0, over.length - over.indexOf(true));
+     const back = Math.min(LOOK_BACK_FRAMES, playing, first + BARGE_PRE_ROLL);
+     over = [];
+     runFirst = -1;

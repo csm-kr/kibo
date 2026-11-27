@@ -64,6 +64,56 @@ A laptop stands in for the kiosk and a real phone orders (USER_JOURNEY J1, J2). 
 - 10/1–10/11: about KRW 10k net on Gemini, almost all from KIBO Learn experiments that resent the whole conversation every turn.
 - Fixes: memory tool, last 4 screens only, per-run token cap, finish gate. Experiments now run on OpenAI development credits; published numbers are re-measured with Gemini.
 
+## Production state (11-27 01:40 KST)
+
+- **Serving 100%: `kibo-00041-gow` (tag `patch`)**, the open microphone as submitted, with the original confirm
+  rule (a spoken confirmation on a fresh utterance confirms; the customer only puts the card in).
+- **What happened on 11-27:** at 01:25 traffic moved to `kibo-00045-xuw` (= 00041's image and settings plus
+  `CONFIRM_TAP_ONLY=1`) on the owner's choice after I-455; at 01:40 the owner reversed it ("let 'yes, please pay'
+  work by voice; the person only puts the card in; that is the point") and traffic moved back. Both moves were
+  checked on the public address with one typed order and the deep health check. `kibo-00045-xuw` stays as a
+  revision at 0% with no tag (no idle instance).
+- **Trap for the next change:** the service's latest template is not production's (it was the hold candidate's:
+  another image, another `PUBLIC_ORIGIN`, no minimum instance). A new production revision needs `--image <the
+  serving revision's image>`, `--min-instances 1` and the serving revision's `PUBLIC_ORIGIN` and `SHORT_APP_URL`,
+  `--no-traffic --tag <name>`, then a diff of its configuration against the serving revision before traffic moves.
+- `kibo-00044-hid` (tag `hold`): the hold-to-talk candidate, 0%, no minimum.
+
+## Spend watch (owner 11-26: "there is no budget; it could get blocked; watch it")
+
+- **What was read 11-26 22:50 (consoles, no saved file):** billing account "My Billing Account", Nov 1 to 26: ₩82.7K
+  after savings (Cloud Run ₩46,181, Gemini API ₩31,289, Artifact Registry ₩3,486, Vertex AI ₩1,614); forecast ₩146K
+  for November; the budget "KIBO monthly 50k KRW" (₩100,000) only sends mail. AI Studio: Tier 2, no monthly spend cap
+  set, "GCP credit ₩0".
+- **Prepaid Gemini credit, read 11-27 00:40 KST (Cloud console, Billing, Payment overview; no saved file):**
+  ₩177,188 left ("Prepaid - AI Studio"; last top-up ₩150,000 on 10-18), **automatic top-up off**. Gemini API use is
+  paid from this credit, so at ₩0 the key answers 402 until someone tops up by hand. The same page shows ₩41,685
+  owed on the post-paid side (Cloud Run and the rest), billed to the card. The page lags, like the spend page.
+- **Cap for the 11-26 listening experiment: ₩100,000 on the ledger** (owner 11-27 about 03:30: "set the limit to
+  ₩100,000 and keep going"; before that ₩50,000, set 00:55). The ledger stood at about ₩45,600 when it was raised
+  (first cut 18,249; Live flow sessions and word-layer scoring since). Shares of the rest: the bench's 20-run
+  confirmation and ablations ₩30,000, the phone candidate's own Live checks ₩6,000, the ticket machine ₩2,000,
+  the remainder unassigned. The owner is told when the ledger reaches the cap (panes report at ₩90,000); nothing
+  is spent past it without a new number. Scoring on text is cheap but not free: about ₩900 to ₩1,200 for one
+  candidate over the 960 word trials; a multi-turn Live session costs about ₩145 to ₩162.
+- **Cap raised to ₩150,000 on the ledger** (owner 11-27 about 09:20 KST: "raise it to ₩150,000, and make KIBO
+  understand me when I talk while it is speaking"). The ledger stood at ₩94,818, so ₩55,182 was left. Prepaid
+  credit read at the same time: ₩107,761, automatic top-up still off; with the whole cap spent about ₩52,500
+  remains for production and the finale (about 400 orders at about ₩130). The owner is told at ₩150,000 (panes
+  report at ₩140,000). The owner's own phone orders on the test addresses count in the ledger
+  (`owner-phone-test` in `logs/spend-other.json`).
+- **Why it matters:** experiments use production's API key. Used-up credit answers 402 and a reached cap 429; then
+  production voice falls back to the relay (above). An experiment must never be what empties the finale's budget.
+- **Rules:** (1) no Gemini Live session for an experiment without a number from the owner; text-only scoring first.
+  (2) One ledger for every stream: `spikes/speaker-gate/bench/logs/spend.json` (Live sessions with usage tokens,
+  transcriber and text calls, and the sessions other branches report), totals in tokens and an estimate in won with
+  the assumed rate marked unverified. (3) The bench stops at the first 402 or 429 and refuses to run without `--cap-won` or past it.
+  (4) At every checkpoint read production `/api/health?deep=1` (11-27 00:10 KST: all seven checks ok) and, because
+  the spend page lags by hours, read aistudio.google.com/spend only to confirm the ledger.
+- **Idle cost, read 11-27 00:10:** production `kibo-00041-gow` keeps one instance (min 1); the candidate
+  `kibo-00044-hid` (tag `hold`) has no minimum, so it costs nothing while nobody opens it. Cloud Run is the largest
+  line of the bill; the minimum instance is what keeps the first request fast and was not changed.
+
 ## Finale (top 50 announced 11/07; Singapore 12/04)
 - Mentorship weeks (11/10–12/01): apply first-round feedback.
 - Live demo: the touch vs voice comparison on stage, with an offline backup video and a hotspot; do not rely on venue Wi-Fi.

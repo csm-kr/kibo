@@ -1,0 +1,85 @@
+gate 0d6a592db831 | candidate 8872673c510b | port 0018bece430e + openMic ad3257146705 | rows c3a9172cfbaf (12)
+
+G1a candidate file with no option equals the gate: 12/12
+
+G1 replay = log, the neighbour's onset fitted per row, capture from the clip's start
+  chat 0: D 40 ms | log - replay: open 36 ms, close 39 ms (closed by hang) | replay 2927-5807, log 2963-5846
+  menu 0: D 40 ms | log - replay: open 56 ms, close 60 ms (closed by hang) | replay 2974-4974, log 3030-5034
+  chat 1: D -50 ms | log - replay: open -45 ms, close 32 ms (closed by hang) | replay 2840-5600, log 2795-5632
+  menu 1: D 40 ms | log - replay: open 52 ms, close 59 ms (closed by hang) | replay 2968-4968, log 3020-5027
+  chat 2: D 10 ms | log - replay: open -35 ms, close 79 ms (closed by hang) | replay 3514-6274, log 3479-6353
+  menu 2: D -10 ms | log - replay: open 56 ms, close 29 ms (closed by hang) | replay 2970-5010, log 3026-5039
+  chat 3: D 40 ms | log - replay: open -8 ms, close 31 ms (closed by hang) | replay 2770-5610, log 2762-5641
+  menu 3: D 30 ms | log - replay: open 38 ms, close 62 ms (closed by hang) | replay 2968-5008, log 3006-5070
+  chat 4: D 100 ms | log - replay: open -3 ms, close 75 ms (closed by hang) | replay 2772-5572, log 2769-5647
+  menu 4: D 60 ms | log - replay: open 54 ms, close 22 ms (closed by hang) | replay 2973-5013, log 3027-5035
+  chat 5: D -40 ms | log - replay: open -33 ms, close 45 ms (closed by hang) | replay 2805-5565, log 2772-5610
+  menu 5: D 60 ms | log - replay: open 15 ms, close 38 ms (closed by hang) | replay 2974-5014, log 2989-5052
+  worst |log - replay - 40| 85 ms (the log lags by one 50 ms poll plus an evaluate)
+  G1: the first turn opened and closed in the replay in 12/12 rows; log - replay, open -45..56 ms, close 22..79 ms
+
+G1b one onset for all rows (capture from the tap): D = -40 ms, log - replay -54..153 ms (worst |.. - 40| 113)
+
+G2/G3 customer's first line at the logged time (6.4-7.1 s), neighbour 10 dB quieter
+  current      neighbour turn before the customer 12/12 | line whole 12/12 | open after onset median 88 ms | close after line end median 460 ms (alone 443), added max 160 ms | neighbour lead-in sent median 720 ms | hint fired 6/12, before the customer 0/12
+  A +3 dB      neighbour turn before the customer 3/12 | line whole 12/12 | open after onset median 128 ms | close after line end median 455 ms (alone 443), added max 160 ms | neighbour lead-in sent median 720 ms | hint fired 6/12, before the customer 0/12
+  A +4 dB      neighbour turn before the customer 0/12 | line whole 12/12 | open after onset median 129 ms | close after line end median 455 ms (alone 443), added max 40 ms | neighbour lead-in sent median 720 ms | hint fired 6/12, before the customer 0/12
+  A +6 dB      neighbour turn before the customer 0/12 | line whole 12/12 | open after onset median 129 ms | close after line end median 438 ms (alone 443), added max 40 ms | neighbour lead-in sent median 720 ms | hint fired 6/12, before the customer 0/12
+  B N=1 s      neighbour turn before the customer 6/12 | line whole 12/12 | open after onset median 88 ms | close after line end median 460 ms (alone 443), added max 160 ms | neighbour lead-in sent median 720 ms | hint fired 6/12, before the customer 0/12
+  B N=2 s      neighbour turn before the customer 6/12 | line whole 12/12 | open after onset median 88 ms | close after line end median 460 ms (alone 443), added max 160 ms | neighbour lead-in sent median 720 ms | hint fired 6/12, before the customer 0/12
+  B N=3 s      neighbour turn before the customer 6/12 | line whole 12/12 | open after onset median 88 ms | close after line end median 460 ms (alone 443), added max 160 ms | neighbour lead-in sent median 720 ms | hint fired 6/12, before the customer 0/12
+  current+F    neighbour turn before the customer 12/12 | line whole 12/12 | open after onset median 88 ms | close after line end median 598 ms (alone 443), added max 160 ms | neighbour lead-in sent median 720 ms | hint fired 6/12, before the customer 0/12
+  A+4+F        neighbour turn before the customer 0/12 | line whole 12/12 | open after onset median 129 ms | close after line end median 455 ms (alone 443), added max 40 ms | neighbour lead-in sent median 720 ms | hint fired 6/12, before the customer 0/12
+  A+6+F        neighbour turn before the customer 0/12 | line whole 12/12 | open after onset median 129 ms | close after line end median 438 ms (alone 443), added max 40 ms | neighbour lead-in sent median 720 ms | hint fired 6/12, before the customer 0/12
+  A+4+F+N      neighbour turn before the customer 0/12 | line whole 12/12 | open after onset median 129 ms | close after line end median 455 ms (alone 443), added max 40 ms | neighbour lead-in sent median 150 ms | hint fired 6/12, before the customer 0/12
+  A+5+F+N      neighbour turn before the customer 0/12 | line whole 12/12 | open after onset median 129 ms | close after line end median 443 ms (alone 443), added max 40 ms | neighbour lead-in sent median 150 ms | hint fired 6/12, before the customer 0/12
+  A+6+F+N      neighbour turn before the customer 0/12 | line whole 12/12 | open after onset median 129 ms | close after line end median 438 ms (alone 443), added max 40 ms | neighbour lead-in sent median 150 ms | hint fired 6/12, before the customer 0/12
+
+G2/G3 customer's first line 0.3 s after the clip ends (about 2.7 s), neighbour 10 dB quieter
+  current      neighbour turn before the customer 0/12 | line whole 3/12 | open after onset median 556 ms | close after line end median 683 ms (alone 466), added max 4000 ms | neighbour lead-in sent median 0 ms | hint fired 0/12, before the customer 0/12
+  A +3 dB      neighbour turn before the customer 0/12 | line whole 3/12 | open after onset median 556 ms | close after line end median 590 ms (alone 466), added max 2080 ms | neighbour lead-in sent median 0 ms | hint fired 0/12, before the customer 0/12
+  A +4 dB      neighbour turn before the customer 0/12 | line whole 3/12 | open after onset median 558 ms | close after line end median 469 ms (alone 466), added max 120 ms | neighbour lead-in sent median 0 ms | hint fired 0/12, before the customer 0/12
+  A +6 dB      neighbour turn before the customer 0/12 | line whole 3/12 | open after onset median 584 ms | close after line end median 428 ms (alone 466), added max 0 ms | neighbour lead-in sent median 0 ms | hint fired 0/12, before the customer 0/12
+  B N=1 s      neighbour turn before the customer 0/12 | line whole 0/12 | open after onset median 2119 ms | close after line end median 626 ms (alone 466), added max 240 ms | neighbour lead-in sent median 0 ms | hint fired 7/12, before the customer 0/12
+  B N=2 s      neighbour turn before the customer 0/12 | line whole 0/12 | open after onset median 2119 ms | close after line end median 626 ms (alone 466), added max 240 ms | neighbour lead-in sent median 0 ms | hint fired 7/12, before the customer 0/12
+  B N=3 s      neighbour turn before the customer 0/12 | line whole 0/12 | open after onset median 3116 ms | close after line end median 1386 ms (alone 466), added max 960 ms | neighbour lead-in sent median 0 ms | hint fired 7/12, before the customer 0/12
+  current+F    neighbour turn before the customer 0/12 | line whole 10/12 | open after onset median 111 ms | close after line end median 429 ms (alone 466), added max 40 ms | neighbour lead-in sent median 0 ms | hint fired 0/12, before the customer 0/12
+  A+4+F        neighbour turn before the customer 0/12 | line whole 10/12 | open after onset median 119 ms | close after line end median 429 ms (alone 466), added max 40 ms | neighbour lead-in sent median 0 ms | hint fired 0/12, before the customer 0/12
+  A+6+F        neighbour turn before the customer 0/12 | line whole 6/12 | open after onset median 119 ms | close after line end median 420 ms (alone 466), added max 0 ms | neighbour lead-in sent median 0 ms | hint fired 0/12, before the customer 0/12
+  A+4+F+N      neighbour turn before the customer 0/12 | line whole 10/12 | open after onset median 119 ms | close after line end median 429 ms (alone 466), added max 40 ms | neighbour lead-in sent median 0 ms | hint fired 0/12, before the customer 0/12
+  A+5+F+N      neighbour turn before the customer 0/12 | line whole 10/12 | open after onset median 119 ms | close after line end median 428 ms (alone 466), added max 0 ms | neighbour lead-in sent median 0 ms | hint fired 0/12, before the customer 0/12
+  A+6+F+N      neighbour turn before the customer 0/12 | line whole 6/12 | open after onset median 119 ms | close after line end median 420 ms (alone 466), added max 0 ms | neighbour lead-in sent median 0 ms | hint fired 0/12, before the customer 0/12
+
+G2/G3 at 0 dB: neighbour as loud as the customer (both -26 dBFS)
+  current      logged  neighbour turn before the customer 12/12 | a turn holding the line 12/12, whole 12/12 | hint fired 0/12
+  current      prompt  neighbour turn before the customer 0/12 | a turn holding the line 12/12, whole 3/12 | hint fired 0/12
+  A +3 dB      logged  neighbour turn before the customer 3/12 | a turn holding the line 12/12, whole 3/12 | hint fired 0/12
+  A +3 dB      prompt  neighbour turn before the customer 0/12 | a turn holding the line 12/12, whole 0/12 | hint fired 9/12
+  A +4 dB      logged  neighbour turn before the customer 0/12 | a turn holding the line 11/12, whole 0/12 | hint fired 1/12
+  A +4 dB      prompt  neighbour turn before the customer 0/12 | a turn holding the line 12/12, whole 0/12 | hint fired 9/12
+  A +6 dB      logged  neighbour turn before the customer 0/12 | a turn holding the line 2/12, whole 0/12 | hint fired 10/12
+  A +6 dB      prompt  neighbour turn before the customer 0/12 | a turn holding the line 2/12, whole 0/12 | hint fired 11/12
+  current+F    logged  neighbour turn before the customer 12/12 | a turn holding the line 12/12, whole 12/12 | hint fired 0/12
+  current+F    prompt  neighbour turn before the customer 0/12 | a turn holding the line 12/12, whole 7/12 | hint fired 0/12
+  A+4+F        logged  neighbour turn before the customer 0/12 | a turn holding the line 11/12, whole 0/12 | hint fired 1/12
+  A+4+F        prompt  neighbour turn before the customer 0/12 | a turn holding the line 12/12, whole 0/12 | hint fired 0/12
+  A+6+F        logged  neighbour turn before the customer 0/12 | a turn holding the line 2/12, whole 0/12 | hint fired 10/12
+  A+6+F        prompt  neighbour turn before the customer 0/12 | a turn holding the line 2/12, whole 0/12 | hint fired 10/12
+  A+4+F+N      logged  neighbour turn before the customer 0/12 | a turn holding the line 11/12, whole 0/12 | hint fired 1/12
+  A+4+F+N      prompt  neighbour turn before the customer 0/12 | a turn holding the line 12/12, whole 0/12 | hint fired 0/12
+  A+5+F+N      logged  neighbour turn before the customer 0/12 | a turn holding the line 9/12, whole 0/12 | hint fired 3/12
+  A+5+F+N      prompt  neighbour turn before the customer 0/12 | a turn holding the line 9/12, whole 0/12 | hint fired 3/12
+  A+6+F+N      logged  neighbour turn before the customer 0/12 | a turn holding the line 2/12, whole 0/12 | hint fired 10/12
+  A+6+F+N      prompt  neighbour turn before the customer 0/12 | a turn holding the line 2/12, whole 0/12 | hint fired 10/12
+
+Bench: 64 flow mixes. S0 = the gate from 0 s, never deaf (as screen.ts); S1 = a clip 0-2.35 s, deaf to 2.65 s and 1-6.3 s after each customer turn
+  S0 current    chat@-10: nb-only sent 25% cust sent 100% closes-in 0 nbFirst 16/16 start lost 0 | menu@-10: nb-only sent 19% cust sent 100% closes-in 0 nbFirst 16/16 start lost 0 | chat@0: nb-only sent 100% cust sent 100% closes-in 2 nbFirst 16/16 start lost 0 | menu@0: nb-only sent 100% cust sent 100% closes-in 5 nbFirst 16/16 start lost 0
+  S1 current    chat@-10: nb-only sent 9% cust sent 100% closes-in 1 nbFirst 8/16 start lost 0 | menu@-10: nb-only sent 8% cust sent 99% closes-in 5 nbFirst 4/16 start lost 0 | chat@0: nb-only sent 54% cust sent 100% closes-in 1 nbFirst 10/16 start lost 0 | menu@0: nb-only sent 54% cust sent 100% closes-in 1 nbFirst 6/16 start lost 1
+  S1 current+F  chat@-10: nb-only sent 10% cust sent 99% closes-in 4 nbFirst 16/16 start lost 0 | menu@-10: nb-only sent 10% cust sent 99% closes-in 5 nbFirst 16/16 start lost 0 | chat@0: nb-only sent 54% cust sent 100% closes-in 1 nbFirst 16/16 start lost 0 | menu@0: nb-only sent 54% cust sent 100% closes-in 1 nbFirst 16/16 start lost 0
+  S1 A+4+F+N    chat@-10: nb-only sent 10% cust sent 99% closes-in 4 nbFirst 1/16 start lost 0 | menu@-10: nb-only sent 10% cust sent 99% closes-in 5 nbFirst 0/16 start lost 0 | chat@0: nb-only sent 31% cust sent 49% closes-in 10 nbFirst 2/16 start lost 12 | menu@0: nb-only sent 40% cust sent 69% closes-in 12 nbFirst 0/16 start lost 11
+  S1 A+5+F+N    chat@-10: nb-only sent 10% cust sent 99% closes-in 4 nbFirst 1/16 start lost 0 | menu@-10: nb-only sent 10% cust sent 99% closes-in 5 nbFirst 0/16 start lost 0 | chat@0: nb-only sent 15% cust sent 23% closes-in 5 nbFirst 1/16 start lost 14 | menu@0: nb-only sent 24% cust sent 36% closes-in 6 nbFirst 0/16 start lost 15
+  S1 A+6+F+N    chat@-10: nb-only sent 10% cust sent 99% closes-in 6 nbFirst 1/16 start lost 0 | menu@-10: nb-only sent 9% cust sent 99% closes-in 5 nbFirst 0/16 start lost 1 | chat@0: nb-only sent 8% cust sent 14% closes-in 3 nbFirst 1/16 start lost 14 | menu@0: nb-only sent 16% cust sent 23% closes-in 3 nbFirst 0/16 start lost 16
+  S1 A+4 only   chat@-10: nb-only sent 9% cust sent 100% closes-in 1 nbFirst 2/16 start lost 0 | menu@-10: nb-only sent 8% cust sent 99% closes-in 5 nbFirst 0/16 start lost 0 | chat@0: nb-only sent 31% cust sent 48% closes-in 11 nbFirst 1/16 start lost 12 | menu@0: nb-only sent 38% cust sent 66% closes-in 12 nbFirst 0/16 start lost 11
+  S1 B N=2 s    chat@-10: nb-only sent 17% cust sent 45% closes-in 0 nbFirst 0/16 start lost 16 | menu@-10: nb-only sent 17% cust sent 39% closes-in 0 nbFirst 0/16 start lost 16 | chat@0: nb-only sent 49% cust sent 49% closes-in 0 nbFirst 0/16 start lost 16 | menu@0: nb-only sent 50% cust sent 47% closes-in 0 nbFirst 0/16 start lost 16
+
+Port: the --port build's own openMic vs the scored candidate A+4+F+N (12 rows x 2 timings x -10/0 dB): same turns in 48/48

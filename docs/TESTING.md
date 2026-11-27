@@ -44,6 +44,61 @@ Report pass rate per type and per kiosk. Each case names its `kioskId` (default 
 - **Real kiosks:** screens, taps and time for the hero order at two real fast-food kiosks (notes only, no photos). The simulator's tap count should be within ±20%.
 - **Cost per session:** Gemini tokens for one hero order by text (`/api/chat` path) and by voice (one Live session), `npm run measure:cost` (`scripts/measure-cost.ts`): 4 user turns (the order, both fries large, no dessert, "I'll pay"), 3 runs each, token counts only. The official Gemini API prices (with their URL and read date) are stored in the evidence file's `prices`, and `scripts/cost.ts` turns the tokens into USD per order (`costUsdPerOrder`, checked by `scripts/cost.test.ts`); re-read the pricing page before quoting it.
 
+## Field test in a loud place (owner 11-26; the judge that decides)
+
+The digital mix in `spikes/speaker-gate/bench/` screens ideas; a person with a real phone in a real loud place decides
+(`docs/GOAL.md`, main number). This is the protocol, so two tests on two days can be compared.
+
+- **Arms, same phone, same place, same sitting:** (1) production (open microphone as submitted); (2) the candidate with
+  `VOICE_INPUT=hold` (hold to talk); (3) the candidate with `VOICE_INPUT=open` (no press: the loudness gate ends the
+  turn, the flow instruction filters by meaning, and "yes, please pay" by voice passes only through the guard: the
+  words came through the gate as the customer's, and a server check finds a confirmation and nothing else). In every
+  arm the person confirms by voice and only puts the card in. Arms 2 and 3 are one image deployed as two
+  tagged revisions at 0% of traffic; each has its own address and its own QR.
+- **Place and level:** a cafe, food court or station concourse with people talking and music. Write down the place,
+  the time, and the sound level read from a phone sound-meter app held where the KIBO phone is held (dBA, a 30 s
+  average; the app and phone model named). A second person stands beside the tester and talks: first small talk,
+  then about what they would order from the same menu.
+- **Measure the level gap twice, before the orders:** record 60 s on the same phone, held the same way, while the
+  place goes on around you: stay silent for the first 10 s, say the hero order at about 10 s and again at about 35 s,
+  and note the seconds. Best: the recorder on `/mic-test` of the candidate revision (branch `feat/field-open`,
+  `de79504`), which records through the app's own microphone path, plays the greeting clip at the start, shows the
+  cues, and saves a WAV and a JSON of marks on the phone (nothing is sent); send both files to the computer. Any
+  voice recorder also works, without the greeting part. Keep the WAV and the JSON under the names the page gave
+  them, side by side: the script reads the greeting's span and the cue times from the JSON, and without it it
+  guesses and can flip the answer. Then
+  `npx tsx spikes/speaker-gate/field/levelgap.mts <recording>` (add `--customer 10.3-16.1,35.2-41` with the times
+  you hear on playback: the cue times can be a second off and that alone can change the answer) prints the
+  customer's level, the loud other talk, the gap in dB, what the no-press gate would send at depth 6, 5 and 4, and
+  an answer in words: hold to talk (gap under 6 dB; the bench measured only 10 and 0 dB), or which depth to use.
+  With a `/mic-test` file it also answers the first sentence and barge-in. The no-press gate sets its first bar
+  from the talk it hears during the greeting (+4 dB), so the script computes that bar the way the phone does and
+  compares the room's level during the greeting with the level after it: a gap over 8.2 dB with a shift within
+  2 dB says the +4 bar works here; a louder room during the greeting puts the bar too high (the customer is held
+  out and the app offers hold); a quieter one puts it too low (the neighbour can go first), so hold to talk.
+  Either answer saying hold to talk wins over the depth rule. Have someone talk nearby through the greeting, or
+  it prints that the comparison cannot be made. Then a second `/mic-test` recording, for barge-in only: the same
+  phone held the same way, the greeting played while nobody near the phone talks (the script counts any talk during
+  the greeting as KIBO's own voice), and the hero order at the cue. Read only its barge-in line: under 8 dB, keep
+  `VOICE_BARGE_IN` off; 8 to 18 dB, it works only while the phone stays put (between 8 and 13 dB it also cut in late
+  and lost the start of the line); 18 dB or more, go, if the build passed `spikes/speaker-gate/field/bargein/`. The
+  8 dB comes from that replay: once a 10 dB rise in KIBO's echo left the gap under 8 dB, KIBO began cutting itself
+  off (on every reply from about 2 dB); the 10 dB on top is for the phone moving in the hand, assumed, not measured.
+  The other thresholds come from replays of
+  synthetic voices (`spikes/speaker-gate/field/firstline/`), and a 10 dB gap reads only about 0.7 dB over the line.
+  Without `--customer` the script guesses the times and marks its answer provisional. Limits it prints itself: one
+  recording, and a voice recorder's own processing differs from the app's microphone settings. At equal level even
+  a perfect press got 1 or 2 of 6 on the bench's multi-turn sessions.
+- **Orders:** 10 hero orders per arm (pair by QR, speak the order, confirm, pay on the kiosk), the phone held as a
+  customer would hold it (about 20 to 30 cm, no headset). Alternate the arms so the room changes equally for each.
+- **Write down for every order, on the spot:** right cart with no retry (yes or no); any item nobody ordered; whether
+  KIBO answered at all; whether the tester had to repeat, press or type; anything it did to a bystander's words.
+- **Limits that cut the test short:** one address gets 24 voice starts a day per instance (I-442), so a sitting is at
+  most about 20 orders on one network; use mobile data for one arm and the venue Wi-Fi for another, or spread over
+  two days. Each order costs API money: count them in the spend ledger (`docs/plan/OPERATIONS.md` "Spend watch").
+- **Result:** a row in `docs/GOAL.md` (answer sheet and log) the same day: k of 10 per arm, place, level, date. Not
+  "it felt better".
+
 ## UX check
 The full UI QA pass (numbers, visual heuristics, flows, journeys, states) is in `docs/UI_QA.md`; findings go to `docs/ISSUE.md`. In short: walk flows A, B, C and every exception in `docs/UX.md` and the journeys in `docs/USER_JOURNEY.md` as a checklist; go through the heuristics table line by line and fix violations. If possible, have one person over 60 try Flow A and note where they stall.
 

@@ -1,6 +1,6 @@
 # KIBO goal
 
-Updated: 2026-11-26 · Next check: 2026-11-27 (bench results into the blog), 2026-11-29 (phone test), 2026-12-01 (freeze)
+Updated: 2026-11-27 · Next check: 2026-11-27 22:00 KST (results cut-off for the blog), 2026-11-29 (phone test), 2026-12-01 (freeze)
 
 - **Readers:** every session and agent working on KIBO (before choosing work, and after finishing it), and the owner.
 - **Purpose:** every task is chosen and judged against the same goal and number. The method is the `goal-lens` skill.
@@ -12,9 +12,16 @@ Updated: 2026-11-26 · Next check: 2026-11-27 (bench results into the blog), 202
 - **Why (asked twice):** The owner (11-22): "improve it so that this app is worth 10 million won or more and wins the
   AI Builder Cup." Why win: the contest is the launch point for a business (memory `kibo-business-goal`, 10-15). What
   that needs: an app that does its job for a stranger in a real, noisy place, not only in a recorded video.
-- **Main number:** first-try orders on a real phone in a loud place: of 10 hero orders (pair by QR, speak, confirm,
-  pay on the kiosk) by a person, how many finish with the right cart and no retry. Target 9 of 10 (proposed, not the
-  owner's number). Judge: the owner's own phone test, not this session's browser.
+- **How, stated by the owner (11-26 23:40):** "We want to speak without pressing and still be told apart well; that
+  is the higher goal. We want first place." And the method: "the AI follows the flow of meaning, removes what does
+  not belong, and selectively keeps what fits my flow of meaning." So no press is part of the goal, not an option;
+  hold to talk is a safety net only; a headset or a closer microphone is not the answer being asked for.
+  And on 11-27: "'Yes, please pay' by voice must work. The person only puts the card in. That is the point." So
+  the whole order, the confirmation included, is spoken; the one physical act is the card. A tap on the confirm
+  card stays possible but is never required.
+- **Main number:** first-try orders on a real phone in a loud place, **without pressing to talk**: of 10 hero orders
+  (pair by QR, speak, confirm, pay on the kiosk) by a person, how many finish with the right cart and no retry.
+  Target 9 of 10 (proposed, not the owner's number). Judge: the owner's own phone test, not this session's browser.
 - **Numbers read with it:** (a) tap on the mic to the moment the first word can be spoken, on the phone;
   (b) the last word to the kiosk highlight (`docs/plan/NUMBERS.md`).
 - **Constraints:** the AI still cannot pay (CLAUDE.md); no claim without its evidence file; Gemini for every AI feature
@@ -34,6 +41,11 @@ Updated: 2026-11-26 · Next check: 2026-11-27 (bench results into the blog), 202
 | A2 | Hold to talk (11-22) | One sentence right in 17 of 18 up to 0 dB; five holds reached `paying` 18 of 18 in quiet, 6 of 7 at -10 dB, 1 of 3 at 0 dB | Same | same |
 | B3 | Owner's iPhone test of hold to talk (11-22) | "The first press sometimes does not take my voice; the first connection is slow" | Real phone, candidate `kibo-00040-yig` | ISSUE I-439 |
 | B4 | Mentor session questions (11-20): tap on the mic to KIBO's first hello on production | 3.5 to 6.0 s, median 3.8 s (5 runs); token 0.9 s, Live setup 2.1 s, hello 0.6 s after | Headless Chrome, fake mic, not a phone. The mentor's answers were not written down | `mentoring/tap-to-hello-20261120.json` (folder not in git) |
+| B5 | No press on Live: loudness gate + flow instruction against a perfect press (11-27) | Whole order right in 45 of 80 against 64 of 80; an item outside the order in 12 of 80 against 1 of 80; delay on turns acted 1,303 against 1,061 ms | Synthetic voices, neighbour 10 dB under the customer, 8 recordings per cell replayed 2 to 3 times (intervals too narrow), tap-only confirm on the bench server | `spikes/speaker-gate/bench/logs/final-table-2026-11-27.md` |
+| B6 | The same gate with a neighbour as loud as the customer (11-27) | A perfect press is right in 6 of 24, and 11 of 24 with the flow instruction (one run each). Offline replay of the gate, not a Live outcome: it passes all of the neighbour's speech at this level | Same | same, sections 3 and 10 |
+| A3 | Recorded greeting played at the tap (11-27) | Tap to first sound: median 3,569 ms to 27 ms | Local server, headless Chromium, real Live; no phone yet | branch `feat/fast-hello`, `evidence/` |
+| B7 | Phone build with the open microphone, neighbour talking from the start (11-27) | Paid by voice 1 of 12, then 0 of 12 with the first rise rule and 0 of 12 with the mid-turn rise rule and the near reach-back (right cart 1 of 12); alone 6 of 6. Live answered the neighbour before the customer's first line in 12 of 12 each time, and in 11 of 12 of the last run the customer's order line lost its start under that reply | Local `next start`, synthetic voices, the harness speaks on a fixed clock; evidence not committed yet | branch `feat/field-open`, `evidence/open-mic-live/` (worktree) |
+| A4 | Phone build, the greeting clip's seconds taken as the room (bar 4 dB over it), same neighbour from the start (11-27) | KIBO answered the neighbour first 0 of 12 (was 12 of 12). A customer who waits for KIBO: right order paid by voice 10 of 12 (first line at 6.4 s) and 12 of 12 (first line 0.3 s after the greeting), no neighbour item, no wrong cart paid. Margin thin: the chat neighbour sits within about 2 dB of the bar in replays. A customer who talks over KIBO's reply: order line lost its start 12 of 12, right order paid 0 of 12 and 6 wrong carts paid (strict cart count; the reader's 1 of 12 counted a cart with no pickles on both sets). Korean, waiting customer (11-27): 12 of 12 paid by voice, neighbour first 0, not a gain over English (same tool-call pause). Voice barge-in on Live, synthetic voices with no echo of KIBO (11-27): after the interrupted fix `eeec73a`, cut orders whole 10 of 10, right order paid 10 of 12, wrong 0, neighbour-only cuts 0; a short pay line over KIBO never cut (9 of 9); offline the echo rule fails its bar (R2 to R4), so it is on only on the `barge` test tag | Local `next start`, headless (no echo cancellation, gain control or speaker path), synthetic voices, neighbour 10 dB under; pass lines set before the runs; the 4 dB margin was chosen on replays of the same conditions, so not a held-out result | branch `feat/field-open` `42d2522`, `evidence/open-mic-live/neighbour-first-ambient-lead{,-waits,-early}.jsonl` (`9f1548b`) |
 | — | Finale format | "A live demo in front of Google Cloud leaders and industry experts"; minutes per team, and whether all 50 present, not stated | Read 11-22 | aibuildercup.com (home, rewards, FAQ) |
 
 Missing: a real phone in a real loud room (none yet); real users other than the owner (none recorded); the finale's
@@ -115,11 +127,34 @@ blog by Sat 11-28 15:30 KST, written from the current technology plus this exper
   hold. Bystanders are split by what they say (small talk, a rival order from the same menu, a "yes" on the review,
   song lyrics), because meaning can only filter some of it (expected, not measured). Rung 3, a stretch: the judge
   becomes a command every voice change must pass, and the blog publishes it.
+- **Main line since 11-26 23:40 (the owner): the meaning layer.** L3 is built as a flow filter, not a one-line rule:
+  inside Live (`l3-flow-live`: act only on what continues this customer's order or answers the question just asked)
+  and as transcribe-then-filter (`l3-flow-text`: a fast Gemini text call returns only the words that continue the
+  customer's flow, with "complete" and "unsure" flags). Something must also end the turn without a press (the open
+  microphone's first failure is that Live never hears silence): L1's gate closing, or the "complete" flag. A
+  multi-turn "flow session" is added to the judge, with bystanders who chat and bystanders who talk about the same
+  menu. First read from the judge, before these exist (`spikes/speaker-gate/bench/logs/words-*.json`, 12 trials a
+  cell, English): the library layer L0 (GTCRN) bought nothing on music (customer words kept 97% to 98%) or on the
+  song stand-in (73% to 72%) and cost customer words under a talker (95% to 78%).
 - **Hard targets (proposed):** the adopt line above at 0 dB; at -10 dB (a phone near the mouth) 20 of 20 without a
   press; the customer's quiet "yes" still heard; tap on the mic to hello 2 s or less measured, and something heard
   within 0.5 s of the tap.
 - **Judges:** the frozen bench, then the owner's phone with a loudspeaker playing babble and music at a measured
   level, then a second person talking over them. A digital mix alone never decides.
+- **The field test is built for the owner and a teammate to run themselves** (owner 11-26: "let us test it in a loud
+  place too"): one candidate image on top of `feat/fast-hello`, so both mentoring problems ride together, deployed
+  as two tagged revisions at 0% of traffic (`VOICE_INPUT=open` with `CONFIRM_TAP_ONLY=1`, and `hold`), production
+  as the third arm; protocol in `docs/TESTING.md` "Field test in a loud place". The open arm ships only what was
+  scored and only Gemini plus our own code: the loudness gate with a plain level detector ends the turn, the flow
+  instruction filters by meaning. A model that is not Gemini still needs the owner's explicit word.
+- **Money (owner 11-26: "there is no budget; watch it"):** no experiment Live session without a number from the
+  owner; text-only scoring first; one ledger and hard stops (`docs/plan/OPERATIONS.md` "Spend watch"). The phone
+  test is the cheaper judge and the one that decides, so Live money goes to the multi-turn flow cells and to 20 runs
+  for one winner, not to a grid.
+- **Blog (the deliverable, Sat 11-28 15:30 KST):** `docs/plan/BLOG.md` is publishable from numbers already in hand
+  (baselines, the library layer) and gains the flow results as they land; results cut-off Fri 11-27 22:00 KST. Before
+  it goes to the owner: an agent that built nothing re-derives every number from the logs, and
+  `grep -n "\[\[RESULT\|\[\[OPTIONAL" docs/plan/BLOG.md` returns nothing.
 - **Order (by the main number and the dates):** (1) blog draft with slots, filled Fri 11-27; (2) layers on the judge,
   the best stack to a phone test by 11-29; (3) the first hello (branch from `feat/hold-to-talk`: measure on the
   candidate first, then connect before the tap, a smaller setup, a greeting that plays at once); (4) the subway
@@ -147,3 +182,4 @@ blog by Sat 11-28 15:30 KST, written from the current technology plus this exper
 |---|---|---|---|
 | 11-22 | not measured (no loud-room phone test yet) | voice start request median 2.05 s (52 calls) | Goal written; key variable (a) chosen |
 | 11-23 | not measured on a phone; rehearsal on the deployed candidate 22 of 22 first-try orders (synthetic voice, Chromium, quiet) | tap to a hold that counts: median 332 to 350 ms; voice start request median 562 ms in runs 30 to 40 s apart (was 2,382 ms, spaced differently), 1,144 ms after 4 idle minutes; release to both lines on the kiosk median 731 ms (moments) and 1,167 ms (hold while connecting) | Candidate `kibo-00044-hid`: I-439, I-440, I-441, I-206. "Only my voice" instruction or sample: no gain at 0 dB, not shipped |
+| 11-27 | not measured on a phone; bench on Live: no press right in 45 of 80, perfect press 64 of 80 | tap to first sound 3,569 to 27 ms (local, headless); experiment ledger ₩94,818; cap raised to ₩150,000 by the owner (prepaid credit ₩107,761) | Rows B5 to B7 and A3 added. No press does not match pressing yet. On the bench the leaks left are neighbour sentences overlapping the customer's turns; on the phone build with a neighbour talking from the start, the first sentence is where it fails (the neighbour is answered first, 12 of 12, three runs). Fixed the same morning by taking the greeting's seconds as the room: neighbour first 0 of 12, right order paid by voice 10 of 12 when the customer waits for KIBO, 1 of 12 when the customer talks over KIBO (A4). `feat/hold-to-talk` pushed to GitHub. Blog draft v4 checked against the logs. Metro kiosk branch verified, not merged |

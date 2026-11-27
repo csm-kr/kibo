@@ -1,0 +1,34 @@
+{
+ "ticket-kiosk": {
+  "sessions": 31,
+  "usd": 1.2273,
+  "note": "reported by kibo-59 11-27; rounds 1 to 4 and the independent check: 5 + 12 + 4 + 4 + 2 Gemini Live sessions (single short orders and compound orders), no usage logged, estimated at the single-sentence mean of $0.0283 per session; plus about 42 text-model turns and an unknown number of TTS takes for fixtures (25 for the English hero alone), estimated at $0.15 together; round 4 and the check added about 80 text-model turns, estimated at $0.10; round 5 added 4 Live sessions and about 120 text-model calls (the airport_rail evals twice, typed turns in three languages), estimated at $0.10"
+ },
+ "first-hello": {
+  "sessions": 79,
+  "ttsRequests": 30,
+  "usd": 2.2807,
+  "note": "reported by kibo-59 11-27; no usage logged; 79 Live sessions at the single-sentence mean of $0.0283 (24 were full rehearsal orders, so likely an underestimate) plus 30 TTS requests at about 5 s of audio each"
+ },
+ "confirm-check": {
+  "calls": 212,
+  "usd": 0.1422,
+  "note": "field-open 11-27, as kibo-1b reported it: scripts/confirm-check.ts, 40 + 40 calls on Vertex and 20 on the API key, 2 probes, 5 on fixture 21; gemini-3.5-flash-lite priced at Flash rates as an upper bound; +105 calls for the saved evidence run of all 21 fixtures x 5 (evidence/confirm-check.json on feat/field-open, 71f3c51), not metered, about $0.07 as an upper bound"
+ },
+ "field-open-live": {
+  "sessions": 137,
+  "usd": 13.6823,
+  "note": "field-open 11-27, as kibo-1b reported it at 04:56 KST: scripts/rehearse-open.ts on the local server (VOICE_INPUT=open), Live usage from its usage messages at the ledger's prices; later reruns not yet added; +12 sessions, $0.9959, the ambient-lead run 06:38 to 06:52 KST (from its usage messages); +12 sessions, $1.0086, the waiting-customer run 07:31 to 07:42 KST; +12 sessions, $1.1200, the early-first-line run (about 07:45 to 08:00 KST); +1 session, $0.0885, the deploy check on the open tag (kibo-00049-yoq) 08:20 KST; +12 sessions, $1.1369, the Korean waiting-customer run (--wait --lang ko, barge code off; rows facfd5c on feat/field-open) about 11:30 to 11:50 KST; +12 sessions, $1.2639, barge-in Live run 1 under the orchestrator's override (rows df4a00f on feat/field-open) about 11:45 to 12:00 KST; +12 sessions, $1.0519, barge-in Live run 1b on the interrupted fix eeec73a (rows d52798e on feat/field-open) about 12:10 to 12:25 KST; +12 sessions, $1.3560, the Korean barge-in Live run on 72c5f6f (--lang ko, no --wait, barge on; rows 6a2e0aa on feat/field-open) 15:15 to 15:27 KST"
+ },
+ "field-open-tts": {
+  "requests": 2,
+  "usd": 0.0067,
+  "note": "field-open 11-27: one TTS request for e2e/fixtures/open/yes-en.wav; +1 request, $0.0004, yes-ko.wav for the Korean fixtures (kibo-fd, 11-27 about 10:00 KST); +10 transcription calls (gemini-3.8-flash, 1,662 tokens in, 153 out), about $0.0057, checking the ten Korean clips (kibo-fd, 11-27)",
+  "asrCalls": 10
+ },
+ "owner-phone-test": {
+  "sessions": 0,
+  "usd": 0,
+  "note": "the owner's phone orders on the open and holdmic tags from 11-27; no usage reaches the bench logs, so count the orders the owner reports at about $0.09 each"
+ }
+}
