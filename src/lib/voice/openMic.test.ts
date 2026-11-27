@@ -719,6 +719,25 @@ describe("openMic: after a real hold, the gate stays shut until the reply begins
     hearsAgain(m);
   });
 
+  it("only frames at the customer's level count as the hold's speech (kibo-fd 11-27): a silent press while a quieter neighbour talks is not real; before any anchor the floor rule stays", () => {
+    const m = anchored();
+    // The customer anchored at -20 (bar -26); a neighbour at -32 talks through an 800 ms silent press.
+    m.press();
+    feed(m, t(-32, 800));
+    expect(m.release()).toBe(false);
+    expect(m.shut()).toBe(false);
+    // The customer's own held words, at -24: real.
+    m.press();
+    feed(m, t(-24, 800));
+    expect(m.release()).toBe(true);
+    // No anchor yet: anything 10 dB over the floor counts, as before.
+    const fresh = openMic();
+    feed(fresh, q(500));
+    fresh.press();
+    feed(fresh, t(-32, 800));
+    expect(fresh.release()).toBe(true);
+  });
+
   it("a tap after a real hold does not end the running shut", () => {
     const m = anchored();
     m.press();

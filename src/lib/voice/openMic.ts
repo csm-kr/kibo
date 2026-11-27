@@ -1,5 +1,5 @@
 import { SHORT_HOLD_MS } from "./hold";
-import { loudGate, SPEECH_OVER_FLOOR_DB } from "./loudGate";
+import { DEPTH_DB, loudGate, SPEECH_OVER_FLOOR_DB } from "./loudGate";
 
 // VOICE_INPUT=open (ADR-014): the loudness gate (loudGate.ts) stands in for the finger. useLiveVoice gives it every
 // microphone frame's level and turns its steps into what a hold does: "open" is a press, whose words reach back
@@ -406,7 +406,12 @@ export function openMic(rules: OwnRules = { ownRule: OWN_RULE, ownReference: OWN
       if (!held) return false;
       held = false;
       const floor = g.floor();
-      const speech = floor === null ? 0 : heldLevels.filter((db) => db >= floor + SPEECH_OVER_FLOOR_DB).length;
+      // Once anchored, only frames at the customer's level (the gate's bar) count: a silent press while someone else
+      // talks is not real (kibo-fd 11-27). Before an anchor, speech over the floor. A real yes that misses this gets
+      // no shut, which is 540a1f1's behaviour.
+      const level = g.level();
+      const over = floor === null ? Infinity : Math.max(floor + SPEECH_OVER_FLOOR_DB, g.anchored && level !== null ? level - DEPTH_DB : -Infinity);
+      const speech = heldLevels.filter((db) => db >= over).length;
       const real = heldLevels.length * FRAME_MS >= SHORT_HOLD_MS && speech >= HOLD_SPEECH_FRAMES;
       if (real) shut = Math.round(SHUT_AFTER_HOLD_MS / FRAME_MS);
       g.anchorTo(heldLevels);

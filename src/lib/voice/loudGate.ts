@@ -36,7 +36,7 @@
 //   neighbour during the clip lowers it (fails open, back to the gate without this window).
 
 const FRAME_MS = 40;
-const DEPTH_DB = 6;
+export const DEPTH_DB = 6;
 const HANG_MS = 1000;
 const PRE_ROLL_MS = 200;
 const COMMIT_MS = 600;
