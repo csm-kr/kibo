@@ -257,6 +257,9 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
   /** `keepClip`: the phone's greeting plays on (a retried connection); Live's own audio stops. */
   function stopPlayback(r: Run, keepClip = false) {
     const clip = keepClip && r.clip && r.sources.has(r.clip) ? r.clip : null;
+    // The mute tail is for a voice that was playing. Live's `interrupted` after a cut-in finds nothing playing; a tail
+    // then made the gate deaf and closed the customer's turn mid-line (Live run 1, 11-27: the order went up as two).
+    const wasPlaying = r.sources.size > (clip ? 1 : 0);
     for (const src of r.sources) {
       if (src === clip) continue;
       src.onended = null;
@@ -271,7 +274,7 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
     r.ref.clear();
     r.clip = null;
     r.playEnd = 0;
-    r.mutedUntil = performance.now() + MUTE_TAIL_MS;
+    if (wasPlaying) r.mutedUntil = performance.now() + MUTE_TAIL_MS;
   }
 
   /** The person answered the greeting by a tap (a choice or a dine option): the phone's clip stops. */

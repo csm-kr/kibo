@@ -73,6 +73,9 @@ async function fakeLive(page: Page) {
   await page.route("**/api/live-token", (route) =>
     route.fulfill({ json: { ok: true, token: "fake", model: "gemini-3.8-live", expiresAt: Date.now() + 180_000, voiceSeconds: 600 } }),
   );
+  // A reply spoken (speak) and not yet ended: like Live, the first audio from the phone during it interrupts it
+  // (serverContent.interrupted, about 0.2 s later, as Live's own voice activity detection does; run 1, 11-27).
+  let replying = false;
   await page.routeWebSocket(/generativelanguage\.googleapis\.com/, (ws) => {
     let setup = false;
     ws.onMessage((m) => {
@@ -83,7 +86,13 @@ async function fakeLive(page: Page) {
         return ws.send(JSON.stringify({ setupComplete: {} }));
       }
       if (text.includes("audioStreamEnd")) note("end");
-      else if (text.includes("realtimeInput")) note("audio");
+      else if (text.includes("realtimeInput")) {
+        note("audio");
+        if (replying) {
+          replying = false;
+          setTimeout(() => ws.send(JSON.stringify({ serverContent: { interrupted: true } })), 200);
+        }
+      }
       // Asked to greet (no clip here): Live says it and ends its turn.
       else if (text.includes("Greeting from the phone")) {
         ws.send(JSON.stringify({ serverContent: { modelTurn: { parts: [{ text: "Hi!" }] } } }));
@@ -99,9 +108,11 @@ async function fakeLive(page: Page) {
       send({ serverContent: { inputTranscription: { text: heard } } });
       send({ serverContent: { outputTranscription: { text: "Okay." }, modelTurn: { parts: [{ text: "Okay." }] } } });
       send({ serverContent: { turnComplete: true } });
+      replying = false;
     },
     /** Live answers aloud: `ms` of a steady voice-like tone at -24 dBFS, 24 kHz PCM, in 1 s chunks. */
     speak: (ms: number) => {
+      replying = true;
       for (let at = 0; at < ms; at += 1000) {
         const n = (24_000 * Math.min(1000, ms - at)) / 1000;
         const pcm = Buffer.alloc(n * 2);
@@ -208,6 +219,34 @@ test.describe("open microphone (VOICE_INPUT=open)", () => {
     await check(page, info, "P2-open-barge-in-ko-large");
     await said;
     await expect.poll(() => live.sent(), { timeout: 5000 }).toEqual(["audio", "end", "audio", "end"]);
+  });
+
+  test("P2: barge-in: a line said over a reply Live is still sending goes up as one turn, though Live interrupts its reply (I-474, run 1)", async ({ page, request }) => {
+    const live = await fakeLive(page);
+    await openPhone(page, request);
+    await page.getByRole("button", { name: "마이크 켜기" }).click();
+    await expect(mic(page)).toHaveAttribute("data-voice-state", "ready");
+    await say(page, "enrol-ko");
+    await expect.poll(() => live.sent(), { timeout: 5000 }).toEqual(["audio", "end"]);
+    live.speak(8000);
+    await expect(mic(page)).toHaveAttribute("data-voice-state", "speaking");
+    await page.waitForTimeout(1500);
+    // The hero order over the reply: KIBO is cut, Live interrupts its reply 0.2 s after the words reach it, and the
+    // line goes on for about 5 s. One turn: audio from the onset, one end after the line's last word, none before.
+    const states: string[] = [];
+    const watch = setInterval(() => void mic(page).getAttribute("data-voice-state").then((s) => s && states.at(-1) !== s && states.push(s)).catch(() => {}), 50);
+    const said = say(page, "hero-ko");
+    await expect(mic(page)).toHaveAttribute("data-voice-state", "listening", { timeout: 2000 });
+    // A chunk of the old reply that Live sent before its interrupted reached the phone: it must not play again.
+    live.speak(1000);
+    await said;
+    const atLineEnd = [...live.sent()];
+    await expect.poll(() => live.sent(), { timeout: 5000 }).toEqual(["audio", "end", "audio", "end"]);
+    clearInterval(watch);
+    expect(atLineEnd, "no end signal inside the line").toEqual(["audio", "end", "audio"]);
+    // No "ready" between the cut and the line's end: the turn was never closed under the customer.
+    expect(states, "the mic stays listening through the line").not.toContain("ready");
+    expect(states.slice(states.indexOf("listening")), "the late chunk did not play").not.toContain("speaking");
   });
 
   test("P2: barge-in: a short sound over KIBO cuts it off and goes up at once, as a press would; nothing is held (I-474)", async ({ page, request }) => {

@@ -170,6 +170,10 @@ interface Run {
   /** Barge-in at the end of the run (the mic's data-barge-* attributes): cuts that went up, cuts found to be echo
    *  (dropped, nothing sent), and whether it turned itself off. */
   barge: { heard: number; echo: number; off: boolean; attrs: string[] } | null;
+  /** The Live socket, ms from the tap (kibo-59 11-27, run 1b): "audio@t" where the phone's audio resumes after 200 ms
+   *  without, "end@t" its audioStreamEnd; from Live "interrupted@t", "turnComplete@t", "tool:<name>@t". Not on
+   *  --fake-live (a routed socket's frames reach no page events). */
+  wire: string[];
   usd: number;
   error?: string;
 }
@@ -226,6 +230,7 @@ async function one(condition: string, run: number, ip: string): Promise<Run> {
     lines: [],
     cuts: [],
     barge: null,
+    wire: [],
     usd: 0,
   };
   const logFrom = serverLines().length;
@@ -303,17 +308,29 @@ async function one(condition: string, run: number, ip: string): Promise<Run> {
       }
     });
     phone.on("websocket", (ws) => {
+      let lastAudio = -Infinity;
       ws.on("framesent", (f) => {
         const text = typeof f.payload === "string" ? f.payload : f.payload.toString();
         if (text.includes("Greeting from the phone")) out.greetingAsked = true;
+        const now = Date.now() - t0;
+        if (text.includes("audioStreamEnd")) out.wire.push(`end@${now}`);
+        else if (text.includes("realtimeInput") && text.includes("audio")) {
+          if (now - lastAudio > 200) out.wire.push(`audio@${now}`);
+          lastAudio = now;
+        }
       });
       ws.on("framereceived", (f) => {
         try {
           const m = JSON.parse(typeof f.payload === "string" ? f.payload : f.payload.toString()) as {
             usageMetadata?: Usage;
-            serverContent?: { inputTranscription?: { text?: string } };
+            serverContent?: { inputTranscription?: { text?: string }; interrupted?: boolean; turnComplete?: boolean };
+            toolCall?: { functionCalls?: { name?: string }[] };
           };
           if (m.usageMetadata) usage.push(m.usageMetadata);
+          const now = Date.now() - t0;
+          if (m.serverContent?.interrupted) out.wire.push(`interrupted@${now}`);
+          if (m.serverContent?.turnComplete) out.wire.push(`turnComplete@${now}`);
+          for (const c of m.toolCall?.functionCalls ?? []) out.wire.push(`tool:${c.name}@${now}`);
           const said = m.serverContent?.inputTranscription?.text;
           if (said) out.transcripts.push(`${Date.now() - t0}:${said}`);
         } catch {
