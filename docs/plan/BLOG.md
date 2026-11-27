@@ -341,7 +341,7 @@ Left out on purpose, with the source if one is wanted back:
 - From v1: the model calling `confirmCheckout` right after the review in two of three voice cost runs, refused by the server (`docs/plan/NUMBERS.md` line 23); the `POST /api/command` JSON excerpt (`src/lib/commands/schemas.ts`, `data/kiosks/malo.json`; cut for length); 55% of the bystander's words through a perfect hold at equal loudness (`words-hold-oracle-2026-11-26T13-56-32-346Z.json` `en/chat@0`); "the whole menu sits in the instructions" and the typed-turn test of the nine languages; the "only my voice" instruction to Live (2 of 6 against 1 of 6, `spikes/crowd-voice/README.md`); the music
   findings in detail and GTCRN under quieter and louder music; the loudness gate's first reads (52% to 15%, 3%),
   superseded by the anchored gate; the components of the 11-20 hello (token 0.9 s, setup 2.1 s, hello 0.6 s,
-  `mentoring/tap-to-hello-20261120.json`) and the "something heard within half a second" target; the 2 handed to staff
+  `evidence/tap-to-hello-prod-20261120.json`) and the "something heard within half a second" target; the 2 handed to staff
   being total mismatches; the empty RESULT-BLOCK table and its fill rules.
 - From the flow sessions (`spikes/speaker-gate/README.md` Stage 2): spurious replies, activity ends, frames dropped
   by half-duplex muting, gate closes inside a sentence, turns acted on, p90 delays; the open baseline's 1 of 16;
