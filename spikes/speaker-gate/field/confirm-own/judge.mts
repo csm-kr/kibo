@@ -253,6 +253,44 @@ if (one) {
     }
   }
 }
+// --detector <records.jsonl>...: a member as a detector for "press only when the phone is unsure", judged on T1
+// alone (the neighbour's whole yes called own), every file at once (the room floors). Refusing the customer costs a
+// press, so T2 is not a bar here; the share of the customer's yeses accepted without a press is shown beside it.
+// Picked on the choosing half (no leak at 10 and 8 dB, replayed and drifted, in any file; then the most customer
+// yeses accepted), reported on the held-out half.
+const det = arg("detector");
+if (det) {
+  const sets = det.map((p) => ({ p, rs: load(p) }));
+  const t1 = (r: Rec) => r.T === "T1" && (r.gap === 10 || r.gap === 8);
+  const yes = (r: Rec) => r.T === "T2" && !r.cell.includes("0.73");
+  const score = (x: Member, h: "choose" | "held") => {
+    const v = memberVerdict(x);
+    const leak = sets.map((s) => {
+      const cells = [10, 8].flatMap((gap) => [false, true].map((drift) => ({ gap, drift, g: s.rs.filter((r) => half(r) === h && t1(r) && r.gap === gap && !!r.drift === drift) })));
+      return cells.map((c) => ({ ...c, a: c.g.filter((r) => v(r, false)).length, n: c.g.length }));
+    });
+    const acc = sets.map((s) => {
+      const g = s.rs.filter((r) => half(r) === h && yes(r));
+      return { a: g.filter((r) => v(r, true)).length, n: g.length };
+    });
+    return { leak, acc, total: leak.flat().reduce((t, c) => t + c.a, 0), accRate: acc.reduce((t, c) => t + c.a, 0) / Math.max(1, acc.reduce((t, c) => t + c.n, 0)) };
+  };
+  const all = (["cur", "hi"] as const).flatMap((ref) => groups(ref).flat()).map((x) => ({ x, s: score(x, "choose") }));
+  all.sort((a, b) => a.s.total - b.s.total || b.s.accRate - a.s.accRate);
+  const zero = all.filter((m) => m.s.total === 0);
+  console.log(`${all.length} members; ${zero.length} leak nowhere on the choosing half (10 and 8 dB, replayed and drifted, ${sets.length} files)`);
+  const pick = all[0];
+  console.log(`PICK (choosing half): ${label(pick.x)}; leak ${pick.s.total}; customer's yeses accepted without a press ${(100 * pick.s.accRate).toFixed(1)}%`);
+  for (const h of ["held", "choose"] as const) {
+    const s = score(pick.x, h);
+    console.log(`\n${h === "held" ? "HELD-OUT" : "choosing"} half:`);
+    sets.forEach((set, i) =>
+      console.log(
+        `  ${set.p.split("/").pop()}: ${s.leak[i].map((c) => `${c.gap} dB ${c.drift ? "drifted" : "replayed"} ${c.a}/${c.n}`).join(", ")}; customer's yeses accepted ${pct(s.acc[i].a, s.acc[i].n)}`,
+      ),
+    );
+  }
+}
 const fam = arg("family");
 if (fam) {
   const sets = fam.map((a) => {
