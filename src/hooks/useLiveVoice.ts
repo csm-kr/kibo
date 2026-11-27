@@ -12,7 +12,7 @@ import { holdToTalk } from "@/lib/voice/hold";
 import type { VoiceInput } from "@/lib/voice/input";
 import { heardLog } from "@/lib/voice/heard";
 import { frameDb } from "@/lib/voice/loudGate";
-import { LOOK_BACK_FRAMES, openMic, type BargeLog } from "@/lib/voice/openMic";
+import { LOOK_BACK_FRAMES, openMic, type BargeLog, type TurnLevels } from "@/lib/voice/openMic";
 import { playRef } from "@/lib/voice/playRef";
 import { CATCH_UP_GAP_MS, END, heldBack } from "@/lib/voice/heldBack";
 import { e2eFrame, e2eMarks, e2eOutput, frameRms } from "@/lib/voice/e2eMarks";
@@ -95,6 +95,15 @@ export interface LiveVoiceOptions {
   onLost?(): void;
   /** Open microphone: what talking does now, on each change (the words under the mic, I-485 and I-492). */
   onHearing?(h: Hearing): void;
+  /** Rehearsal only (VOICE_GATE_LOG=1, off by default): each gate turn's levels and verdict go to `window.__kiboGate`,
+   *  for scripts/rehearse-open.ts (I-517). Levels only, never audio. */
+  gateLog?: boolean;
+}
+
+/** One closed gate turn, as the rehearsal reads it from `window.__kiboGate`. */
+function gateLog(entry: TurnLevels & { own: boolean; at: number }) {
+  const w = window as unknown as { __kiboGate?: unknown[] };
+  (w.__kiboGate ??= []).push(entry);
 }
 
 const OUTPUT_RATE = 24000;
@@ -411,7 +420,8 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
       if (into.length > LOOK_BACK_FRAMES) into.shift();
     }
     if (step.kind === "close") {
-      said.ended(mic.epoch());
+      said.ended(mic.epoch(), step.own);
+      if (o.gateLog) gateLog({ ...step.turn, own: step.own, at: Math.round(performance.now()) });
       release(true);
     }
     // The quiet hint only where the person is expected to talk: not over KIBO's voice, nor while a reply is coming.
@@ -421,7 +431,7 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
     else if (step.kind === "bargeHeard" && r.checking) {
       // The customer talked on after KIBO stopped: what waited goes up (the frame loop's catchUp).
       r.checking = false;
-      said.spoke(step.own, undefined, mic.epoch());
+      said.spoke(null, undefined, mic.epoch());
       o.onBarge?.(mic.bargeLog());
       return true;
     } else if (step.kind === "bargeDropped" && r.checking) {
@@ -444,7 +454,7 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
       r.greeter.skip();
       hold.press(performance.now());
       r.checking = step.kind === "barge" && step.hold;
-      if (!r.checking) said.spoke(step.own, undefined, mic.epoch());
+      if (!r.checking) said.spoke(null, undefined, mic.epoch());
       if (step.kind === "barge") o.onBarge?.(mic.bargeLog());
       // Everything but the frame now: sendFrame takes that one.
       for (const earlier of (step.kind === "barge" ? played : heard).slice(-step.back, -1)) if (!back.add(earlier)) break;
@@ -1046,9 +1056,9 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
     /** The finger: it always wins over the gate, and what it holds becomes the gate's level (openMic.ts). */
     press() {
       finger = true;
-      mic.press();
-      // A gate turn the press cut short ends here, before the hold re-anchors.
-      said.ended(mic.epoch());
+      const cut = mic.press();
+      // A gate turn the press cut short ends here with its verdict, before the hold re-anchors.
+      said.ended(mic.epoch(), cut === true);
       said.spoke(true);
       // A finger during the check after a voice cut-in: the finger's word wins, and what waited goes up with the hold.
       if (run?.checking) {

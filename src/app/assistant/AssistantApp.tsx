@@ -24,11 +24,13 @@ export function AssistantApp({
   kiosks,
   voiceInput,
   bargeIn,
+  gateLog,
 }: {
   sessionId: string | null;
   kiosks: Record<string, KioskData>;
   voiceInput?: VoiceInput;
   bargeIn?: boolean;
+  gateLog?: boolean;
 }) {
   // Language, AI voice and larger text, as chosen on /app (or here: the app bar and the dock change them too).
   const settings = usePhoneSettings();
@@ -63,6 +65,7 @@ export function AssistantApp({
         mode="phone"
         voiceInput={voiceInput}
         bargeIn={bargeIn}
+        gateLog={gateLog}
         examples={examplesFor(kiosk.kioskId, settings.locale)}
         claimError={ps.claimError}
         streamState={ps.streamState}

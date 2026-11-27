@@ -177,6 +177,8 @@ interface Run {
   hints: number[];
   /** When the lost-line note appeared (ms from the start). */
   lostNotes: number[];
+  /** The phone's gate turns (VOICE_GATE_LOG=1): anchor, bar, frame dBs, speech and near counts, own, at. */
+  gate?: unknown[];
   spokeOver: number;
   /** Each customer line: which clip, when it started and ended (ms from the tap), and the mic's state as it started. */
   lines: { clip: string; at: number; end: number | null; stateAtStart: string }[];
@@ -277,6 +279,10 @@ async function one(condition: string, run: number, ip: string): Promise<Run> {
               attrs: m ? Array.from(m.attributes, (a) => a.name).filter((a) => a.startsWith("data-barge-")) : [] }; })()`,
         )
         .catch((e) => (console.error("barge read:", String(e).slice(0, 120)), null));
+      // The phone's own gate log (VOICE_GATE_LOG=1 on the server, I-517): every closed turn's reference anchor, bar,
+      // frame dBs and verdict. Read at the end, while the page is still there; empty when the flag is off.
+      const gate = await phone.evaluate<unknown[]>(`(window.__kiboGate || [])`).catch(() => null);
+      if (gate && gate.length) out.gate = gate;
     };
     if (FAKE_LIVE) {
       await phone.route("**/api/live-token", (route) =>

@@ -1,4 +1,4 @@
-import { loudGate } from "./loudGate";
+import { loudGate, SPEECH_OVER_FLOOR_DB } from "./loudGate";
 
 // VOICE_INPUT=open (ADR-014): the loudness gate (loudGate.ts) stands in for the finger. useLiveVoice gives it every
 // microphone frame's level and turns its steps into what a hold does: "open" is a press, whose words reach back
@@ -45,6 +45,23 @@ export const BARGE_OVER_REF_DB = 8;
  *  neighbour 10 dB under) never cuts KIBO off. At 3 dB, 12 of 15 frames of the customer's own order line never got
  *  there (the anchor is the loud part of their speech). */
 export const BARGE_UNDER_ANCHOR_DB = 6;
+
+/** I-517 (P0: on Live a neighbour's "네, 결제해 주세요" 10 dB under the customer paid, since every gate turn after
+ *  anchoring counted as the customer's). A turn is the customer's (`own`, heard.ts and the server's confirm guard) only
+ *  if, of the speech frames that went up in it, at least OWN_SHARE and at least OWN_MIN_FRAMES sit within
+ *  OWN_UNDER_ANCHOR_DB of the reference anchor (the barge cut's margin); judged when the turn closes. A neighbour's loud
+ *  syllables open the gate but are few in their own line; the customer's yes is mostly at their level, a bare "네"
+ *  too. It cannot refuse a turn the customer's own words dominate with a neighbour's yes inside it (the words check
+ *  must), nor a neighbour as loud as the customer (hold to talk). */
+export const OWN_UNDER_ANCHOR_DB = BARGE_UNDER_ANCHOR_DB;
+export const OWN_SHARE = 0.4;
+export const OWN_MIN_FRAMES = 4;
+/** What a turn's level is judged against: "current", the anchor now; "highest", the highest it has been since it last
+ *  changed hands (a lift or a hold), so the anchor's downward learning over an order does not loosen the test. The one
+ *  switch (kibo-59 11-27: kibo-fd judges both offline). */
+export const OWN_REFERENCE: "current" | "highest" = "current";
+/** Frames the phone keeps for a turn's verdict: a held cut's look-back plus its check. */
+const TURN_RING_FRAMES = 2 * LOOK_BACK_FRAMES;
 /** The coupling until it is learnt: the echo as loud as what played, which keeps barge-in off. */
 export const COUPLING_DEFAULT_DB = 0;
 /** KIBO's voiced frames needed before the coupling counts as learnt (about 0.5 s), and how many are kept (10 s). */
@@ -96,18 +113,20 @@ function quantile(xs: number[], p: number): number {
   return s[Math.min(s.length - 1, Math.floor(p * s.length))];
 }
 
-/** `own` on an opening: the gate took it as the customer's speech, at their anchored level and not a turn running on
- *  out of the 10 s cap (heard.ts; the server's confirm guard). */
+/** What a turn was judged on (I-517), for the rehearsal's gate log: the reference anchor and bar (null before
+ *  anchoring), each frame's dB from the turn's first frame that went up, and how many were speech and near. */
+export type TurnLevels = { anchor: number | null; bar: number | null; frames: number[]; speech: number; near: number };
+/** `own` on a close: the turn was the customer's (OWN_SHARE above; heard.ts; the server's confirm guard). */
 export type MicStep =
   | { kind: "none" }
-  | { kind: "open"; back: number; own: boolean }
-  | { kind: "close" }
+  | { kind: "open"; back: number }
+  | { kind: "close"; own: boolean; turn: TurnLevels }
   | { kind: "hint" }
   /** Barge-in: stop KIBO; `back` reaches into the frames heard while deaf. `hold`: the cut looks like KIBO's risen
-   *  echo, so nothing goes up until the check after it; else the turn opens now as "open" does (`own` as there). */
-  | { kind: "barge"; back: number; hold: boolean; own: boolean }
+   *  echo, so nothing goes up until the check after it; else the turn opens now as "open" does. */
+  | { kind: "barge"; back: number; hold: boolean }
   /** The check after a held cut: the customer talked on, so the held turn goes up and stays open as "open" does. */
-  | { kind: "bargeHeard"; own: boolean }
+  | { kind: "bargeHeard" }
   /** The held cut is dropped. `echo`: its sound ended with KIBO, so it was KIBO's echo (relearnt); false: KIBO began
    *  to play again before the check ended. */
   | { kind: "bargeDropped"; echo: boolean }
@@ -117,8 +136,17 @@ const NONE: MicStep = { kind: "none" };
 /** Barge-in in this order: cuts that went up (the customer), cuts found to be echo, and whether it turned itself off. */
 export type BargeLog = { heard: number; echo: number; off: boolean };
 
-export function openMic() {
+/** The own rule's switches, for kibo-fd's offline judging without a patch (spikes/neighbour-yes/rule.mts). */
+export type OwnRules = { ownReference: "current" | "highest"; ownShare: number };
+export function openMic(rules: OwnRules = { ownReference: OWN_REFERENCE, ownShare: OWN_SHARE }) {
   const g = loudGate();
+  /** The last frames' levels and whether each was speech, for the turn a step opens. */
+  const ring: { db: number; speech: boolean }[] = [];
+  /** The open turn's frames, and what it was when it opened (no level yet, or running on out of the cap). */
+  let turn: { frames: { db: number; speech: boolean }[]; anchored: boolean; fromCap: boolean } | null = null;
+  /** The highest the anchor has been since it last changed hands, and the epoch that was in. */
+  let highest: number | null = null;
+  let highestEpoch = -1;
   /** Frames the gate has heard. */
   let heard = 0;
   let held = false;
@@ -149,6 +177,23 @@ export function openMic() {
   const log: BargeLog = { heard: 0, echo: 0, off: false };
 
   const couplingDb = () => (coupling.length >= COUPLING_MIN_FRAMES ? quantile(coupling, COUPLING_QUANTILE) : COUPLING_DEFAULT_DB);
+
+  /** A turn opens with the last `back` frames (the one just heard included), which go up with it. */
+  function startTurn(back: number) {
+    turn = { frames: ring.slice(-back), anchored: g.anchored, fromCap: g.fromCap };
+  }
+  /** The open turn ends: whether it was the customer's, and what that was judged on. */
+  function judge(): { own: boolean; turn: TurnLevels } {
+    const t = turn;
+    turn = null;
+    const anchor = !g.anchored ? null : rules.ownReference === "highest" ? highest : g.level();
+    const bar = anchor === null ? null : anchor - OWN_UNDER_ANCHOR_DB;
+    const frames = t?.frames ?? [];
+    const speech = frames.filter((f) => f.speech);
+    const near = bar === null ? 0 : speech.filter((f) => f.db >= bar).length;
+    const own = t !== null && t.anchored && !t.fromCap && near >= OWN_MIN_FRAMES && near >= rules.ownShare * speech.length;
+    return { own, turn: { anchor, bar, frames: frames.map((f) => f.db), speech: speech.length, near } };
+  }
 
   /** Counts a frame toward a line being lost; "lost" once the line has ended (I-485). */
   function lostFrame(personLike: boolean, before: number): MicStep {
@@ -214,10 +259,11 @@ export function openMic() {
       underMs = 0;
       hinted = false;
       log.heard++;
-      return { kind: "barge", back, hold: false, own: g.anchored && !g.fromCap };
+      startTurn(back);
+      return { kind: "barge", back, hold: false };
     }
     check = { levels: [], voiced: 0, back };
-    return { kind: "barge", back, hold: true, own: false };
+    return { kind: "barge", back, hold: true };
   }
 
   /** One frame after a cut, KIBO silent: nothing reaches the gate until the check ends. */
@@ -234,7 +280,8 @@ export function openMic() {
       log.heard++;
       underMs = 0;
       hinted = false;
-      return { kind: "bargeHeard", own: g.anchored && !g.fromCap };
+      startTurn(c.back + c.levels.length);
+      return { kind: "bargeHeard" };
     }
     if (c.levels.length < ECHO_TAIL_FRAMES + CHECK_FRAMES) return NONE;
     check = null;
@@ -252,6 +299,16 @@ export function openMic() {
      *  greeting clip. `barge`: the hook allows a cut-in by voice now (see the barge-in rule above). `ref`: the loudest
      *  KIBO's own voice could be in this frame (playRef.ts), null when nothing plays. */
     frame(db: number, deaf: boolean, clip = false, barge = false, ref: number | null = null): MicStep {
+      const floor = g.floor();
+      const entry = { db, speech: floor !== null && db >= floor + SPEECH_OVER_FLOOR_DB };
+      ring.push(entry);
+      if (ring.length > TURN_RING_FRAMES) ring.shift();
+      if (g.anchored) {
+        const level = g.level()!;
+        if (g.epoch !== highestEpoch || highest === null) highest = level;
+        else highest = Math.max(highest, level);
+        highestEpoch = g.epoch;
+      }
       if (deaf && !wasDeaf) {
         playing = 0;
         over = [];
@@ -278,7 +335,7 @@ export function openMic() {
         if (inClip) g.hearClip(db);
         if (g.isOpen) {
           g.interrupt();
-          return { kind: "close" };
+          return { kind: "close", ...judge() };
         }
         return playFrame(db, ref, barge && !inClip);
       }
@@ -292,9 +349,11 @@ export function openMic() {
         const segs = g.segments();
         const start = segs[segs.length - 1][0];
         const back = Math.min(LOOK_BACK_FRAMES, Math.round((heard * FRAME_MS - start) / FRAME_MS));
-        return { kind: "open", back, own: g.anchored && !g.fromCap };
+        startTurn(back);
+        return { kind: "open", back };
       }
-      if (was && !open) return { kind: "close" };
+      if (was && !open) return { kind: "close", ...judge() };
+      if (open) turn?.frames.push(entry);
       if (g.under) underMs += FRAME_MS;
       if (!hinted && underMs >= QUIET_HINT_MS) {
         hinted = true;
@@ -305,15 +364,20 @@ export function openMic() {
     /** The AI began a reply: the turn is over (the hold machinery has already ended it). */
     answered(): void {
       g.interrupt();
+      turn = null;
     },
-    /** The finger went down: the gate stops until it comes up. */
-    press(): void {
+    /** The finger went down: the gate stops until it comes up. Returns the verdict on a gate turn it cut short (null:
+     *  none was open). */
+    press(): boolean | null {
+      const cut = g.isOpen ? judge().own : null;
+      turn = null;
       g.interrupt();
       check = null;
       held = true;
       heldLevels = [];
       underMs = 0;
       hinted = false;
+      return cut;
     },
     /** The finger came up: what it held is the customer's level from now on. */
     release(): void {

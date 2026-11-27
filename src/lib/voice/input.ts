@@ -11,3 +11,7 @@ export const voiceInput = (): VoiceInput => (process.env.VOICE_INPUT === "open" 
 /** Server only, open microphone: whether the customer's voice can cut KIBO's reply off (I-474). On unless
  *  VOICE_BARGE_IN=off, the switch for a phone whose speaker makes KIBO cut itself off; read per request, no rebuild. */
 export const bargeIn = (): boolean => process.env.VOICE_BARGE_IN !== "off";
+
+/** Server only, rehearsal only (I-517): VOICE_GATE_LOG=1 makes the phone keep each gate turn's levels and verdict in
+ *  `window.__kiboGate` for scripts/rehearse-open.ts. Off by default; levels only, never audio. */
+export const gateLog = (): boolean => process.env.VOICE_GATE_LOG === "1";

@@ -1,13 +1,14 @@
 // VOICE_INPUT=open: what the phone tells the server about the utterance behind a spoken confirmCheckout (the `heard`
 // field, src/lib/session/service.ts). An utterance is everything sent between two answers, so it is the customer's
-// only if every stretch of it was: a finger hold or a typed line, or a gate turn the gate took as theirs
-// (openMic.ts `own`) that ended in the gate's current epoch: a turn let in before the anchor last changed hands (a louder
+// only if every stretch of it was: a finger hold or a typed line, or a gate turn judged theirs when it closed
+// (openMic.ts `own`: enough of its speech at the customer's level, I-517; one still open when the reply began is not)
+// that ended in the gate's current epoch: a turn let in before the anchor last changed hands (a louder
 // customer lifted it, or a hold re-anchored it) was let in at someone else's level (I-471). The text is Live's
 // transcript of it, for the server's check that it is a confirmation.
 
 export function heardLog() {
-  /** Whether everything sent since the last answered utterance was the customer's; null: nothing sent. */
-  let pending: boolean | null = null;
+  /** Each stretch sent since the last answered utterance: the customer's or not; null, a gate turn not yet judged. */
+  let pending: (boolean | null)[] = [];
   let pendingText = "";
   /** The gate epochs the pending stretches ended in (a finger or a typed line has none). */
   let epochs: number[] = [];
@@ -16,23 +17,27 @@ export function heardLog() {
   let last = { seq: -1, own: false, text: "", epochs: [] as number[] };
   return {
     /** A stretch of speech went up, or a typed line (`typed`: Live sends no transcript of it). `epoch`: a gate turn,
-     *  opened in that epoch (ended() updates it). */
-    spoke(own: boolean, typed?: string, epoch?: number): void {
-      pending = (pending ?? true) && own;
+     *  opened in that epoch, whose `own` is null until ended() judges it. */
+    spoke(own: boolean | null, typed?: string, epoch?: number): void {
+      pending.push(own);
       if (typed) pendingText = `${pendingText} ${typed}`.trim();
       gateOpen = epoch !== undefined;
       if (gateOpen) epochs.push(epoch!);
     },
-    /** The latest gate turn ended, in this epoch; nothing if it already had. */
-    ended(epoch: number): void {
-      if (gateOpen) epochs[epochs.length - 1] = epoch;
+    /** The latest gate turn ended, in this epoch, with the gate's verdict (none: it was cut off still open, so not the
+     *  customer's); nothing if it already had. */
+    ended(epoch: number, own = false): void {
+      if (gateOpen) {
+        epochs[epochs.length - 1] = epoch;
+        pending[pending.length - 1] = own;
+      }
       gateOpen = false;
     },
     /** A response began; `seq` is the utterance it answers (useLiveVoice's turns.seq). */
     answered(seq: number): void {
       if (seq === last.seq) return;
-      last = { seq, own: pending === true, text: pendingText, epochs };
-      pending = null;
+      last = { seq, own: pending.length > 0 && pending.every((x) => x === true), text: pendingText, epochs };
+      pending = [];
       pendingText = "";
       epochs = [];
     },

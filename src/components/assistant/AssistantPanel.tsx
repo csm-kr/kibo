@@ -68,6 +68,8 @@ interface Props {
   voiceInput?: VoiceInput;
   /** VOICE_BARGE_IN from the server: off stops the customer's voice cutting KIBO off in open mode. Default on. */
   bargeIn?: boolean;
+  /** VOICE_GATE_LOG=1 from the server, rehearsal only: each gate turn's levels go to `window.__kiboGate` (I-517). */
+  gateLog?: boolean;
   examples?: string[];
   claimError?: PhoneLocal["claimError"];
   streamState?: StreamState;
@@ -235,6 +237,7 @@ export function AssistantPanel(props: Props) {
     onShortHold: () => (open ? hint("micOpenTap") : setVoiceNote(pt("micHoldHint", locale))),
     input: open ? "open" : "hold",
     bargeIn: open && props.bargeIn !== false,
+    gateLog: open && props.gateLog === true,
     onQuiet: () => hint("micOpenQuiet"),
     onMissed: () => (open ? hint("micOpenAgain") : setVoiceNote(pt("micAgain", locale))),
     onLost: () => hint("micOpenLost"),

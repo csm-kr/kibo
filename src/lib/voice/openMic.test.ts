@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { frameDb } from "./loudGate";
-import { LOOK_BACK_FRAMES, openMic, QUIET_HINT_MS, type MicStep } from "./openMic";
+import { LOOK_BACK_FRAMES, openMic, OWN_SHARE, QUIET_HINT_MS, type MicStep } from "./openMic";
 import { playRef } from "./playRef";
 
 const F = 40;
@@ -29,12 +29,12 @@ describe("openMic", () => {
     expect(open.back).toBeLessThanOrEqual(LOOK_BACK_FRAMES);
   });
 
-  it("own: a turn is the customer's once the level is anchored, and not when it continues a capped turn", () => {
+  it("own: decided at the close; the first turn (no level yet when it opened) and one that continues a capped turn are not the customer's", () => {
     const m = openMic();
     const first = feed(m, [...q(500), ...t(-20, 3000), ...q(1500)]);
-    expect(first[0].step).toMatchObject({ kind: "open", own: false });
-    const later = feed(m, [...t(-20, 12000), ...q(1500)]).filter((s) => s.step.kind === "open");
-    expect(later.map((s) => (s.step as { own: boolean }).own)).toEqual([true, false]);
+    expect(first.map((s) => s.step)).toMatchObject([{ kind: "open" }, { kind: "close", own: false }]);
+    const later = feed(m, [...t(-20, 12000), ...q(1500)]).filter((s) => s.step.kind === "close");
+    expect(later.map((s) => (s.step as Extract<MicStep, { kind: "close" }>).own)).toEqual([true, false]);
   });
 
   it("the look-back never asks for more frames than the phone keeps", () => {
@@ -259,8 +259,8 @@ describe("openMic barge-in against what KIBO plays (I-474)", () => {
     expect(kinds(steps)).toEqual(["sent"]);
     const b = steps[0].step as Extract<MicStep, { kind: "barge" }>;
     expect(steps[0].ms - 2000).toBeLessThanOrEqual(500);
-    // Over an echo at the learnt coupling the cut is the customer's: it goes up at once, not held.
-    expect(b.own).toBe(true);
+    // Over an echo at the learnt coupling the cut goes up at once, not held.
+    expect(b.hold).toBe(false);
     // The turn starts at the customer's first frame, 0.2 s pre-roll before it.
     expect(steps[0].ms - b.back * F).toBeGreaterThanOrEqual(2000 - 200 - F);
     expect(steps[0].ms - b.back * F).toBeLessThanOrEqual(2000);
@@ -574,5 +574,76 @@ describe("openMic barge-in: the check after the cut (I-474)", () => {
     expect(kinds(steps)).toEqual(["held"]);
     m.press();
     expect(feed(m, t(-20, 1000))).toEqual([]);
+  });
+});
+
+// I-517 (P0, Live 11-27): a neighbour's "네, 결제해 주세요" 10 dB under the customer opened the gate on two loud frames,
+// and every gate turn after anchoring was "own", so it paid. Now a turn is the customer's only if enough of its own
+// speech frames sit within OWN_UNDER_ANCHOR_DB of the anchor. Floor here: -70 (speech from -60); anchor -20, bar -26.
+const close = (steps: { step: MicStep }[]) => steps.map((s) => s.step).filter((s): s is Extract<MicStep, { kind: "close" }> => s.kind === "close");
+describe("openMic own per turn (I-517)", () => {
+  it("a neighbour 14 dB under whose two loud frames open the gate is not the customer's", () => {
+    const m = anchored();
+    const steps = feed(m, [...t(-34, 800), -25, -25, ...t(-34, 320), ...q(1500)]);
+    expect(steps.map((s) => s.step.kind)).toEqual(["open", "close"]);
+    expect(close(steps)[0].own).toBe(false);
+  });
+
+  it("the customer's yes at their level is theirs, and so is a bare 0.3 s \"네\"", () => {
+    const m = anchored();
+    expect(close(feed(m, [...q(500), ...t(-20, 1300), ...q(1500)]))[0].own).toBe(true);
+    expect(close(feed(m, [...q(500), ...t(-20, 300), ...q(1500)]))[0].own).toBe(true);
+  });
+
+  it("the customer's yes 3 dB under their level is theirs; a turn too short to judge (3 near frames) is not", () => {
+    const m = anchored();
+    expect(close(feed(m, [...q(500), ...t(-23, 1300), ...q(1500)]))[0].own).toBe(true);
+    expect(close(feed(m, [...q(500), ...t(-20, 120), ...q(1500)]))[0].own).toBe(false);
+  });
+
+  it("a limit, on record: a turn the customer's own words dominate stays theirs with a neighbour's yes inside it; a level rule cannot refuse that, the words check must", () => {
+    const m = anchored();
+    // The customer's "잠깐만요, 아직이요" (1.2 s at their level), the neighbour's yes 14 dB under running on 1 s after.
+    expect(close(feed(m, [...q(500), ...t(-20, 1200), ...t(-34, 1000), ...q(1500)]))[0].own).toBe(true);
+  });
+
+  it("after an order's worth of downward learning: against the current anchor a voice 7.5 dB under the first one is the customer's; against the highest since anchoring it is not", () => {
+    for (const ownReference of ["current", "highest"] as const) {
+      const m = openMic({ ownReference, ownShare: OWN_SHARE });
+      feed(m, [...q(500), ...t(-20, 3000), ...q(1500)]);
+      // Three later turns 2.5 dB softer: the anchor learns down 0.5 dB per 0.6 s to them.
+      for (let i = 0; i < 3; i++) feed(m, [...t(-22.5, 3000), ...q(1500)]);
+      expect(m.level()).toBeCloseTo(-22.5, 0);
+      const own = close(feed(m, [...t(-27.5, 1200), ...q(1500)]))[0].own;
+      expect(own, ownReference).toBe(ownReference === "current");
+    }
+  });
+
+  it("a finger on an open gate turn closes it with its verdict; with no turn open there is none", () => {
+    const m = anchored();
+    expect(m.press()).toBeNull();
+    m.release();
+    feed(m, [...q(500), ...t(-20, 1000)]);
+    expect(m.press()).toBe(true);
+    m.release();
+    feed(m, [...q(1500), ...t(-34, 400), -25, -25, ...t(-34, 200)]);
+    expect(m.press()).toBe(false);
+  });
+
+  it("the close says what it judged: the reference anchor and bar, each frame's dB, and the near and speech counts", () => {
+    const m = anchored();
+    const c = close(feed(m, [...t(-34, 800), -25, -25, ...t(-34, 320), ...q(1500)]))[0];
+    expect(c.turn.anchor).toBeCloseTo(-20, 0);
+    expect(c.turn.bar).toBeCloseTo(-26, 0);
+    expect(c.turn.near).toBe(2);
+    expect(c.turn.speech).toBeGreaterThanOrEqual(10);
+    expect(c.turn.frames.length).toBeGreaterThan(c.turn.speech);
+  });
+
+  it("a barge cut's turn is judged the same way when it closes", () => {
+    const m = anchored();
+    const steps = playback(m, kiboVoice(4000), -20, { talker: noise(-20, 1500, 3), talkFromMs: 2000, afterMs: 3000 });
+    expect(kinds(steps)).toEqual(["sent", "close"]);
+    expect(close(steps)[0].own).toBe(true);
   });
 });

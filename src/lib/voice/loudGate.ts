@@ -43,7 +43,7 @@ const COMMIT_MS = 600;
 const RECENT_MS = 5000;
 const MIN_OVER_FLOOR_DB = 6;
 const FLOOR_RISE_DB_PER_S = 1;
-const SPEECH_OVER_FLOOR_DB = 10;
+export const SPEECH_OVER_FLOOR_DB = 10;
 /** Longer than any customer sentence on the bench (8.9 s) plus the pre-roll and the hang-over. */
 export const MAX_TURN_MS = 10_000;
 const LEARN_WITHIN_DB = 3;
@@ -267,6 +267,8 @@ export function loudGate(reachBack: "run" | "near" = REACH_BACK, rules: ClipRule
       if (clipTalk.length >= CLIP_TALK_MIN_FRAMES) ambient = runLevel(clipTalk) ?? p75(clipTalk);
     },
     level: () => level,
+    /** The room floor (null before the first frame); speech is SPEECH_OVER_FLOOR_DB over it. */
+    floor: () => floor,
     closedSegments: () => [...closed],
     /** Closed turns and the open one up to now, in ms from the first frame. */
     segments: (): [number, number][] => (open ? [...closed, [start, Math.max(k * FRAME_MS, lastNearEnd + HANG_MS)]] : [...closed]),
