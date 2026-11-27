@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { getKiosk } from "@/lib/adapters/catalog";
 import type { MenuItem } from "@/types/menu";
 import type { CartLine } from "@/types/session";
-import { formatWon, lineLabel, sheetPrice, sheetSteps, tilePrice } from "./menu";
+import { formatPrice, formatWon, lineLabel, sheetPrice, sheetSteps, tilePrice } from "./menu";
 
 const k = getKiosk("malo");
 const rail = getKiosk("airport_rail");
@@ -30,6 +30,24 @@ describe("formatWon", () => {
     expect(formatWon(9500, "ja")).toBe("9,500ウォン");
     expect(formatWon(0, "ja")).toBe("0ウォン");
     expect(formatWon(21800, "ja")).toBe("21,800ウォン");
+  });
+});
+
+describe("formatPrice", () => {
+  it("won is written as formatWon writes it, in every screen language", () => {
+    for (const locale of ["ko", "en", "ja"] as const) expect(formatPrice(21800, locale, "KRW")).toBe(formatWon(21800, locale));
+  });
+
+  it("yen: 円 after the number on the Japanese screen, ¥ in front in English, 엔 in Korean", () => {
+    expect(formatPrice(260, "ja", "JPY")).toBe("260円");
+    expect(formatPrice(1040, "ja", "JPY")).toBe("1,040円");
+    expect(formatPrice(520, "en", "JPY")).toBe("¥520");
+    expect(formatPrice(520, "ko", "JPY")).toBe("520엔");
+    expect(formatPrice(0, "ko", "JPY")).toBe("0엔");
+  });
+
+  it("a yen price never says won", () => {
+    for (const locale of ["ko", "en", "ja"] as const) expect(formatPrice(1040, locale, "JPY")).not.toMatch(/원|ウォン|₩|won/i);
   });
 });
 

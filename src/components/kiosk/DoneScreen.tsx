@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useNow } from "@/hooks/useNow";
 import { backInSeconds, kt, receiptInSeconds } from "@/lib/i18n/kiosk";
-import { formatWon, lineLabel } from "@/lib/kiosk/menu";
+import { formatPrice, lineLabel } from "@/lib/kiosk/menu";
 import { doneCountdown } from "@/lib/kiosk/timers";
 import type { KioskData } from "@/types/menu";
 import type { Session } from "@/types/session";
@@ -83,7 +83,8 @@ export function DoneScreen(props: {
         // the screen (WCAG 1.4.12); the receipt's list gives way first.
         <div className="flex min-h-0 flex-1 flex-col items-center gap-10 overflow-y-auto px-12 pt-16 pb-12">
           {/* The number on a ticket-like card, the one thing to remember. */}
-          <div className={`flex w-full flex-none flex-col items-center gap-8 rounded-[48px] bg-white px-12 py-16 text-center ${CARD_SHADOW}`}>
+          {/* Less air with larger text: three lines of the receipt under it were cut by 43px (the metro's compound order, 11-27). */}
+          <div className={`flex w-full flex-none flex-col items-center gap-8 rounded-[48px] bg-white px-12 py-16 text-center [[data-large]_&]:gap-6 [[data-large]_&]:py-10 ${CARD_SHADOW}`}>
             <h1 className="k-text-56 flex items-center gap-4 font-bold text-[#4B463F]">
               <DoneIcon />
               {kt("orderNumber", locale, domain)}
@@ -114,7 +115,7 @@ export function DoneScreen(props: {
                       </span>
                       {label.detail && <span className="k-text-40 text-[#4B463F]">{label.detail}</span>}
                     </div>
-                    <span className="k-text-48 flex-none font-display font-bold">{formatWon(line.unitPrice * line.qty, locale)}</span>
+                    <span className="k-text-48 flex-none font-display font-bold">{formatPrice(line.unitPrice * line.qty, locale, kiosk.currency)}</span>
                   </li>
                 );
               })}
@@ -122,7 +123,7 @@ export function DoneScreen(props: {
             <span aria-hidden className="h-0 w-full flex-none border-t-4 border-dashed border-[#E2DACB]" />
             <div className="flex flex-none items-baseline justify-between gap-6">
               <span className="k-text-48 font-bold">{kt("total", locale)}</span>
-              <span className="k-text-72 font-display font-bold text-(--k-primary)">{formatWon(session.total, locale)}</span>
+              <span className="k-text-72 font-display font-bold text-(--k-primary)">{formatPrice(session.total, locale, kiosk.currency)}</span>
             </div>
           </section>
           {!keepNumber && (

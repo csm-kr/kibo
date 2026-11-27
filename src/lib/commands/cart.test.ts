@@ -361,6 +361,76 @@ describe("negative price deltas", () => {
   });
 });
 
+describe("metro tickets in yen (jp_metro)", () => {
+  const metro = getKiosk("jp_metro");
+  const places = metro.items.filter((i) => i.category !== "pass");
+  const unit = (itemId: string, ticket: string) => resolveLine(metro, { itemId, selections: { ticket: [ticket] } }, AFTERNOON).unitPrice;
+
+  it("at every fare step a child pays half, and a round trip twice the one-way fare, for an adult and for a child", () => {
+    const steps = new Set<number>();
+    for (const { itemId, variants } of places) {
+      const fare = variants[0].price;
+      steps.add(fare);
+      expect(unit(itemId, "adult_oneway"), itemId).toBe(fare);
+      expect(unit(itemId, "child_oneway"), itemId).toBe(fare / 2);
+      expect(unit(itemId, "adult_round"), itemId).toBe(fare * 2);
+      expect(unit(itemId, "child_round"), itemId).toBe(fare);
+      // The default is one adult, one way.
+      expect(resolveLine(metro, { itemId }, AFTERNOON)).toMatchObject({ unitPrice: fare, selections: { ticket: ["adult_oneway"] } });
+    }
+    expect([...steps].sort((a, b) => a - b)).toEqual([180, 200, 220, 260, 280, 300, 340, 400, 480, 540, 600]);
+  });
+
+  it("the hero order: two adults and a child to Asakusa, round trip, and a day pass are three lines and 1,840 yen", () => {
+    const next = ids();
+    let cart: CartLine[] = [];
+    cart = addLine(metro, cart, { itemId: "asakusa", qty: 2, selections: { ticket: ["adult_round"] } }, AFTERNOON, next).cart;
+    cart = addLine(metro, cart, { itemId: "asakusa", selections: { ticket: ["child_round"] } }, AFTERNOON, next).cart;
+    cart = addLine(metro, cart, { itemId: "day_pass" }, AFTERNOON, next).cart;
+    expect(cart).toMatchObject([
+      { itemId: "asakusa", qty: 2, unitPrice: 360, selections: { ticket: ["adult_round"] } },
+      { itemId: "asakusa", qty: 1, unitPrice: 180, selections: { ticket: ["child_round"] } },
+      { itemId: "day_pass", qty: 1, unitPrice: 940, selections: { passenger: ["adult"] } },
+    ]);
+    expect(cartTotal(cart)).toBe(1840);
+  });
+
+  it("a change keeps the same lines: three adults, then no child after all", () => {
+    const next = ids();
+    let cart: CartLine[] = [];
+    cart = addLine(metro, cart, { itemId: "asakusa", qty: 2, selections: { ticket: ["adult_round"] } }, AFTERNOON, next).cart;
+    cart = addLine(metro, cart, { itemId: "asakusa", selections: { ticket: ["child_round"] } }, AFTERNOON, next).cart;
+    cart = addLine(metro, cart, { itemId: "day_pass" }, AFTERNOON, next).cart;
+    const [adults, child, pass] = cart.map((l) => l.lineId);
+    cart = updateLine(metro, cart, adults, { qty: 3 }, AFTERNOON);
+    expect(cart.map((l) => l.lineId)).toEqual([adults, child, pass]);
+    expect(cartTotal(cart)).toBe(3 * 360 + 180 + 940);
+    cart = removeLine(cart, child);
+    expect(cart.map((l) => l.lineId)).toEqual([adults, pass]);
+    expect(cartTotal(cart)).toBe(3 * 360 + 940);
+    // One way after all: the same line at half the price.
+    cart = updateLine(metro, cart, adults, { selections: { ticket: ["adult_oneway"] } }, AFTERNOON);
+    expect(cart.map((l) => l.lineId)).toEqual([adults, pass]);
+    expect(cartTotal(cart)).toBe(3 * 180 + 940);
+  });
+
+  it("a mixed order across lines and fares adds up in yen: far and near, adults and children, one way and round trip, a child's pass", () => {
+    const next = ids();
+    let cart: CartLine[] = [];
+    cart = addLine(metro, cart, { itemId: "hachioji", qty: 2, selections: { ticket: ["adult_round"] } }, AFTERNOON, next).cart;
+    cart = addLine(metro, cart, { itemId: "hachioji", qty: 3, selections: { ticket: ["child_round"] } }, AFTERNOON, next).cart;
+    cart = addLine(metro, cart, { itemId: "yokohama", selections: { ticket: ["child_oneway"] } }, AFTERNOON, next).cart;
+    cart = addLine(metro, cart, { itemId: "otemachi", qty: 4 }, AFTERNOON, next).cart;
+    cart = addLine(metro, cart, { itemId: "day_pass", qty: 2, selections: { passenger: ["child"] } }, AFTERNOON, next).cart;
+    expect(cart.map((l) => l.unitPrice * l.qty)).toEqual([2400, 1800, 270, 880, 940]);
+    expect(cartTotal(cart)).toBe(6290);
+    // The same ticket again joins its line instead of making a second one.
+    cart = addLine(metro, cart, { itemId: "otemachi" }, AFTERNOON, next).cart;
+    expect(cart).toHaveLength(5);
+    expect(cartTotal(cart)).toBe(6290 + 220);
+  });
+});
+
 describe("airport rail tickets", () => {
   const rail = getKiosk("airport_rail");
 

@@ -1,7 +1,7 @@
 import { findItem } from "@/lib/adapters/catalog";
 import type { ChoiceRef, TemplateId } from "@/lib/commands/errors";
 import { aiOnly, SPEECH_LANGUAGES, type SpeechLanguage } from "@/lib/i18n/languages";
-import { formatWon, tilePrice } from "@/lib/kiosk/menu";
+import { formatPrice, tilePrice } from "@/lib/kiosk/menu";
 import type { KioskData, Locale, Variant } from "@/types/menu";
 
 // Labels and questions for choice buttons (pendingChoice). They come from menu data and fixed words,
@@ -83,8 +83,10 @@ const TICKET_QUESTION: Partial<Record<TemplateId, Text>> = {
   alternatives: { ko: "이 승차권은 어떠세요?", en: "How about one of these?", ja: "こちらの乗車券はいかがですか？", zh: "这些车票怎么样？", es: "¿Qué tal uno de estos billetes?", vi: "Bạn xem các vé này nhé?", fr: "Et l'un de ces billets ?", th: "ลองตั๋วเหล่านี้ไหม", id: "Bagaimana kalau salah satu tiket ini?" },
 };
 
-// pick_option for the ticket groups (data/kiosks/airport_rail.json); other groups keep the general question.
+// pick_option for the ticket groups (data/kiosks/airport_rail.json, jp_metro.json); other groups keep the general question.
 const GROUP_QUESTION: Record<string, Text> = {
+  // The metro's ticket kinds: adult or child, one way or round trip.
+  ticket: { ko: "어떤 종류의 승차권으로 드릴까요?", en: "Which kind of ticket would you like?", ja: "どの種類の乗車券にしますか？", zh: "您要哪种车票？", es: "¿Qué tipo de billete quiere?", vi: "Bạn muốn loại vé nào?", fr: "Quel type de billet voulez-vous ?", th: "ต้องการตั๋วแบบไหน", id: "Mau tiket jenis apa?" },
   passenger: { ko: "어느 승객으로 드릴까요?", en: "Who is the ticket for?", ja: "どなたの乗車券ですか？", zh: "车票是给谁的？", es: "¿Para quién es el billete?", vi: "Vé này cho ai?", fr: "Pour qui est le billet ?", th: "ตั๋วนี้สำหรับใคร", id: "Tiket ini untuk siapa?" },
   seat: { ko: "어느 좌석으로 드릴까요?", en: "Window or aisle seat?", ja: "窓側と通路側、どちらにしますか？", zh: "靠窗还是靠过道？", es: "¿Ventanilla o pasillo?", vi: "Ghế cửa sổ hay lối đi?", fr: "Côté fenêtre ou couloir ?", th: "ริมหน้าต่างหรือริมทางเดิน", id: "Kursi jendela atau lorong?" },
   top_up: { ko: "얼마를 충전할까요?", en: "How much would you like to top up?", ja: "いくらチャージしますか？", zh: "要充值多少？", es: "¿Cuánto quiere recargar?", vi: "Bạn muốn nạp bao nhiêu?", fr: "Combien voulez-vous recharger ?", th: "ต้องการเติมเงินเท่าไหร่", id: "Mau isi ulang berapa?" },
@@ -144,13 +146,13 @@ export const fixedChoice = (choice: ChoiceRef) => choice.kind === "variant" || c
 export function choicePrice(k: KioskData, choice: ChoiceRef, locale: Locale): string | null {
   if (choice.kind === "item") {
     const item = findItem(k, choice.id);
-    return item ? formatWon(tilePrice(item), locale) : null;
+    return item ? formatPrice(tilePrice(item), locale, k.currency) : null;
   }
   if (choice.kind !== "option") return null;
   for (const item of k.items) {
     for (const group of item.optionGroups) {
       const option = group.options.find((o) => o.optionId === choice.id);
-      if (option) return option.priceDelta > 0 ? `+${formatWon(option.priceDelta, locale)}` : null;
+      if (option) return option.priceDelta > 0 ? `+${formatPrice(option.priceDelta, locale, k.currency)}` : null;
     }
   }
   return null;

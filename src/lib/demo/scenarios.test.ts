@@ -15,7 +15,7 @@ function line(over: Partial<CartLine>): CartLine {
 }
 
 describe("scenariosFor", () => {
-  it("has the nine scenarios on their kiosks", () => {
+  it("has the eleven scenarios on their kiosks", () => {
     expect(scenariosFor("malo").map((s) => s.id)).toEqual([
       "sunja-lunch",
       "not-sure",
@@ -27,6 +27,7 @@ describe("scenariosFor", () => {
     expect(scenariosFor("airport_rail").map((s) => s.id)).toEqual(["mei-tickets", "which-platform"]);
     expect(scenariosFor("doughhouse").map((s) => s.id)).toEqual(["learned-pizza"]);
     expect(scenariosFor("bunsik").map((s) => s.id)).toEqual(["learned-bunsik-shop"]);
+    expect(scenariosFor("jp_metro").map((s) => s.id)).toEqual(["jiho-metro-tickets", "metro-platform"]);
     expect(scenariosFor("nope")).toEqual([]);
   });
 
@@ -55,6 +56,25 @@ describe("scenariosFor", () => {
           for (const o of optionIds) expect(group?.options.map((x) => x.optionId), `${s.id}: ${groupId} ${o}`).toContain(o);
         }
       }
+    }
+  });
+
+  it("the metro scenario is the compound order: adults and a child, round trip, a day pass, then a change to the same line", () => {
+    const [tickets] = scenariosFor("jp_metro");
+    const metro = getKiosk("jp_metro");
+    const place = findItem(metro, "asakusa")!;
+    expect(tickets.steps[0].say.en).toContain(place.name.en);
+    expect(tickets.steps[0].say.ko).toContain(place.name.ko);
+    for (const word of [/round trip/, /day pass/, /child/]) expect(tickets.steps[0].say.en).toMatch(word);
+    for (const word of [/왕복/, /1일권/, /아이/]) expect(tickets.steps[0].say.ko).toMatch(word);
+    expect(tickets.steps.map((s) => s.done)).toEqual([
+      { kind: "cartHas", itemId: "day_pass", selections: { passenger: ["adult"] }, qty: 1 },
+      { kind: "cartHas", itemId: "asakusa", selections: { ticket: ["adult_round"] }, qty: 3 },
+      { kind: "status", status: "confirming" },
+    ]);
+    for (const s of scenariosFor("jp_metro")) {
+      const text = JSON.stringify(s);
+      expect(text, s.id).not.toMatch(/won|원\b|₩|express|직통|airport|공항|tokyo metro|도쿄 메트로/i);
     }
   });
 

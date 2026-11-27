@@ -22,8 +22,10 @@ export interface Session {
   /**
    * `at`: when the AI last asked the kiosk to show `category` (showMenu), so the kiosk moves its rail once per ask;
    * with it, `itemId` is the item to bring into view and `scroll` a page down or up in that category.
+   * `turn`: the user turn in which the AI added the destination shown (the metro), so that the day pass the same turn
+   * adds next leaves the screen on that destination (machine.ts withCart).
    */
-  screen: { category?: string; itemId?: string; scroll?: "down" | "up"; at?: number };
+  screen: { category?: string; itemId?: string; scroll?: "down" | "up"; at?: number; turn?: number };
   /**
    * The kiosk screen language the user asked for on the phone ("키오스크도 영어로 바꿔줘", setKioskLanguage), so the kiosk
    * shows it unless K1's language row was tapped later. Absent on sessions stored before it existed.

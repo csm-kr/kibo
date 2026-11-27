@@ -1,7 +1,7 @@
 import { findItem, findOption, groupsFor, localName } from "@/lib/adapters/catalog";
 import { unitPriceOf } from "@/lib/commands/cart";
 import { kt, variantWord } from "@/lib/i18n/kiosk";
-import type { KioskData, KioskDomain, KioskLocale, MenuItem, OptionGroup, Variant } from "@/types/menu";
+import type { Currency, KioskData, KioskDomain, KioskLocale, MenuItem, OptionGroup, Variant } from "@/types/menu";
 import type { CartLine } from "@/types/session";
 
 // Pure helpers for the kiosk menu (K3) and product sheet (K4). Names and prices come only from menu data.
@@ -15,6 +15,18 @@ export function formatWon(n: number, locale: KioskLocale): string {
   if (locale === "ko") return `${digits}원`;
   if (locale === "ja") return `${digits}${WON_JA}`;
   return `₩${digits}`;
+}
+
+/**
+ * A price in the kiosk's currency, in the screen's language. Won as `formatWon` writes it; yen "260円" on a Japanese
+ * screen, "¥260" in English and "260엔" in Korean.
+ */
+export function formatPrice(n: number, locale: KioskLocale, currency: Currency): string {
+  if (currency === "KRW") return formatWon(n, locale);
+  const digits = n.toLocaleString("en-US");
+  if (locale === "ko") return `${digits}엔`;
+  if (locale === "ja") return `${digits}円`;
+  return `¥${digits}`;
 }
 
 /**

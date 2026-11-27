@@ -6,6 +6,7 @@ import type { CommandResponse } from "@/lib/session/service";
 import type { KioskData, Locale } from "@/types/menu";
 import type { CartLine } from "@/types/session";
 import { choiceLabel } from "./choices";
+import { hasJapanese } from "./menu";
 
 // Pure mapping between tool calls, commands and tool results; runs on the server and in the browser.
 // Only the shape is checked here; POST /api/command validates every value against the catalog.
@@ -67,24 +68,32 @@ export function toolCallToCommand(name: string, args: unknown): { type: CommandT
 }
 
 /** Option names in menu order, like the kiosk's cart chips. */
-function optionNames(k: KioskData, l: CartLine, locale: Locale): string[] {
+function optionNames(k: KioskData, l: CartLine, locale: Locale | "ja"): string[] {
   const item = findItem(k, l.itemId);
   if (!item) return [];
   return groupsFor(item, l.variant).flatMap((g) =>
-    g.options.filter((o) => (l.selections[g.groupId] ?? []).includes(o.optionId)).map((o) => o.name[locale]),
+    g.options.filter((o) => (l.selections[g.groupId] ?? []).includes(o.optionId)).map((o) => o.name[locale] ?? o.name.en),
   );
 }
 
-/** Cart lines with names from menu data, so the model never has to invent one. */
+/**
+ * Cart lines with names from menu data, so the model never has to invent one. `locale` is the phone's (Korean or
+ * English); on a machine whose screen has Japanese each line also has its Japanese name and options, for a Japanese
+ * speaker (11-27: the model read the English ones out in a Japanese sentence).
+ */
 export function cartForModel(k: KioskData, cart: CartLine[], locale: Locale) {
-  return cart.map((l) => ({
-    lineId: l.lineId,
-    name: findItem(k, l.itemId)?.name[locale] ?? "",
-    variant: l.variant,
-    options: optionNames(k, l, locale),
-    qty: l.qty,
-    unitPrice: l.unitPrice,
-  }));
+  return cart.map((l) => {
+    const nameJa = hasJapanese(k) ? findItem(k, l.itemId)?.name.ja : undefined;
+    return {
+      lineId: l.lineId,
+      name: findItem(k, l.itemId)?.name[locale] ?? "",
+      variant: l.variant,
+      options: optionNames(k, l, locale),
+      qty: l.qty,
+      unitPrice: l.unitPrice,
+      ...(nameJa ? { nameJa, optionsJa: optionNames(k, l, "ja") } : {}),
+    };
+  });
 }
 
 type Outcome =

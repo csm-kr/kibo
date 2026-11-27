@@ -47,15 +47,21 @@ describe("menuForModel", () => {
     expect(json).not.toContain(k.theme.primary);
   });
 
-  it("names things in Korean and English only: the ticket machine's Japanese screen names stay on the kiosk", () => {
+  // Orchestrator 11-27: a Japanese speaker gets the Japanese names, so a machine whose own screen has them gives them
+  // to the model too. Until then they stayed on the kiosk and the model said English names in a Japanese sentence.
+  it("names things in Korean and English, and in Japanese where the machine's own screen has Japanese", () => {
     const rail = getKiosk("airport_rail");
-    const json = JSON.stringify(menuForModel(rail));
+    const express = menuForModel(rail).items.find((i) => i.itemId === "express_city_center")!;
+    expect(express.name).toEqual({ ko: "직통열차 시티센터", en: "Express to City Center", ja: rail.items.find((i) => i.itemId === "express_city_center")!.name.ja });
+    expect(express.name.ja).toMatch(/[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/u);
+    expect(express.subtitle).toMatchObject({ ko: "직통 · 39분", en: "Non-stop · 39 min" });
+    expect(express.subtitle!.ja).toBeDefined();
+    expect(express.groups[0].name).toMatchObject({ ko: "승객", en: "Passenger" });
+    expect(express.groups[0].options[0].name).toMatchObject({ ko: "어른", en: "Adult" });
+    expect(express.groups[0].options[0].name.ja).toBeDefined();
+    // A kiosk whose screen has no Japanese: nothing changes.
+    const json = JSON.stringify(menu);
     expect(json).not.toMatch(/"ja"/);
     expect(json).not.toMatch(/[\p{Script=Hiragana}\p{Script=Katakana}]/u);
-    const express = menuForModel(rail).items.find((i) => i.itemId === "express_city_center")!;
-    expect(express.name).toEqual({ ko: "직통열차 시티센터", en: "Express to City Center" });
-    expect(express.subtitle).toEqual({ ko: "직통 · 39분", en: "Non-stop · 39 min" });
-    expect(express.groups[0].name).toEqual({ ko: "승객", en: "Passenger" });
-    expect(express.groups[0].options[0].name).toEqual({ ko: "어른", en: "Adult" });
   });
 });

@@ -120,6 +120,8 @@ const PLAYED = [
   { kioskId: "airport_rail", id: "mei-tickets", dine: false },
   { kioskId: "airport_rail", id: "which-platform", dine: false },
   { kioskId: "doughhouse", id: "learned-pizza", dine: true },
+  { kioskId: "jp_metro", id: "jiho-metro-tickets", dine: false },
+  { kioskId: "jp_metro", id: "metro-platform", dine: false },
 ];
 
 PLAYED.forEach((p, i) => {

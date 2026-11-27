@@ -1,7 +1,7 @@
 import { kt, type KioskTextKey } from "@/lib/i18n/kiosk";
-import type { KioskData, KioskDomain } from "@/types/menu";
+import type { Currency, KioskData, KioskDomain } from "@/types/menu";
 import type { Session } from "@/types/session";
-import { formatWon } from "./menu";
+import { formatPrice } from "./menu";
 import { kioskPickedCard } from "./payment";
 import { kioskScreen } from "./screen";
 import { phonePaused } from "./timers";
@@ -18,12 +18,12 @@ export function phoneLink(session: Session | null, now: number, clockOffset: num
   return phonePaused(session, now, clockOffset) ? "paused" : "connected";
 }
 
-/** One status line: the order's step, the item count (quantities) and the total. */
-export function orderLine(session: Session, domain: KioskDomain): string {
+/** One status line: the order's step, the item count (quantities) and the total in the kiosk's currency. */
+export function orderLine(session: Session, domain: KioskDomain, currency: Currency): string {
   const ticket = domain === "ticket";
   const n = session.cart.reduce((sum, l) => sum + l.qty, 0);
   const count = `${n} ${ticket ? "ticket" : "item"}${n === 1 ? "" : "s"}`;
-  const total = formatWon(session.total, "en");
+  const total = formatPrice(session.total, "en", currency);
   switch (session.status) {
     case "idle":
     case "connected":
@@ -61,14 +61,14 @@ export function changeLine(session: Session): string | null {
   return `Last change: ${source === "voice" || source === "text" ? "by the AI" : source === "button" ? "on the phone" : "on the kiosk"}`;
 }
 
-/** "카드 (Card)": the Korean kiosk's own label, then what it means. */
-const both = (key: KioskTextKey) => `${kt(key, "ko")} (${kt(key, "en")})`;
-
-/** The payment step's line in the pairing panel. */
-export const PAYMENT_STEP = `Kiosk: payment. Tap ${both("payCard")}, then ${both("insertCardButton")}. Demo only, no money is charged.`;
-
-/** The payment step once KIBO has picked 카드 for the user (kioskPickedCard): only the card is left to do. */
-const CARD_STEP = `Kiosk: payment. Insert your card, ${both("insertCardButton")}. Demo only, no money is charged.`;
+/**
+ * "카드 (Card)": the kiosk's own label in its default screen language (Korean; Japanese on the metro ticket machine,
+ * "カード (Card)"), then what it means. An English kiosk's label needs no gloss.
+ */
+function both(key: KioskTextKey, kiosk: KioskData): string {
+  const own = kt(key, kiosk.locale, kiosk.domain);
+  return kiosk.locale === "en" ? own : `${own} (${kt(key, "en", kiosk.domain)})`;
+}
 
 /**
  * The kiosk's current step in English, for KIBO's side of the screen (/demo caption, pairing panel): the kiosk itself
@@ -82,7 +82,10 @@ export function kioskStep(kiosk: KioskData, session: Session, numberShown = fals
     case "confirming":
       return `Kiosk: ${ticket ? "ticket" : "order"} review. Nothing is paid until you confirm.`;
     case "paying":
-      return kioskPickedCard(kiosk, session) ? CARD_STEP : PAYMENT_STEP;
+      // Once KIBO has picked the card method for the user (kioskPickedCard), only the card is left to do.
+      return kioskPickedCard(kiosk, session)
+        ? `Kiosk: payment. Insert your card, ${both("insertCardButton", kiosk)}. Demo only, no money is charged.`
+        : `Kiosk: payment. Tap ${both("payCard", kiosk)}, then ${both("insertCardButton", kiosk)}. Demo only, no money is charged.`;
     case "paid":
       if (numberShown)
         return ticket
@@ -114,8 +117,8 @@ export function demoKioskStep(kiosk: KioskData, session: Session, numberShown: b
       return `${ticket ? "Ticket" : "Order"} review: nothing is paid until you confirm.`;
     case "paying":
       return kioskPickedCard(kiosk, session)
-        ? `Payment: insert your card, ${both("insertCardButton")}.`
-        : `Payment: tap ${both("payCard")}, then ${both("insertCardButton")}.`;
+        ? `Payment: insert your card, ${both("insertCardButton", kiosk)}.`
+        : `Payment: tap ${both("payCard", kiosk)}, then ${both("insertCardButton", kiosk)}.`;
     case "paid":
       if (numberShown) return `${ticket ? "Reference" : "Order"} number: done, no money was charged.`;
       return `Receipt question: the ${ticket ? "reference" : "order"} number is next.`;

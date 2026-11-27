@@ -211,7 +211,7 @@ describe("learnedToKiosk", () => {
     const paths = [
       kiosk.dineOptions!.eat_in.image,
       kiosk.dineOptions!.take_out.image,
-      ...kiosk.categories.map((c) => c.icon),
+      ...kiosk.categories.flatMap((c) => (c.icon ? [c.icon] : [])),
       ...kiosk.items.map((i) => i.image),
     ];
     for (const p of paths) expect(existsSync(join(publicDir, p)), p).toBe(true);

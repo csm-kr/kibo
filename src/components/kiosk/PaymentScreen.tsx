@@ -4,7 +4,7 @@ import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "rea
 import type { CommandReply } from "@/lib/client/api";
 import type { CommandType } from "@/lib/commands/schemas";
 import { kt } from "@/lib/i18n/kiosk";
-import { formatWon } from "@/lib/kiosk/menu";
+import { formatPrice } from "@/lib/kiosk/menu";
 import { kioskPickedCard } from "@/lib/kiosk/payment";
 import type { KioskData } from "@/types/menu";
 import type { Session } from "@/types/session";
@@ -118,7 +118,7 @@ export function PaymentScreen(props: {
       <section className="relative z-10 flex flex-none flex-col gap-8 rounded-t-[48px] bg-white px-12 py-10 shadow-[0_-12px_32px_rgb(30_27_24/0.12)]">
         <div className="flex items-baseline justify-between gap-6">
           <span className="k-text-48 font-bold">{kt("total", locale)}</span>
-          <span className="k-text-72 font-display font-bold text-(--k-primary)">{formatWon(session.total, locale)}</span>
+          <span className="k-text-72 font-display font-bold text-(--k-primary)">{formatPrice(session.total, locale, kiosk.currency)}</span>
         </div>
         {step !== "approving" && (
           <button

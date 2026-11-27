@@ -1,4 +1,4 @@
-// Synthetic voice fixtures for e2e/voice.live.spec.ts: Gemini TTS speaks fixed order sentences, saved as WAV
+// Synthetic voice fixtures for e2e/voice.live.spec.ts and e2e/demo-metro.spec.ts: Gemini TTS speaks fixed order sentences, saved as WAV
 // (16-bit PCM mono at the TTS rate, 24 kHz, not resampled) with 1 s of silence before and 2 s after; the sentence is
 // trimmed to 150 ms of quiet around the speech and faded in and out over 10 ms (`fixtureWav`, `scripts/wav.ts`).
 // No real person's voice. Run with `npm run fixtures:voice` (reads GEMINI_API_KEY from .env). The key is never printed.
@@ -17,6 +17,13 @@ export const FIXTURES: { file: string; text: string }[] = [
   { file: "hero-en.wav", text: "Two cheeseburger sets. One without pickles. Drinks zero cola and cider." },
   { file: "fries-en.wav", text: "Make both fries large." },
   { file: "hero-ko.wav", text: "치즈버거 세트 두 개 주세요. 하나는 피클 빼고, 음료는 제로콜라랑 사이다로요." },
+  // The metro ticket machine's compound order (e2e/demo-metro.spec.ts): a place, adults and a child, round trip, and
+  // a day pass. Most TTS replies begin speaking within 60 ms of their start and fail the quiet-start check in
+  // scripts/fixtures.test.ts: on 11-27 one English take in 25 passed (the committed file), and no take of the Korean
+  // sentence ("아사쿠사까지 어른 둘, 아이 하나 왕복이요. 그리고 1일권도 한 장 주세요.") or of the two short ones the
+  // spec also knows (metro-ko, metro-simple-en, metro-simple-ko). Their tests read uncommitted takes from
+  // METRO_FIXTURE_DIR and are skipped without them.
+  { file: "metro-en.wav", text: "Two adults and one child to Asakusa, round trip, and one day pass." },
 ];
 
 async function main() {

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import airportRail from "../../../data/kiosks/airport_rail.json";
+import jpMetro from "../../../data/kiosks/jp_metro.json";
 import malo from "../../../data/kiosks/malo.json";
 import bunsik from "../../../skills/bunsik.json";
 import doughhouse from "../../../skills/doughhouse.json";
@@ -15,7 +16,7 @@ import type {
 } from "@/types/menu";
 import { learnedToKiosk, skillSchema } from "./learned";
 
-export type KioskId = "malo" | "doughhouse" | "airport_rail" | "bunsik";
+export type KioskId = "malo" | "doughhouse" | "airport_rail" | "bunsik" | "jp_metro";
 
 export class CatalogError extends Error {
   constructor(message: string) {
@@ -56,6 +57,9 @@ const menuItem = z.strictObject({
   category: z.string(),
   image: imagePath,
   subtitle: localizedName.optional(),
+  // A place sold as a destination (the metro ticket machine): its hiragana reading, and what else people call it.
+  kana: z.string().regex(/^\p{Script=Hiragana}+$/u).optional(),
+  aliases: z.array(z.string().min(1)).optional(),
   kcal: z.number().int().min(0).nullable(),
   badge: z.enum(["best", "new"]).nullable(),
   allergens: z.array(z.string()),
@@ -70,6 +74,8 @@ const dineOption = z.strictObject({ name: localizedName, image: imagePath });
 export const kioskSchema: z.ZodType<KioskData> = z.strictObject({
   kioskId: z.string(),
   kind: z.literal("direct"),
+  // A note for people about where this data comes from; no screen shows it and the AI never gets it.
+  about: z.string().min(1).optional(),
   domain: z.enum(["food", "ticket"]),
   brand: z.strictObject({ name: localizedName, tagline: localizedName }),
   hero: imagePath.optional(),
@@ -81,15 +87,17 @@ export const kioskSchema: z.ZodType<KioskData> = z.strictObject({
     background: z.string(),
     panel: z.string().optional(),
   }),
-  // The default stays Korean or English; Japanese is a choice on the kiosk screen only.
-  locale: z.enum(["ko", "en"]),
+  // The language the kiosk screen starts in: Korean or English, or Japanese on the metro ticket machine. A screen
+  // language only: the phone, the server and the AI keep Korean and English.
+  locale: z.enum(["ko", "en", "ja"]),
   locales: z.array(z.enum(["ko", "en", "ja"])).min(1).default(["ko"]),
-  currency: z.literal("KRW"),
+  currency: z.enum(["KRW", "JPY"]),
   // Every direct kiosk says how it takes payment, so the AI never guesses (10-17: "I'll pay in cash").
   payment: z.strictObject({ methods: z.array(z.enum(["card", "cash"])).min(1) }),
+  station: localizedName.optional(),
   dineOptions: z.strictObject({ eat_in: dineOption, take_out: dineOption }).optional(),
   vocabulary: z.strictObject({ item: localizedName, add: localizedName, cart: localizedName }).optional(),
-  categories: z.array(z.strictObject({ categoryId: z.string(), name: localizedName, icon: imagePath })),
+  categories: z.array(z.strictObject({ categoryId: z.string(), name: localizedName, icon: imagePath.optional() })),
   items: z.array(menuItem),
   upsellRules: z.array(
     z.strictObject({
@@ -105,6 +113,7 @@ const sources: Record<KioskId, () => KioskData> = {
   doughhouse: () => learnedToKiosk(skillSchema.parse(doughhouse)),
   airport_rail: () => kioskSchema.parse(airportRail),
   bunsik: () => learnedToKiosk(skillSchema.parse(bunsik)),
+  jp_metro: () => kioskSchema.parse(jpMetro),
 };
 const cache = new Map<KioskId, KioskData>();
 

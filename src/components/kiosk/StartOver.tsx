@@ -17,7 +17,7 @@ export function StartOver(props: { kiosk: KioskData; step: "now" | "ask"; onStar
       <button
         type="button"
         onClick={() => (props.step === "ask" ? setAsking(true) : props.onStartOver())}
-        className={`k-text-40 min-h-32 flex-none rounded-full border-4 border-[#1E1B18] bg-white px-10 font-bold ${FOCUS}`}
+        className={`k-text-40 min-h-32 flex-none rounded-full border-4 border-[#1E1B18] bg-white px-10 font-bold [[data-large]_&]:px-5 ${FOCUS}`}
       >
         {kt("startOver", locale)}
       </button>

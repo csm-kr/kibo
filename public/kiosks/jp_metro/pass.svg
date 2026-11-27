@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="240" height="240" fill="none" stroke="#4A2A68" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="One-day pass">
+  <!-- one-day pass: a ticket with a sun -->
+  <path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z"/>
+  <circle cx="12" cy="12" r="2.25"/>
+  <path d="M12 7.75v.75M12 15.5v.75M7.75 12h.75M15.5 12h.75M9 9l.5.5M14.5 14.5l.5.5M15 9l-.5.5M9.5 14.5L9 15"/>
+</svg>

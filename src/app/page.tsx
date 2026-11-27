@@ -260,17 +260,18 @@ export default function Home() {
         <h2 id="places" className={H2}>
           One phone, many kiosks
         </h2>
-        {/* The two direct kiosks only (owner 10-18, I-426); the learned ones open from their own links. */}
-        <p>The same phone, the same way of talking, two different places. Each one opens a working kiosk.</p>
-        <ul className="grid gap-6 sm:grid-cols-2">
+        {/* The direct kiosks only (owner 10-18, I-426); the learned ones open from their own links. Three to a row
+            from 1024px, so the third card (the metro ticket machine) does not stand alone under the other two. */}
+        <p>The same phone, the same way of talking, three different places. Each one opens a working kiosk.</p>
+        <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {offeredPlaces().map((env) => (
             <li key={env.kioskId} className={`${CARD} flex flex-col gap-4`}>
               <Image
                 src={env.image}
-                alt={`The top of the ${env.short} kiosk screen, in Korean`}
+                alt={`The top of the ${env.short} kiosk screen, in ${env.kioskId === "jp_metro" ? "Japanese" : "Korean"}`}
                 width={800}
                 height={600}
-                sizes="(min-width: 640px) 50vw, 100vw"
+                sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
                 className="h-auto w-full rounded-[12px] border border-[#E2DACB]"
               />
               <h3 className="font-bold text-[#15171C]">{env.place.en}</h3>

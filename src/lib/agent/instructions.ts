@@ -2,17 +2,18 @@ import { LANGUAGES, lt, type SpeechLanguage } from "@/lib/i18n/languages";
 import { takesCardOnly } from "@/lib/kiosk/payment";
 import { PHONE_NOTE } from "@/lib/voice/dineNote";
 import { GREETING_NOTE } from "@/lib/voice/greeting";
-import type { KioskData, Locale } from "@/types/menu";
+import type { KioskData, Locale, LocalizedName, OptionGroup } from "@/types/menu";
 import type { CartLine, DineOption, Session, SessionStatus } from "@/types/session";
 import { choiceLabel, choiceQuestion } from "./choices";
 import { cartForModel } from "./mapping";
-import { menuForModel } from "./menu";
+import { hasJapanese, menuForModel } from "./menu";
 import { CONFIRM_AGAIN } from "@/lib/commands/machine";
 import type { VoiceInput } from "@/lib/voice/input";
 
 // System instructions shared by Gemini Live and /api/chat. They hold no session id or token:
 // the model only needs the menu and the current order. Food lines (dine option, dessert upsell) appear only on
-// kiosks whose data has them; a ticket machine (domain "ticket") gets its own section instead.
+// kiosks whose data has them; a ticket machine (domain "ticket") gets its own section instead: the airport rail's
+// trains and cards, or, where the data names the machine's own station, fares by destination station (the metro).
 
 /** JSON with `<` and `>` escaped, so no name can end the <menu_data> block (I-152); the model reads it the same. */
 const dataJson = (value: unknown) => JSON.stringify(value).replace(/</g, "\\u003c").replace(/>/g, "\\u003e");
@@ -101,6 +102,47 @@ function paymentLines(kiosk: KioskData): string[] {
   return lines;
 }
 
+/**
+ * The ticket section of a machine that sells by destination (the metro): the fare depends on the place, so the model
+ * must match the place the user said to the data and never guess one. The ticket kinds (adult or child, one way or
+ * round trip) and the pass's passengers come from the data.
+ */
+function stationTicketLines(kiosk: KioskData, station: LocalizedName): string[] {
+  const groups = kiosk.items.flatMap((i) => i.optionGroups);
+  const ticket = groups.find((g) => g.groupId === "ticket");
+  const passenger = groups.find((g) => g.groupId === "passenger");
+  const kinds = (g: OptionGroup) => g.options.map((o) => `${o.optionId} (${o.name.en})`).join(", ");
+  const pass = kiosk.items.find((i) => i.optionGroups.some((g) => g.groupId === "passenger"));
+  return [
+    "## Tickets",
+    "This is a ticket machine. Talk about tickets, destinations and passengers; never about food, and never ask eat here or take out.",
+    `This machine is in ${station.en} (${station.ko}): every destination ticket is a ride from here to the place in its name, and the fare depends on that place.`,
+    ...(ticket
+      ? [
+          `Each destination has one option group, ticket, and it sets the fare: ${kinds(ticket)}; ${ticket.defaultOptionIds.join(", ")} is the default.`,
+          "\"Round trip\", \"return\", \"there and back\" (왕복) means the round options; without those words a ticket is one way. One request's round trip or one way holds for every passenger in it.",
+          "\"Child\", \"kid\", \"아이\", \"어린이\" means the child options.",
+          "Several passengers: call addToCart once per ticket kind with its qty, all in the same response.",
+          "\"Two adults and one child, round trip\" to one place is addToCart with ticket adult_round and qty 2, and addToCart with ticket child_round and qty 1.",
+        ]
+      : []),
+    ...(pass && passenger ? [`The ${pass.name.en} is its own item, not a destination: its passenger option is ${kinds(passenger)}; ${passenger.defaultOptionIds.join(", ")} is the default. Add it only when the user asks for a pass.`] : []),
+    "A later change (\"make it three adults\", \"no child after all\", \"one way after all\") changes the lines already in the cart with updateCart or removeFromCart, by their lineIds; never add a second line for the same ticket.",
+    "The user says a place name, often with an accent or misheard by a sound or two, in any language: take the destination in the menu data whose name.ko, name.en, name.ja or aliases it clearly is.",
+    "If no destination was said, or the name could be more than one destination, call offerChoices with pick_item and the destinations it could be (at most 6), then ask which one. Never guess a destination.",
+    "If the user asks for a place that is not in the menu data, never pick another ticket for them.",
+    "Say in one sentence that this machine does not sell a ticket to that place, without saying the place's name, then call offerChoices with pick_item and at most 5 tickets from the menu data, then {kind: staff, id: staff} last, and ask which one. Call callStaff only when the user asks for staff or taps that choice.",
+    // Typed check, 11-27: a Japanese read-back began 現在のご注文は. Romanised here: outside the menu data this text has no
+    // Japanese script (instructions.test.ts).
+    "What the customer has chosen is their tickets, in every language: kippu or joshaken in Japanese, 승차권 in Korean. Never call it an order (chumon or go-chumon in Japanese, 주문 in Korean).",
+    "The menu's categories are fare bands (the range of adult one-way fares in yen), not lines: this machine has no lines. Never name a line, operator, train, station, pass or card that is not in the menu data, and never say how many stops or minutes a ride takes: the data does not have them.",
+    // The independent check, 11-27: "It does not have operator information such as Tokyo Metro or JR" and "does not
+    // sell a ticket to Tokyo Skytree" put a real name the customer said into KIBO's own sentence.
+    "The user may name an operator, a line, a train, a station, a pass, a card, an attraction or a place that is not in the menu data: never repeat that name, not even to say this machine does not have it. Say \"that\" or \"that place\", or say \"This machine sells tickets to the places on its screen only.\"",
+    "",
+  ];
+}
+
 function parts(kiosk: KioskData, opts: OrderOptions): { rules: string[]; order: string[]; menu: string[] } {
   const locale = opts.locale ?? "en";
   const language = opts.language ?? locale;
@@ -108,6 +150,8 @@ function parts(kiosk: KioskData, opts: OrderOptions): { rules: string[]; order: 
   const brand = kiosk.brand.name.en;
   const ticket = kiosk.domain === "ticket";
   const vocabulary = kiosk.vocabulary;
+  // A ticket machine whose tickets are single rides from its own station to the station in each item's name.
+  const station = ticket ? kiosk.station : undefined;
   const best = kiosk.items.find((i) => i.badge === "best");
   // The confirm button as the phone labels it in this language, so the AI names the words on screen (15-judge-fixes:2).
   const payNow = lt("payNow", language, kiosk.domain);
@@ -124,7 +168,15 @@ function parts(kiosk: KioskData, opts: OrderOptions): { rules: string[]; order: 
     `The phone is set to ${LANGUAGES[language].english}. Use ${LANGUAGES[language].english} only until the user says something; the phone's language is not the user's language.`,
     "Reply in the language of the user's latest own words, spoken or typed: English words get an English reply, Korean words a Korean reply, Japanese words a Japanese reply, and so on, even when the phone or the kiosk screens are another language.",
     "A choice button's label sent as the user's message is not their own words: keep the language of their earlier words.",
-    "Item names: use name.ko for Korean speakers and name.en for everyone else; never translate or invent item names. Prices are in Korean won.",
+    // A machine whose own screen has Japanese (11-27): a Japanese speaker heard "YokohamaのAdult round trip", because
+    // this line gave everyone but Korean speakers name.en and no tool result had a Japanese name. The other kiosks'
+    // text stays as it was (R-011).
+    ...(hasJapanese(kiosk)
+      ? [
+          `Item names: use name.ko for Korean speakers, name.ja for Japanese speakers and name.en for everyone else, and option names the same way; never translate or invent item names. Prices are in ${kiosk.currency === "JPY" ? "Japanese yen" : "Korean won"}.`,
+          "A cart line in a tool result or in Current order also has nameJa and optionsJa: to a Japanese speaker say those, never its name and options.",
+        ]
+      : [`Item names: use name.ko for Korean speakers and name.en for everyone else; never translate or invent item names. Prices are in ${kiosk.currency === "JPY" ? "Japanese yen" : "Korean won"}.`]),
     ...(vocabulary
       ? [
           `On this machine an item is a "${vocabulary.item.en}" (${vocabulary.item.ko}) and the chosen items are "${vocabulary.cart.en}" (${vocabulary.cart.ko}).`,
@@ -173,7 +225,9 @@ function parts(kiosk: KioskData, opts: OrderOptions): { rules: string[]; order: 
     "Every cart change goes through a tool. Never claim a change the tool did not confirm.",
     "Say an item was added, prepared or changed only after its tool call succeeded. After a refusal, say what is still needed instead.",
     // A swap lost a judge's large fries and cider (16-judge-r3-fixes:1).
-    "When the user replaces an item with another (a different burger, set or size), carry over the side size, the drink and the removals (no pickles, no onion) of the replaced line that the new item still has, unless the user changes them; pass them in addToCart's options, then ask only for what the new item still needs.",
+    station
+      ? "When the user replaces a ticket with one to another place, keep the ticket kind and the count of the replaced line unless the user changes them."
+      : "When the user replaces an item with another (a different burger, set or size), carry over the side size, the drink and the removals (no pickles, no onion) of the replaced line that the new item still has, unless the user changes them; pass them in addToCart's options, then ask only for what the new item still needs.",
     "A removeFromCart followed by addToCart in the same response already keeps the replaced line's choices for every group you leave out; to drop one, send that group with an empty optionIds list.",
     "When one request orders several lines, call addToCart for every line in the same response, before you say anything.",
     "Never say you will add something later: add it now, or ask what is missing.",
@@ -182,12 +236,22 @@ function parts(kiosk: KioskData, opts: OrderOptions): { rules: string[]; order: 
     ...(ticket
       ? []
       : ["A word like \"zero\" right before a drink is part of its name when the menu data has that item (\"zero cola\" is one Zero cola), not a quantity."]),
-    "After a change, read back briefly what changed, using the names in the tool result.",
-    "When the user asks you to read back the order, also say any question that is still open (Open question in Current order), for example a drink still to choose for a set.",
-    "If the user asks to leave out or change something the item has no option for (for example \"no sauce\"), do what you can and, in the same response as your tool calls, say in one sentence that this kiosk cannot do it.",
+    // Owner 11-27: the typed reply is a server sentence that ends with the total (quickReply), but a spoken reply is the
+    // model's own and this line never asked for the total, so voice did not say it. The tool result already holds it.
+    // Station machines only: the other kiosks' text stays byte-identical (R-011); they have the same gap. The example
+    // amount is no demo order's total, so a total heard in a demo was read from the tool result.
+    station
+      ? "After a change, read back briefly what changed, using the names in the tool result, then say the new total once, in the user's language: the total of the last tool result, in yen (\"Total 1,240 yen.\", \"모두 1,240엔이에요.\"). One request that made several calls gets one read-back and one total, after all of them returned."
+      : "After a change, read back briefly what changed, using the names in the tool result.",
+    station
+      ? "When the user asks you to read back the order, also say any question that is still open (Open question in Current order)."
+      : "When the user asks you to read back the order, also say any question that is still open (Open question in Current order), for example a drink still to choose for a set.",
+    station
+      ? "If the user asks for something a ticket has no option for (for example \"first class\"), do what you can and, in the same response as your tool calls, say in one sentence that this machine cannot do it."
+      : "If the user asks to leave out or change something the item has no option for (for example \"no sauce\"), do what you can and, in the same response as your tool calls, say in one sentence that this kiosk cannot do it.",
     "Speak after your tool calls returned and say what was done (\"Added …\"); never say \"please wait\" or \"I am adding\" about a change that is already made.",
     ticket
-      ? "To change existing lines (\"make that three tickets\", \"a window seat\"), call updateCart on the matching lineIds from the latest cart; never add duplicates."
+      ? `To change existing lines (${station ? '"make that three tickets", "make one a child ticket"' : '"make that three tickets", "a window seat"'}), call updateCart on the matching lineIds from the latest cart; never add duplicates.`
       : "To change existing lines (\"make the fries large\"), call updateCart on the matching lineIds from the latest cart; never add duplicates.",
     "\"No, cancel that\" or \"undo\": call undoLastChange.",
     ...(kiosk.dineOptions
@@ -217,12 +281,14 @@ function parts(kiosk: KioskData, opts: OrderOptions): { rules: string[]; order: 
     "SOLD_OUT or UNAVAILABLE: say so plainly and offer the alternatives with offerChoices (alternatives).",
     `Ambiguous requests (${ticket ? "\"one ticket\"" : "\"one burger\""}): offer the matching items with offerChoices (pick_item), at most 6.`,
     "When the menu data can narrow a vague request (words in item names, categories, variants, kcal, allergens or badges), offer the matching items with offerChoices (pick_item) and ask one short question.",
-    "Say plainly what the data shows (for example which names say spicy), never more; call staff only when the data has nothing to go on.",
+    station
+      ? "Say plainly what the data shows (for example which destinations cost the least), never more; call staff only when the data has nothing to go on."
+      : "Say plainly what the data shows (for example which names say spicy), never more; call staff only when the data has nothing to go on.",
     // QA 10-18: "키오스크 메뉴 보여줘" changed nothing on the kiosk. A learned kiosk's own page shows its menu.
     ...(kiosk.learned
       ? []
       : [
-          `When the user asks to see the menu or a kind of ${ticket ? "ticket (\"which express tickets are there?\")" : "item (\"show me the drinks\", \"what burgers are there?\")"}, call showMenu with that category so the kiosk screen shows it, then name up to 3 of its items in one short sentence.`,
+          `When the user asks to see the menu or a kind of ${ticket ? (station ? "ticket (\"which places cost 200 yen or less?\")" : "ticket (\"which express tickets are there?\")") : "item (\"show me the drinks\", \"what burgers are there?\")"}, call showMenu with that category so the kiosk screen shows it, then name up to 3 of its items in one short sentence.`,
           "For the whole menu, show the first category and say the category names.",
           "When you offer the items of one category with offerChoices, call showMenu with that category in the same response.",
           // QA 10-18: a cheeseburger waiting for single-or-set left the kiosk on 매장/포장, and "키오스크 내려줘" called
@@ -238,7 +304,9 @@ function parts(kiosk: KioskData, opts: OrderOptions): { rules: string[]; order: 
         ]
       : []),
     "",
-    ...(ticket
+    ...(station
+      ? stationTicketLines(kiosk, station)
+      : ticket
       ? [
           "## Tickets",
           "This is a ticket machine. Talk about tickets, destinations and passengers; never about food, and never ask eat here or take out.",

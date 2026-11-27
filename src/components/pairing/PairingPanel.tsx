@@ -73,7 +73,7 @@ export function PairingPanel(props: {
         session && (
           <section aria-label="What the phone is doing" className={`flex flex-col gap-2 ${CARD}`}>
             <p aria-live="polite" data-panel-order className="text-[32px]/tight font-bold">
-              {orderLine(session, kiosk.domain)}
+              {orderLine(session, kiosk.domain, kiosk.currency)}
             </p>
             {change && (
               <p data-panel-change className="text-lg text-muted">

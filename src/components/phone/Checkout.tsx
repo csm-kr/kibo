@@ -4,8 +4,8 @@ import { Keyboard, KeyboardOff, Mic } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
 import type { VoiceState } from "@/hooks/useLiveVoice";
 import { payMethodHint, pt } from "@/lib/i18n/phone";
-import { formatWon } from "@/lib/kiosk/menu";
-import type { KioskData, Locale } from "@/types/menu";
+import { formatPrice } from "@/lib/kiosk/menu";
+import type { Currency, KioskData, KioskLocale, Locale } from "@/types/menu";
 import type { CartLine } from "@/types/session";
 import { StatusChip } from "./Conversation";
 import { confirmMicWords, HOLD, MicState, micStatus, useMicEvents, voiceActive, type OpenMicView } from "./Dock";
@@ -48,7 +48,7 @@ export function ConfirmCard(props: {
         <OrderLines kiosk={kiosk} cart={props.cart} locale={locale} />
         {props.total !== undefined && (
           <div className="border-t border-line pt-3">
-            <OrderTotal total={props.total} locale={locale} />
+            <OrderTotal total={props.total} locale={locale} currency={kiosk.currency} />
           </div>
         )}
       </section>
@@ -66,6 +66,7 @@ export function ConfirmCard(props: {
  */
 export function ConfirmBar(props: {
   total: number;
+  currency: Currency;
   locale: Locale;
   onPay(): void;
   payDisabled?: boolean;
@@ -102,7 +103,7 @@ export function ConfirmBar(props: {
         </div>
       )}
       <div className="flex flex-col gap-3 rounded-t-sheet bg-white px-4 pt-3 pb-3 shadow-dock">
-        <OrderTotal total={props.total} locale={locale} />
+        <OrderTotal total={props.total} locale={locale} currency={props.currency} />
         <button type="button" onClick={props.onPay} disabled={props.payDisabled} lang={ai.lang} className={`${PRIMARY} min-h-22`}>
           {ai.t("payNow", locale)}
         </button>
@@ -156,10 +157,18 @@ export function ConfirmBar(props: {
 }
 
 /** P5: the card goes into the kiosk. The picture points right, toward a kiosk beside the phone; `/demo` mirrors it. */
-export function PayCard(props: { total: number; locale: Locale; mirrored?: boolean; picked?: boolean }) {
+export function PayCard(props: {
+  total: number;
+  currency: Currency;
+  locale: Locale;
+  /** The kiosk's default screen language: its own card button is named in it. */
+  kioskLocale: KioskLocale;
+  mirrored?: boolean;
+  picked?: boolean;
+}) {
   const { locale } = props;
   const ai = useAiText();
-  const hint = payMethodHint(locale, props.picked);
+  const hint = payMethodHint(locale, props.kioskLocale, props.picked);
   return (
     <section className={`${CARD} flex flex-col items-center gap-4 text-center`}>
       <CardIntoKiosk mirrored={props.mirrored} />
@@ -169,7 +178,7 @@ export function PayCard(props: { total: number; locale: Locale; mirrored?: boole
       {/* Balanced, so the Korean line never leaves "주세요." alone on its last line (I-427 QA). */}
       <p className="text-xl text-balance">
         {hint.pre}
-        <strong lang="ko" className="font-bold">
+        <strong lang={props.kioskLocale} className="font-bold">
           {hint.label}
         </strong>
         {hint.gloss}
@@ -177,7 +186,7 @@ export function PayCard(props: { total: number; locale: Locale; mirrored?: boole
       </p>
       <p className="flex w-full flex-wrap items-baseline justify-between gap-2 border-t border-line pt-3">
         <span className="text-xl font-semibold">{pt("total", locale)}</span>
-        <span className="font-display text-[2rem] leading-tight font-bold tabular-nums">{formatWon(props.total, locale)}</span>
+        <span className="font-display text-[2rem] leading-tight font-bold tabular-nums">{formatPrice(props.total, locale, props.currency)}</span>
       </p>
     </section>
   );
@@ -190,13 +199,16 @@ export function DoneCard(props: { orderNumber: number; locale: Locale; domain?: 
   const ticket = props.domain === "ticket";
   return (
     <div className="flex flex-col gap-4">
-      <section className={`${CARD} flex flex-col items-center gap-2 py-8 text-center`}>
+      <section className={`${CARD} flex flex-col items-center gap-2 py-8 text-center [container-type:inline-size]`}>
         <h1 lang={ai.lang} className="text-xl font-semibold text-muted">
           {ai.t(ticket ? "referenceNumber" : "orderNumber", locale)}
         </h1>
         {/* Proportional figures: the tabular "1" of Space Grotesk has a foot that reads oddly at this size. A little
-            tracking keeps a 7 and a 1 from touching. */}
-        <p className="font-display text-[7.5rem] leading-none font-bold tracking-[0.04em] text-kibo proportional-nums pl-[0.04em]">{props.orderNumber}</p>
+            tracking keeps a 7 and a 1 from touching. The three digits are about 2.1em wide: at 320px with larger
+            text they take the card's width instead of splitting over two lines (I-448). */}
+        <p className="font-display text-[min(7.5rem,46cqi)] leading-none font-bold tracking-[0.04em] whitespace-nowrap text-kibo proportional-nums pl-[0.04em]">
+          {props.orderNumber}
+        </p>
         <p className="text-xl">{pt(ticket ? "takeTickets" : "pickup", locale)}</p>
       </section>
       {props.onDone && (

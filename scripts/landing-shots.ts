@@ -182,6 +182,8 @@ async function main() {
     for (const [kioskId, touch, dine] of [
       ["malo", /화면을 눌러서 주문/, "매장에서 먹기"],
       ["airport_rail", /화면을 눌러서 구매/, null],
+      // Its screen starts in Japanese.
+      ["jp_metro", /画面をタッチして購入/, null],
     ] as const) {
       await place.goto(`${BASE}/kiosk?k=${kioskId}`);
       const start = place.getByRole("button", { name: touch }).and(place.locator(":enabled"));

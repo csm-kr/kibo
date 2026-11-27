@@ -5,12 +5,13 @@ import type { CommandReply } from "@/lib/client/api";
 import { findItem, isAvailableNow, localName } from "@/lib/adapters/catalog";
 import type { CommandType } from "@/lib/commands/schemas";
 import { aiSubtitle, kt, type KioskTextKey } from "@/lib/i18n/kiosk";
-import { formatWon, lineLabel, tilePrice } from "@/lib/kiosk/menu";
+import { formatPrice, lineLabel, tilePrice } from "@/lib/kiosk/menu";
 import type { KioskData, KioskLocale, MenuItem } from "@/types/menu";
 import type { CartLine, ChangeKind, LineInput, Session } from "@/types/session";
 import { CartBar } from "./CartBar";
 import { Header } from "./KioskScreen";
 import { ICON_SIZES, ITEM_SIZES, KioskImage } from "./KioskImage";
+import { isSign, signReading } from "./PlaceSign";
 import { KioskToolbar } from "./KioskToolbar";
 import { ModalLayer } from "./ModalLayer";
 import { ProductSheet } from "./ProductSheet";
@@ -101,8 +102,11 @@ export function MenuScreen(props: {
     setSeenKey(changeKey);
     if (lc && changeKey) {
       const ai = lc.source === "voice" || lc.source === "text";
-      const itemId = lc.kind === "undo" || lc.kind === "clear" ? null : (session.screen.itemId ?? null);
       const line = session.cart.find((l) => l.lineId === lc.lineId);
+      // The changed line's own item: on the metro the screen can stay on a destination while the same turn adds the
+      // pass (machine.ts withCart), and the ring must not fall on that destination's sign. A removed line has gone
+      // from the cart, so its item is the one the screen shows.
+      const itemId = lc.kind === "undo" || lc.kind === "clear" ? null : (line?.itemId ?? session.screen.itemId ?? null);
       const found = itemId ? findItem(kiosk, itemId) : undefined;
       const name = line ? lineLabel(kiosk, line, locale).title : found ? localName(found.name, locale) : "";
       const text = kt(AI_TEXT[lc.kind], locale, domain);
@@ -147,6 +151,14 @@ export function MenuScreen(props: {
     if (tile) revealTile(node, tile);
     else if (reveal.scroll) node.scrollBy({ top: (reveal.scroll === "down" ? 1 : -1) * Math.round(node.clientHeight * 0.8) });
   }, [reveal]);
+
+  // The current tab is shown whole: with six tabs, and the AI's two rows above the menu taking height from the rail,
+  // the last tab sat under the rail's fade right after the AI moved the kiosk to it.
+  useEffect(() => {
+    const node = rail.current;
+    const tab = node?.querySelector<HTMLElement>('[aria-current="true"]');
+    if (node && tab) revealTile(node, tab);
+  }, [category, flash?.key, subtitle?.key]);
 
   useEffect(() => {
     if (!flash) return;
@@ -218,13 +230,18 @@ export function MenuScreen(props: {
                 type="button"
                 aria-current={current || undefined}
                 onClick={() => setCategory(c.categoryId)}
-                className={`flex flex-none flex-col items-center gap-2 border-l-8 px-4 py-4 ${
+                // A tab without a picture (the metro's fare bands) is its label alone, in a box tall enough to tap and
+                // short enough that six stay in view under the AI's two rows, with larger text too (a label of two
+                // lines then: py-2).
+                className={`flex flex-none flex-col items-center justify-center gap-2 border-l-8 px-4 ${c.icon ? "py-4" : "min-h-36 py-2"} ${
                   current ? "border-(--k-primary) bg-white font-bold text-(--k-primary-dark)" : "border-transparent text-[#33302B]"
                 } ${FOCUS_INSIDE}`}
               >
-                <span className={`relative size-20 overflow-hidden rounded-full bg-white ${current ? "ring-4 ring-(--k-primary)" : ""}`}>
-                  <KioskImage src={c.icon} sizes={ICON_SIZES} inset="p-3" />
-                </span>
+                {c.icon && (
+                  <span className={`relative size-20 overflow-hidden rounded-full bg-white ${current ? "ring-4 ring-(--k-primary)" : ""}`}>
+                    <KioskImage src={c.icon} sizes={ICON_SIZES} inset="p-3" />
+                  </span>
+                )}
                 <span className="k-text-40">{localName(c.name, locale)}</span>
               </button>
             );
@@ -314,6 +331,8 @@ export function MenuScreen(props: {
  * Latin letter; at the tile's ~300px a 12-letter word gets ~42px, above the 40px kiosk minimum. A Japanese name's
  * parts are written with spaces between them ("直通列車 シティセンター") and count 1em per character, so a 7-character
  * station name gets ~44px and stays whole (catalog test: at most 7). Korean keeps 48px and wraps by its own rule.
+ * The size is an estimate (measured 11-27: "Cheeseburger" is 6.5em in the bold face, so 0.6em a letter errs on the
+ * small side), and it does not count WCAG 1.4.12 letter spacing: the name itself may break a word then (I-452).
  */
 function nameFit(name: string, locale: KioskLocale): CSSProperties | undefined {
   if (locale === "ko") return undefined;
@@ -337,7 +356,33 @@ function ProductTile(props: { kiosk: KioskData; item: MenuItem; available: boole
   const { locale, domain } = props.kiosk;
   const blocked = item.soldOut ? kt("soldOut", locale, domain) : !props.available ? kt("notNow", locale) : null;
   const name = localName(item.name, locale);
-  const price = formatWon(tilePrice(item), locale);
+  const price = formatPrice(tilePrice(item), locale, props.kiosk.currency);
+  // A destination: the kanji large, its reading under it, the fare; in fare order the grid reads as a fare table.
+  if (isSign(item)) {
+    return (
+      <button
+        type="button"
+        data-item-id={item.itemId}
+        disabled={blocked !== null}
+        onClick={props.onOpen}
+        className={`relative flex flex-col overflow-hidden rounded-[32px] bg-white px-7 pt-6 pb-7 text-left active:bg-(--k-primary-tint) [container-type:inline-size] ${
+          props.ring ? "k-ring" : CARD_SHADOW
+        } ${FOCUS}`}
+      >
+        {/* One size for every sign: four kanji fill the tile's width (with WCAG 1.4.12 spacing they wrap). */}
+        <span lang="ja" className="leading-tight font-bold" style={{ fontSize: "min(calc(72px * var(--k-fs, 1)), calc(100cqi / 4.1))" }}>
+          {item.name.ja}
+        </span>
+        <span className="k-text-40 text-[#4B463F] [overflow-wrap:anywhere]">{signReading(item, locale)}</span>
+        <span className="k-text-56 mt-auto pt-3 font-display font-bold text-(--k-primary)" style={priceFit(price, locale)}>
+          {price}
+        </span>
+        {blocked && (
+          <span className="k-text-48 absolute inset-0 flex items-center justify-center bg-[#FFF1CC]/90 px-6 text-center font-bold text-[#7A2E0E]">{blocked}</span>
+        )}
+      </button>
+    );
+  }
   return (
     <button
       type="button"
@@ -367,7 +412,8 @@ function ProductTile(props: { kiosk: KioskData; item: MenuItem; available: boole
       )}
       {/* Name, then a large price; kcal sits quietly beside the price (14-final:2). */}
       <span className="flex flex-1 flex-col px-7 pt-5 pb-7 [container-type:inline-size]">
-        <span className="k-text-48 font-bold" style={nameFit(name, locale)}>
+        {/* overflow-wrap anywhere: with WCAG 1.4.12 spacing a word wider than the tile breaks instead of being cut (I-452). */}
+        <span className="k-text-48 font-bold [overflow-wrap:anywhere]" style={nameFit(name, locale)}>
           {name}
         </span>
         {item.subtitle && <span className="k-text-40 text-[#4B463F]">{localName(item.subtitle, locale)}</span>}

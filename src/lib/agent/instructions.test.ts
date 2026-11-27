@@ -210,6 +210,186 @@ describe("buildInstructions", () => {
     });
   });
 
+  describe("on the metro ticket machine (jp_metro): fares by destination, in yen", () => {
+    const metro = getKiosk("jp_metro");
+    const t = buildInstructions(metro, { locale: "en" });
+    const rail = buildInstructions(getKiosk("airport_rail"), { locale: "en" });
+
+    it("is a ticket machine with station-staff wording, and its prices are in yen", () => {
+      expect(t).toContain("KOHAKU METRO ticket machine");
+      expect(t).toContain("Speak like station staff");
+      expect(t).toContain("Prices are in Japanese yen.");
+      expect(t).not.toMatch(/Korean won|\bwon\b/);
+      expect(menuBlock(t)).toMatchObject({ currency: "JPY" });
+      expect(t).toMatch(/never ask eat here or take out/i);
+      expect(t).not.toContain("setDineOption");
+    });
+
+    it("the won kiosks keep saying won", () => {
+      expect(rail).toContain("Prices are in Korean won.");
+      expect(buildInstructions(k, { locale: "en" })).toContain("Prices are in Korean won.");
+      expect(rail).not.toMatch(/yen/i);
+    });
+
+    it("says where the machine stands and that each ticket goes from there to the place in its name", () => {
+      expect(t).toContain("This machine is in Ueno (우에노)");
+      expect(t).toMatch(/every destination ticket is a ride from here to the place in its name/);
+      expect(t).toMatch(/the fare depends on that place/);
+    });
+
+    it("takes the ticket kinds from its data: adult or child, one way or round trip, one addToCart per kind", () => {
+      expect(t).toContain(
+        "Each destination has one option group, ticket, and it sets the fare: adult_oneway (Adult one way), adult_round (Adult round trip), child_oneway (Child one way), child_round (Child round trip); adult_oneway is the default.",
+      );
+      expect(t).toMatch(/"Round trip", "return", "there and back" \(왕복\) means the round options; without those words a ticket is one way/);
+      expect(t).toMatch(/One request's round trip or one way holds for every passenger in it/);
+      expect(t).toMatch(/call addToCart once per ticket kind with its qty, all in the same response/);
+      expect(t).toMatch(/ticket adult_round and qty 2, and addToCart with ticket child_round and qty 1/);
+    });
+
+    it("the day pass is its own item with its own passengers, added only when asked for", () => {
+      expect(t).toContain("The 1-day pass is its own item, not a destination: its passenger option is adult (Adult), child (Child); adult is the default. Add it only when the user asks for a pass.");
+    });
+
+    it("a later change edits the lines already in the cart, never a second line for the same ticket", () => {
+      expect(t).toMatch(/"make it three adults", "no child after all", "one way after all"\) changes the lines already in the cart with updateCart or removeFromCart, by their lineIds/);
+      expect(t).toMatch(/never add a second line for the same ticket/);
+    });
+
+    // Owner 11-27 (round 3): the typed reply is a server sentence that ends with the total (quickReply), but a spoken
+    // reply is the model's own, and it was only told to read back what changed, so voice never said the total.
+    it("says the new total once after a change, in the user's language, on voice and in the text agent", () => {
+      const line = 'After a change, read back briefly what changed, using the names in the tool result, then say the new total once, in the user\'s language: the total of the last tool result, in yen ("Total 1,240 yen.", "모두 1,240엔이에요."). One request that made several calls gets one read-back and one total, after all of them returned.';
+      expect(t).toContain(line);
+      // The example is no demo order's total, so a spoken total is read from the tool result (orchestrator 11-27):
+      // the hero (two adults and a child to Asakusa, round trip, and the pass), its follow-up with three adults, a pass alone.
+      const rules = t.slice(0, t.lastIndexOf("<menu_data>"));
+      for (const total of ["1,840", "2,200", "940", "1,700", "1,800"]) expect(rules, total).not.toContain(total);
+      expect(chatInstructions(metro, { locale: "ko" }).system).toContain(line);
+      expect(t).not.toContain("After a change, read back briefly what changed, using the names in the tool result.");
+      // The food kiosks and the airport machine keep the shared line (R-011); they have the same gap.
+      for (const id of ["malo", "airport_rail", "doughhouse", "bunsik"]) {
+        const other = buildInstructions(getKiosk(id), { locale: "en" });
+        expect(other, id).toContain("After a change, read back briefly what changed, using the names in the tool result.");
+        expect(other, id).not.toContain("say the new total once");
+      }
+    });
+
+    it("has no lines: its categories are fare bands, and it never names a line", () => {
+      expect(t).toContain("The menu's categories are fare bands (the range of adult one-way fares in yen), not lines: this machine has no lines.");
+      expect(t).toMatch(/"which places cost 200 yen or less\?"/);
+      expect(t).not.toMatch(/on this line|own groups of destinations/);
+      expect(t).not.toMatch(/Hana|Hoshi|Mori|Yuhi|Nami|하나선|호시선|모리선|유히선|나미선|はな線|ほし線|もり線|ゆうひ線|なみ線/);
+      const menu = menuBlock(t) as { categories: { id: string; name: Record<string, string> }[] };
+      expect(menu.categories.map((c) => c.name.en)).toEqual(["¥180–200", "¥220–260", "¥280–300", "¥340–400", "¥480–600", "Day pass"]);
+    });
+
+    it("matches a spoken place to the data by its names and aliases, asks when two could be meant, and never guesses", () => {
+      expect(t).toMatch(/place name[^.]*name\.ko, name\.en, name\.ja or aliases/);
+      expect(t).toMatch(/offerChoices with pick_item and the destinations it could be/);
+      expect(t).toMatch(/Never guess a destination/);
+    });
+
+    it("a place it does not sell: never another ticket; its tickets as buttons with staff last", () => {
+      expect(t).toMatch(/a place that is not in the menu data, never pick another ticket for them/);
+      expect(t).toMatch(/offerChoices with pick_item and at most 5 tickets from the menu data, then \{kind: staff, id: staff\} last/);
+      expect(t).toMatch(/Call callStaff only when the user asks for staff/);
+    });
+
+    // The independent check, 11-27: "It does not have operator information such as Tokyo Metro or JR", "does not sell a
+    // ticket to Tokyo Skytree". A real name the customer said came back in KIBO's own sentence.
+    it("never repeats a name the customer said that is not in its data: an operator, a line, a pass, a card, an attraction, a place", () => {
+      expect(t).toContain("Say in one sentence that this machine does not sell a ticket to that place, without saying the place's name, then call offerChoices");
+      expect(t).not.toMatch(/does not sell a ticket to it\b/);
+      expect(t).toContain('The user may name an operator, a line, a train, a station, a pass, a card, an attraction or a place that is not in the menu data: never repeat that name, not even to say this machine does not have it. Say "that" or "that place", or say "This machine sells tickets to the places on its screen only."');
+      // The airport machine keeps its own line (R-011).
+      expect(rail).not.toMatch(/never repeat that name/);
+    });
+
+    // Typed check of 11-27: a Japanese read-back said 現在のご注文は.
+    it("calls what the customer chose tickets in every language, never an order (ご注文, written in Latin letters)", () => {
+      expect(t).toContain("What the customer has chosen is their tickets, in every language: kippu or joshaken in Japanese, 승차권 in Korean. Never call it an order (chumon or go-chumon in Japanese, 주문 in Korean).");
+      expect(rail).not.toMatch(/go-chumon/);
+      expect(buildInstructions(getKiosk("malo"), { locale: "en" })).not.toMatch(/go-chumon/);
+    });
+
+    it("has none of the airport machine's words, and no food (I-453)", () => {
+      const head = t.slice(0, t.lastIndexOf("<menu_data>"));
+      expect(head).not.toMatch(/airport|express|all-stop|train type|teen|senior|top-up|transit card|window seat/i);
+      expect(head).not.toMatch(/dessert|fries|soft cone|halal|burger|pickle|onion|drink|sauce|spicy|\b(a|the|burger,) set\b|\bside\b/i);
+      expect(head).not.toMatch(/this kiosk cannot/);
+      // The other kiosks keep those examples (R-011).
+      expect(buildInstructions(k, { locale: "en" })).toMatch(/no pickles, no onion/);
+    });
+
+    it("calls staff for travel information the data lacks, and never says stops or minutes", () => {
+      expect(t).toMatch(/platform numbers, departure times or timetables, delays/);
+      expect(t).toMatch(/machine does not have that information, call callStaff with unknown_info/);
+      expect(t).toMatch(/never say how many stops or minutes a ride takes: the data does not have them/);
+      expect(t).not.toMatch(/subtitle; you may quote/);
+      expect(t).not.toMatch(/\d+ stops|\d+ min\b/);
+    });
+
+    it("takes its best-seller example from its own data", () => {
+      expect(t).toContain("The 1-day pass is marked as a best seller.");
+    });
+
+    it("gives the model each place's sayings: Korean and English names, and the kanji, kana and other spellings as aliases", () => {
+      const menu = menuBlock(t) as { items: { itemId: string; name: Record<string, string>; aliases?: string[] }[] };
+      expect(menu).toEqual(menuForModel(metro));
+      const asakusa = menu.items.find((i) => i.itemId === "asakusa")!;
+      expect(asakusa.name).toEqual({ ko: "아사쿠사", en: "Asakusa", ja: "浅草" });
+      expect(asakusa.aliases).toEqual(["あさくさ"]);
+      expect(menu.items.find((i) => i.itemId === "kichijoji")!.aliases).toEqual(expect.arrayContaining(["きちじょうじ", "키치조지"]));
+      expect(menu.items.find((i) => i.itemId === "day_pass")!.aliases).toBeUndefined();
+      // Outside the menu data the text has no Japanese.
+      expect(t.slice(0, t.lastIndexOf("<menu_data>"))).not.toMatch(/[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/u);
+    });
+
+    // The independent check, 11-27: a Japanese speaker heard "YokohamaのAdult round trip". The text said "name.ko for
+    // Korean speakers and name.en for everyone else", and neither the menu nor a tool result had a Japanese name.
+    it("gives a Japanese speaker the Japanese names, on the machines whose own screen has them", () => {
+      const NAMES_JA = "Item names: use name.ko for Korean speakers, name.ja for Japanese speakers and name.en for everyone else, and option names the same way; never translate or invent item names.";
+      const LINES_JA = "A cart line in a tool result or in Current order also has nameJa and optionsJa: to a Japanese speaker say those, never its name and options.";
+      const NAMES = "Item names: use name.ko for Korean speakers and name.en for everyone else; never translate or invent item names.";
+      for (const text of [t, chatInstructions(metro, { locale: "ko" }).system, rail]) {
+        expect(text).toContain(NAMES_JA);
+        expect(text).toContain(LINES_JA);
+        expect(text).not.toContain(NAMES);
+      }
+      const menu = menuBlock(t) as { items: { itemId: string; name: Record<string, string>; groups: { options: { id: string; name: Record<string, string> }[] }[] }[] };
+      const sangenjaya = menu.items.find((i) => i.itemId === "sangenjaya")!;
+      expect(sangenjaya.name.ja).toBe("三軒茶屋");
+      expect(sangenjaya.groups[0].options.map((o) => o.name.ja)).toEqual(["大人片道", "大人往復", "こども片道", "こども往復"]);
+      expect(menu.items.find((i) => i.itemId === "day_pass")!.name.ja).toBe("1日乗車券");
+      // A kiosk without Japanese names keeps its text (R-011).
+      for (const id of ["malo", "doughhouse", "bunsik"]) {
+        const other = buildInstructions(getKiosk(id), { locale: "en" });
+        expect(other, id).toContain(NAMES);
+        expect(other, id).not.toMatch(/name\.ja|nameJa/);
+        expect(other.slice(other.lastIndexOf("<menu_data>")), id).not.toMatch(/"ja"/);
+      }
+    });
+
+    it("other kiosks' menus carry no aliases", () => {
+      for (const id of ["malo", "airport_rail", "doughhouse", "bunsik"]) expect(JSON.stringify(menuForModel(getKiosk(id)))).not.toContain('"aliases"');
+    });
+
+    it("names no real operator, line, pass or card, and never puts Tokyo beside Metro", () => {
+      for (const word of ["Yamanote", "Ginza Line", "Chuo", "Suica", "Pasmo", "JR", "Toei", "Tokyo Metro", "도쿄 메트로", "東京メトロ", "Subway"]) expect(t).not.toContain(word);
+      expect(t).not.toMatch(/tokyo\s*metro|metro\s*tokyo/i);
+      expect(t).toMatch(/Never name a line, operator, train, station, pass or card that is not in the menu data/);
+      expect(t).not.toMatch(/\b\d{1,2}:\d{2}\b/);
+    });
+
+    it("the airport machine keeps its own ticket lines, and has none of the metro's", () => {
+      expect(rail).toMatch(/every ticket goes from the airport to the place in its name/);
+      expect(rail).toMatch(/adult, teen, child or senior; adult is the default/);
+      expect(rail).toMatch(/A transit card needs a top-up amount/);
+      expect(rail).not.toMatch(/Kohaku|Ueno|ride from here/);
+    });
+  });
+
   it("a dine question asked for an order is a button question, and the order is never asked again (15-judge-fixes:1)", () => {
     const LINE = "NEEDS_CHOICE with pick_dine: call offerChoices with it and ask eat here or take out. Never ask the user to repeat the order: after the tap the phone sends it again.";
     expect(text).toContain(LINE);

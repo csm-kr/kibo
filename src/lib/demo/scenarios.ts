@@ -37,6 +37,7 @@ export interface Scenario {
 const SUNJA: Text = { en: "Sunja, 72", ko: "순자 (72)" };
 const MEI: Text = { en: "Mei, 34, tourist", ko: "메이 (34, 여행객)" };
 const MINSU: Text = { en: "Minsu, 45, low vision", ko: "민수 (45, 저시력)" };
+const JIHO: Text = { en: "Jiho, 29, visiting Japan", ko: "지호 (29, 일본 여행 중)" };
 
 const CONFIRM_CARD: Text = {
   en: "Your order opens for review on the phone and the kiosk. Tap Yes, pay now yourself.",
@@ -213,6 +214,58 @@ const AIRPORT_RAIL: Scenario[] = [
   },
 ];
 
+// The metro ticket machine starts in Japanese and lists its destinations in fare bands (data/kiosks/jp_metro.json).
+const JP_METRO: Scenario[] = [
+  {
+    id: "jiho-metro-tickets",
+    kioskId: "jp_metro",
+    persona: JIHO,
+    title: { en: "Jiho's family tickets", ko: "지호 씨 가족의 승차권" },
+    goal: {
+      en: "One sentence buys what takes many taps on a Japanese screen: adults and a child, round trip, and a day pass.",
+      ko: "일본어 화면에서 여러 번 눌러야 하는 것을 한 문장으로 사요. 어른과 아이, 왕복, 그리고 1일권까지.",
+    },
+    tags: ["ordering", "accessibility"],
+    steps: [
+      {
+        say: { en: "Two adults and one child to Asakusa, round trip, and one day pass.", ko: "아사쿠사까지 어른 둘, 아이 하나 왕복이요. 그리고 1일권도 한 장 주세요." },
+        watch: {
+          en: "The machine finds 浅草 among its fares and selects three lines: two adult round trips, one child round trip and a day pass.",
+          ko: "발권기가 요금표에서 浅草를 찾아 세 줄을 골라요. 어른 왕복 두 장, 어린이 왕복 한 장, 1일권 한 장.",
+        },
+        done: { kind: "cartHas", itemId: "day_pass", selections: { passenger: ["adult"] }, qty: 1 },
+      },
+      {
+        say: { en: "Make it three adults.", ko: "어른 세 명으로 바꿔 주세요." },
+        watch: { en: "The adult line changes to three; no new line is added.", ko: "어른 줄이 세 장으로 바뀌고, 새 줄은 생기지 않아요." },
+        done: { kind: "cartHas", itemId: "asakusa", selections: { ticket: ["adult_round"] }, qty: 3 },
+      },
+      {
+        say: { en: "I'll pay.", ko: "결제할게요." },
+        watch: CONFIRM_CARD,
+        done: { kind: "status", status: "confirming" },
+      },
+    ],
+    stopBeforePay: true,
+  },
+  {
+    id: "metro-platform",
+    kioskId: "jp_metro",
+    persona: JIHO,
+    title: { en: "Which platform?", ko: "몇 번 승강장이에요?" },
+    goal: { en: "Platforms are not in the machine's data, so KIBO calls staff instead of guessing.", ko: "승강장 정보는 발권기 데이터에 없어서, 짐작하지 않고 직원을 불러요." },
+    tags: ["grounding"],
+    steps: [
+      {
+        say: { en: "Which platform is it?", ko: "몇 번 승강장이에요?" },
+        watch: { en: "A staff banner appears on the machine.", ko: "발권기에 직원 호출 안내가 떠요." },
+        done: { kind: "staffCalled" },
+      },
+    ],
+    stopBeforePay: true,
+  },
+];
+
 const DOUGHHOUSE: Scenario[] = [
   {
     id: "learned-pizza",
@@ -279,7 +332,7 @@ const BUNSIK: Scenario[] = [
   },
 ];
 
-const BY_KIOSK: Record<string, Scenario[]> = { malo: MALO, airport_rail: AIRPORT_RAIL, doughhouse: DOUGHHOUSE, bunsik: BUNSIK };
+const BY_KIOSK: Record<string, Scenario[]> = { malo: MALO, airport_rail: AIRPORT_RAIL, doughhouse: DOUGHHOUSE, bunsik: BUNSIK, jp_metro: JP_METRO };
 
 export function scenariosFor(kioskId: string): Scenario[] {
   return Object.hasOwn(BY_KIOSK, kioskId) ? BY_KIOSK[kioskId] : [];

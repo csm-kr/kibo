@@ -27,7 +27,7 @@ import { learnedUndoLine } from "@/lib/commands/undo";
 import { cartAnnouncement, itemCount, learnedPayHint, phoneSecondsLeft, pt, voiceSecondsLeft, type PhoneTextKey } from "@/lib/i18n/phone";
 import { followSpeaker } from "@/lib/i18n/heard";
 import { lt, uiLocale, type SpeechLanguage } from "@/lib/i18n/languages";
-import { formatWon } from "@/lib/kiosk/menu";
+import { formatPrice } from "@/lib/kiosk/menu";
 import { kioskPickedCard } from "@/lib/kiosk/payment";
 import { idleWarning, staffBannerVisible } from "@/lib/kiosk/timers";
 import { followLine } from "@/lib/phone/follow";
@@ -574,9 +574,9 @@ export function AssistantPanel(props: Props) {
     case "mic":
       body = (
         <Scroll>
-          <h1 className="text-2xl font-bold">{pt("micHintTitle", locale)}</h1>
+          <h1 className="text-2xl font-bold">{pt("micHintTitle", locale, kiosk.domain)}</h1>
           {/* The intro screen's 3 steps, now that the claim link lands here (owner 10-17). */}
-          <p className="text-xl text-muted">{pt("micHintSteps", locale)}</p>
+          <p className="text-xl text-muted">{pt("micHintSteps", locale, kiosk.domain)}</p>
           <AllowPicture locale={locale} />
           <p className="text-xl">
             {pt("micHintPre", locale)}
@@ -686,11 +686,15 @@ export function AssistantPanel(props: Props) {
                 {/* One line (#1 9): it wrapped to two at 360px with larger text. The title gives way, to screen readers
                     only, with larger text or when the pill is too narrow for it; the count and total stay. Never
                     clipped: text spacing a user sets may still wrap it (WCAG 1.4.12). */}
+                {/* On a ticket machine in English the count names the thing already ("3 tickets"): with the title
+                    before it the pill read "Your tickets 3 tickets". */}
                 <span className="min-w-0 text-left">
-                  <span className={props.largeText ? "sr-only" : "@max-[19rem]:sr-only"}>
-                    {pt("cartTitle", locale, kiosk.domain)}{" "}
-                  </span>
-                  {itemCount(itemsInCart, locale)} · {formatWon(session.total, locale)}
+                  {!(locale === "en" && kiosk.domain === "ticket") && (
+                    <span className={props.largeText ? "sr-only" : "@max-[19rem]:sr-only"}>
+                      {pt("cartTitle", locale, kiosk.domain)}{" "}
+                    </span>
+                  )}
+                  {itemCount(itemsInCart, locale, kiosk.domain)} · {formatPrice(session.total, locale, kiosk.currency)}
                 </span>
                 <ChevronRight {...ICON} />
               </button>
@@ -722,6 +726,7 @@ export function AssistantPanel(props: Props) {
           </Scroll>
           <ConfirmBar
             total={session.total}
+            currency={kiosk.currency}
             locale={locale}
             onPay={() => void confirmByTap(session.cartVersion)}
             // Taken as soon as the card shows, even while the AI is still finishing its reply: the server checks the
@@ -774,7 +779,7 @@ export function AssistantPanel(props: Props) {
         <Scroll>
           {/* In /demo the kiosk is on the left, so the picture points there (I-069). */}
           {/* Only words here: no phone control may pay. /demo's card stand-in is on the kiosk half (15-judge-fixes:2). */}
-          <PayCard total={session.total} locale={locale} mirrored={mode === "demo"} picked={kioskPickedCard(kiosk, session)} />
+          <PayCard total={session.total} currency={kiosk.currency} locale={locale} kioskLocale={kiosk.locale} mirrored={mode === "demo"} picked={kioskPickedCard(kiosk, session)} />
           <LastMessage messages={fresh} locale={locale} />
         </Scroll>
       );
@@ -855,7 +860,7 @@ export function AssistantPanel(props: Props) {
       {body}
       {/* Cart changes for screen readers (docs/UI_GUIDE.md "Accessibility"); silent while the AI voice speaks. */}
       <p aria-live={voiceOutput && voice.state === "speaking" ? "off" : "polite"} className="sr-only">
-        {session && itemsInCart > 0 ? cartAnnouncement(itemsInCart, session.total, locale) : ""}
+        {session && itemsInCart > 0 ? cartAnnouncement(itemsInCart, session.total, locale, kiosk.currency, kiosk.domain) : ""}
       </p>
       {!ended && idle.show && session && deviceToken && (
         <ModalLayer className="absolute inset-0 z-20 flex items-end bg-ink/60 p-4">

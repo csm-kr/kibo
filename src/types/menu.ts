@@ -1,12 +1,15 @@
 export type Locale = "ko" | "en";
 /**
  * A language the kiosk's own screen can show. Japanese is a kiosk screen language only (the airport rail ticket
- * machine's K1 offers 日本語): the phone, the server and the AI keep `Locale`, and the model never sees `ja` names.
+ * machine's K1 offers 日本語, and the metro ticket machine starts in it): the phone, the server and the AI keep
+ * `Locale`, and the model replies with `ko` and `en` names only (a destination's kanji reaches it as an alias, to match speech).
  */
 export type KioskLocale = Locale | "ja";
 /** `ja` only in kiosk data whose screen offers Japanese; a screen without it falls back to `en`. */
 export type LocalizedName = { ko: string; en: string; ja?: string };
 export type Variant = "single" | "set" | "largeSet";
+/** The money a kiosk charges in. Every screen and every sentence writes prices in the kiosk's own currency. */
+export type Currency = "KRW" | "JPY";
 
 /** What a kiosk sells: food has dine options and kcal; tickets have neither. */
 export type KioskDomain = "food" | "ticket";
@@ -36,6 +39,13 @@ export interface MenuItem {
   name: LocalizedName;
   /** One short line under the name, e.g. "Non-stop · 39 min". */
   subtitle?: LocalizedName;
+  /**
+   * A place sold as a destination: the hiragana reading of `name.ja`. With it the kiosk draws the item as a sign
+   * (the name as written there, large, with how to read it under it) instead of a picture.
+   */
+  kana?: string;
+  /** What else people call the item, in any script ("Shinbashi", "츠키지"); the AI matches speech against them. */
+  aliases?: string[];
   category: string;
   image: string;
   /** null hides it (tickets). */
@@ -52,7 +62,8 @@ export interface MenuItem {
 export interface Category {
   categoryId: string;
   name: LocalizedName;
-  icon: string;
+  /** Absent on a tab whose label says it all (the metro's fare bands, "180〜200円"). */
+  icon?: string;
 }
 
 export interface UpsellRule {
@@ -143,22 +154,29 @@ export interface KioskVocabulary {
 export interface KioskData {
   kioskId: string;
   kind: "direct" | "learned";
+  /** A note for people about where the data comes from ("illustrative fares"); never shown, never sent to the AI. */
+  about?: string;
   domain: KioskDomain;
   brand: { name: LocalizedName; tagline: LocalizedName };
   /** K1 attract picture: a photo, or an SVG drawn on the theme tint; absent shows the tint alone. */
   hero?: string;
   theme: KioskTheme;
   /**
-   * The kiosk screen's language: in the data its default (Korean or English), on the kiosk screens the one chosen on
-   * K1 for this order (KioskScreen passes the kiosk down with it).
+   * The kiosk screen's language: in the data its default (Korean or English; Japanese on the metro ticket machine), on
+   * the kiosk screens the one chosen on K1 for this order (KioskScreen passes the kiosk down with it).
    */
   locale: KioskLocale;
   /** The languages the kiosk's own screen offers; includes `locale`. */
   locales: KioskLocale[];
-  currency: "KRW";
+  currency: Currency;
   /** What the kiosk takes at payment, for the AI's answer to "can I pay in cash?". Absent on a learned kiosk, which the
    *  user pays on its own page. */
   payment?: { methods: PaymentMethod[] };
+  /**
+   * The station a ticket machine stands at, when its tickets are single rides from there to the station in each
+   * item's name (the metro ticket machine); the AI is told so. Absent elsewhere.
+   */
+  station?: LocalizedName;
   /** Absent on kiosks that do not ask eat-in or take-out (tickets). */
   dineOptions?: {
     eat_in: { name: LocalizedName; image: string };

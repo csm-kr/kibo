@@ -142,10 +142,10 @@ async function fakeLive(page: Page) {
   };
 }
 
-async function openPhone(page: Page, request: import("@playwright/test").APIRequestContext) {
+async function openPhone(page: Page, request: import("@playwright/test").APIRequestContext, kioskId = "malo") {
   await page.addInitScript(FAKE_MIC);
   await page.addInitScript(() => localStorage.setItem("kibo.phone.largeText", "on"));
-  const created = (await (await request.post("/api/session", { data: { kioskId: "malo" } })).json()) as { sessionId: string; claimUrl: string };
+  const created = (await (await request.post("/api/session", { data: { kioskId } })).json()) as { sessionId: string; claimUrl: string };
   await page.goto(created.claimUrl.replace(/^https?:\/\/[^/]+/, "http://localhost:3201"));
   const key = `kibo.phone.${created.sessionId}`;
   await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), key)).not.toBeNull();
@@ -405,6 +405,63 @@ test.describe("open microphone (VOICE_INPUT=open)", () => {
 
     await say(page, "yes-ko");
     await expect.poll(() => live.sent(), { timeout: 5000 }).toEqual(["audio", "end", "audio", "end"]);
+    const confirm = page.waitForRequest((r) => r.url().endsWith("/api/command") && r.postDataJSON()?.type === "confirmCheckout");
+    live.call("네.", "confirmCheckout");
+    expect((await confirm).postDataJSON().heard).toEqual({ own: true, text: "네." });
+  });
+});
+
+// B2 (kibo-59 11-27): the metro ticket machine (jp_metro) with the open microphone and barge-in, as MALO above; its
+// hold-to-talk screens are in assistant.qa.spec.ts ("the metro ticket machine on the phone").
+test.describe("the metro ticket machine with the open microphone (VOICE_INPUT=open, barge-in on)", () => {
+  test.use({ locale: "ko-KR", viewport: SMALL[0], isMobile: true, hasTouch: true, extraHTTPHeaders: { "X-Forwarded-For": "192.0.2.216" } });
+  // 2 x 360 + 180 + 940 = 1,840 yen (data/kiosks/jp_metro.json).
+  const HERO_LINES = [
+    { itemId: "asakusa", variant: "single", qty: 2, selections: { ticket: ["adult_round"] } },
+    { itemId: "asakusa", variant: "single", qty: 1, selections: { ticket: ["child_round"] } },
+    { itemId: "day_pass", variant: "single", qty: 1, selections: { passenger: ["adult"] } },
+  ];
+
+  test("P2 to P4: listening without a press, a cut over KIBO's reply, the tickets in yen, and a spoken yes that carries what was heard", async ({ page, request }, info) => {
+    const live = await fakeLive(page);
+    const { phone } = await openPhone(page, request, "jp_metro");
+    await page.getByRole("button", { name: "마이크 켜기" }).click();
+    await expect(mic(page)).toHaveAttribute("data-voice-state", "ready");
+    await expect(page.getByText("듣고 있어요…", { exact: true })).toBeVisible();
+    await expect(mic(page)).toHaveAccessibleName(/바로 말씀하세요/);
+    await check(page, info, "P2-open-listening-metro-ko-large");
+    await enrol(page, live);
+
+    // KIBO answers; the customer talks over it: KIBO stops and the words go up.
+    live.speak(8000, "아사쿠사 왕복 승차권을 담았어요.");
+    await expect(mic(page)).toHaveAttribute("data-voice-state", "speaking");
+    await expect(page.getByText("말씀하시면 멈출게요", { exact: true })).toBeVisible();
+    // Barge-in first learns how loud KIBO's echo is (COUPLING_MIN_FRAMES of its voice); until then no voice cuts in.
+    await page.waitForTimeout(1500);
+    const said = say(page, "hero-ko");
+    await expect(mic(page)).toHaveAttribute("data-voice-state", "listening", { timeout: 2000 });
+    await expect.poll(() => live.sent()).toEqual(["audio", "end", "audio"]);
+    await expect(page.getByText("아사쿠사 왕복 승차권을 담았어요…")).toBeVisible();
+    await check(page, info, "P2-open-barge-in-metro-ko-large");
+    await said;
+    await expect.poll(() => live.sent(), { timeout: 5000 }).toEqual(["audio", "end", "audio", "end"]);
+    live.answer("담았어요.");
+
+    for (const line of HERO_LINES) await phone("addToCart", line, { utteranceSeq: 2 });
+    await expect(page.locator("body")).toContainText("1,840");
+    await phone("requestCheckout", {}, { utteranceSeq: 2 });
+    await expect(page.locator("[data-phone-screen]")).toHaveAttribute("data-phone-screen", "confirm");
+    await expect(mic(page)).toHaveAttribute("data-voice-state", "ready", { timeout: 8000 });
+    await expect(page.getByText("\"네\"라고 말씀하세요", { exact: true })).toBeVisible();
+    await check(page, info, "P4-open-confirm-metro-ko-large");
+    expect(await page.locator("body").innerText()).not.toMatch(/₩|원\b/);
+    // Fresh at the smallest size: the title is on screen, not scrolled under the app bar (QA Q7, as MALO's P4).
+    await page.setViewportSize({ width: 320, height: 700 });
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await expect(page.locator("#phone-confirm-title")).toBeInViewport({ ratio: 0.99 });
+
+    await say(page, "yes-ko");
+    await expect.poll(() => live.sent(), { timeout: 5000 }).toEqual(["audio", "end", "audio", "end", "audio", "end"]);
     const confirm = page.waitForRequest((r) => r.url().endsWith("/api/command") && r.postDataJSON()?.type === "confirmCheckout");
     live.call("네.", "confirmCheckout");
     expect((await confirm).postDataJSON().heard).toEqual({ own: true, text: "네." });

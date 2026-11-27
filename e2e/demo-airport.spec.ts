@@ -74,7 +74,7 @@ test("airport rail on /demo: tickets on both halves, confirm, card stand-in, ref
 
   // D3: the other offered place (the learned kiosks are not offered, I-426) and the two-device mode of this kiosk.
   const others = page.getByRole("navigation", { name: "Try another place" });
-  await expect(others.getByRole("link")).toHaveText(["Burger shop"]);
+  await expect(others.getByRole("link")).toHaveText(["Burger shop", "Japan metro"]);
   await expect(others.getByRole("link", { name: "Burger shop" })).toHaveAttribute("href", "/demo?k=malo");
   await expect(page.getByRole("link", { name: "Open two-device mode" })).toHaveAttribute("href", "/kiosk?k=airport_rail");
 });

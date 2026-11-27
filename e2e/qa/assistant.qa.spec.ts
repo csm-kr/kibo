@@ -55,8 +55,8 @@ const summaryLook = (page: Page) =>
   });
 
 /** A kiosk session from the API and the phone opened on its claim URL. */
-async function openPhone(page: Page, request: APIRequestContext) {
-  const res = await request.post("/api/session", { data: { kioskId: "malo" } });
+async function openPhone(page: Page, request: APIRequestContext, kioskId = "malo") {
+  const res = await request.post("/api/session", { data: { kioskId } });
   const created = (await res.json()) as { sessionId: string; claimUrl: string; kioskToken: string };
   await page.goto(created.claimUrl);
   const key = `kibo.phone.${created.sessionId}`;
@@ -1356,6 +1356,160 @@ test("P3 at 360×800 and 320×700 with larger text: the cart summary is one line
 });
 
 // Every kiosk's text-field hint (MALO, the airport rail ticket machine, the learned pizza kiosk), in both languages.
+// The metro ticket machine (jp_metro) on the phone: the compound order (adults and a child, round trip, a day pass)
+// as a mixed cart, place names from its data, prices in yen, and the kiosk's card
+// button named as its Japanese screen writes it. English at every phone size; Korean with larger text down to 320 wide (R-019).
+test.describe("the metro ticket machine on the phone", () => {
+  // Its own address: four more sessions (R-005).
+  test.use({ extraHTTPHeaders: { "X-Forwarded-For": "192.0.2.215" } });
+
+  // 2 x 360 + 180 + 940 = 1,840 yen (data/kiosks/jp_metro.json).
+  const HERO_LINES = [
+    { itemId: "asakusa", variant: "single", qty: 2, selections: { ticket: ["adult_round"] } },
+    { itemId: "asakusa", variant: "single", qty: 1, selections: { ticket: ["child_round"] } },
+    { itemId: "day_pass", variant: "single", qty: 1, selections: { passenger: ["adult"] } },
+  ];
+  // The longest names the machine sells, as buttons.
+  const stations = { templateId: "pick_item", choices: ["sangenjaya", "kichijoji", "ochanomizu"].map((id) => ({ kind: "item", id })) };
+
+  test("P3 to P6 in English: a mixed cart in yen, place choices, the Japanese card button", async ({ page, request }, info) => {
+    const s = await openPhone(page, request, "jp_metro");
+    await page.getByRole("button", { name: "Type instead" }).click();
+    // No dine question on a ticket machine.
+    await expect(screenOf(page)).toHaveAttribute("data-phone-screen", "talk");
+    await expect(page.getByRole("button", { name: "Two adults and one child to Asakusa, round trip, and one day pass." })).toBeVisible();
+    await check(page, info, "P3-metro-empty");
+
+    for (const line of HERO_LINES) await s.phone("addToCart", line, { utteranceSeq: 1 });
+    const cart = page.getByRole("region", { name: "Your tickets" });
+    await expect(cart.locator("li")).toHaveCount(3);
+    await expect(cart.getByRole("heading")).toHaveText("Your tickets · 4");
+    await expect(cart).toContainText("¥1,840");
+    await check(page, info, "P3-metro-tickets");
+
+    await s.phone("offerChoices", stations);
+    await expect(page.getByRole("heading", { name: "Which ticket would you like?" })).toBeVisible();
+    await expect(page.locator("[data-choices]")).toContainText("¥480");
+    await check(page, info, "P3-metro-choices");
+
+    await s.phone("requestCheckout", {}, { utteranceSeq: 2 });
+    await expect(page.getByRole("heading", { name: "Please check your tickets" })).toBeVisible();
+    await page.getByRole("button", { name: "Hide keyboard", exact: true }).click();
+    await check(page, info, "P4-metro-confirm", VIEWPORTS, async () => {
+      await expect(page.getByRole("button", { name: "Yes, pay now" })).toBeInViewport({ ratio: 1 });
+      await expect(page.getByText("Total", { exact: true })).toBeInViewport({ ratio: 1 });
+    });
+
+    await page.getByRole("button", { name: "Yes, pay now" }).click();
+    await expect(screenOf(page)).toHaveAttribute("data-phone-screen", "pay");
+    await expect(screenOf(page)).toContainText("カード");
+    await check(page, info, "P5-metro-pay");
+
+    await s.kiosk("cardAction");
+    await expect(screenOf(page)).toHaveAttribute("data-phone-screen", "done");
+    await check(page, info, "P6-metro-done");
+    expect(await page.locator("body").innerText()).not.toMatch(/₩|\bwon\b/i);
+  });
+
+  // I-448: on the first metro a five-syllable Korean name broke inside the word at 320 wide with larger text.
+  test("the longest Korean place names stay whole in the cart at 320 wide with larger text", async ({ browser }, info) => {
+    const ctx = await browser.newContext({ viewport: VIEWPORTS[3], locale: "ko-KR", isMobile: true, hasTouch: true, extraHTTPHeaders: { "X-Forwarded-For": "192.0.2.215" } });
+    const page = await ctx.newPage();
+    await page.addInitScript(() => localStorage.setItem("kibo.phone.largeText", "on"));
+    const s = await openPhone(page, ctx.request, "jp_metro");
+    await page.getByRole("button", { name: pt("typeInstead", "ko") }).click();
+    await s.phone("addToCart", { itemId: "ikebukuro", variant: "single", qty: 10, selections: { ticket: ["adult_round"] } }, { utteranceSeq: 1 });
+    await s.phone("addToCart", { itemId: "jiyugaoka", variant: "single", qty: 1, selections: { ticket: ["child_oneway"] } }, { utteranceSeq: 1 });
+    await s.phone("requestCheckout", {}, { utteranceSeq: 2 });
+    await expect(page.getByRole("heading", { name: pt("confirmTitle", "ko", "ticket") })).toBeVisible();
+    await page.getByRole("button", { name: pt("closeTyping", "ko"), exact: true }).click();
+    await check(page, info, "P4-metro-long-names-ko-large", [VIEWPORTS[3]], async () => {
+      for (const name of ["이케부쿠로", "지유가오카"]) {
+        const lines = await page.getByText(name, { exact: true }).first().evaluate((el) => {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          return range.getClientRects().length;
+        });
+        expect(lines, name).toBe(1);
+      }
+    });
+    await ctx.close();
+  });
+
+  // Larger text at 360 and 320 wide, in both phone languages (R-019): the mixed cart, the choices, the confirm card
+  // and the number.
+  for (const lang of [
+    { id: "ko", locale: "ko-KR", hero: "아사쿠사까지 어른 둘, 아이 하나 왕복이요. 그리고 1일권도 한 장 주세요.", count: "4장", total: "1,840엔", choice: "480엔", suffix: "-ko-large" },
+    { id: "en", locale: "en-US", hero: "Two adults and one child to Asakusa, round trip, and one day pass.", count: "Your tickets · 4", total: "¥1,840", choice: "¥480", suffix: "-en-large" },
+  ] as const) {
+  test(`P3 to P6 in ${lang.id === "ko" ? "Korean" : "English"} with larger text, at 360 and 320 wide: yen, never won`, async ({ browser }, info) => {
+    const ctx = await browser.newContext({
+      viewport: VIEWPORTS[1],
+      locale: lang.locale,
+      isMobile: true,
+      hasTouch: true,
+      extraHTTPHeaders: { "X-Forwarded-For": "192.0.2.215" },
+    });
+    const page = await ctx.newPage();
+    await page.addInitScript(() => localStorage.setItem("kibo.phone.largeText", "on"));
+    const s = await openPhone(page, ctx.request, "jp_metro");
+    const sizes = [VIEWPORTS[1], VIEWPORTS[3]];
+    await page.getByRole("button", { name: pt("typeInstead", lang.id) }).click();
+    await expect(screenOf(page)).toHaveAttribute("data-phone-screen", "talk");
+    await expect(page.getByRole("button", { name: lang.hero })).toBeVisible();
+    await check(page, info, `P3-metro-empty${lang.suffix}`, sizes);
+
+    for (const line of HERO_LINES) await s.phone("addToCart", line, { utteranceSeq: 1 });
+    const cart = page.getByRole("region", { name: pt("cartTitle", lang.id, "ticket") });
+    await expect(cart.locator("li")).toHaveCount(3);
+    await expect(cart.getByRole("heading")).toContainText(lang.count);
+    await expect(cart).toContainText(lang.total);
+    // I-448: a name breaks between words only, never inside one, even at 320 wide with larger text.
+    await check(page, info, `P3-metro-tickets${lang.suffix}`, sizes, async () => {
+      for (const name of await cart.locator("li p.font-semibold").all()) {
+        const box = await name.evaluate((el) => {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          return { lines: range.getClientRects().length, words: (el.textContent ?? "").trim().split(/\s+/).length };
+        });
+        expect(box.lines, await name.innerText()).toBeLessThanOrEqual(box.words);
+      }
+    });
+
+    await s.phone("offerChoices", stations);
+    await expect(page.locator("[data-choices]")).toContainText(lang.choice);
+    await check(page, info, `P3-metro-choices${lang.suffix}`, sizes);
+
+    await s.phone("requestCheckout", {}, { utteranceSeq: 2 });
+    await expect(page.getByRole("heading", { name: pt("confirmTitle", lang.id, "ticket") })).toBeVisible();
+    await page.getByRole("button", { name: pt("closeTyping", lang.id), exact: true }).click();
+    await check(page, info, `P4-metro-confirm${lang.suffix}`, sizes, async () => {
+      await expect(page.getByRole("button", { name: pt("payNow", lang.id) })).toBeInViewport({ ratio: 1 });
+    });
+
+    await page.getByRole("button", { name: pt("payNow", lang.id) }).click();
+    await expect(screenOf(page)).toHaveAttribute("data-phone-screen", "pay");
+    await check(page, info, `P5-metro-pay${lang.suffix}`, sizes);
+
+    await s.kiosk("cardAction");
+    await expect(screenOf(page)).toHaveAttribute("data-phone-screen", "done");
+    // I-448: the three digits of the number stay on one line at 320 wide with larger text.
+    await check(page, info, `P6-metro-done${lang.suffix}`, sizes, async () => {
+      const number = page.locator("[data-phone-screen] p.font-display");
+      const box = await number.evaluate((el) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return { lines: range.getClientRects().length, overflow: el.scrollWidth - el.clientWidth };
+      });
+      expect(box).toEqual({ lines: 1, overflow: 0 });
+    });
+    // A Korean price in won is digits then 원; "직원" (staff) is not a price.
+    expect(await page.locator("body").innerText()).not.toMatch(/[\d,]\s?원|₩|\bwon\b/i);
+    await ctx.close();
+  });
+  }
+});
+
 const HINT_KEYS = ["inputPlaceholder", "ticketPlaceholder", "learnedPlaceholder"] as const;
 
 test("P3: every kiosk's input hint fits beside [Send] with larger text at 320 wide, in English and Korean (#1 8, #1 30, I-133, R-019)", async ({
@@ -1555,6 +1709,7 @@ test("P3 app bar at 320×700 with larger text in English: the brand breaks only 
   for (const [kioskId, brand] of [
     ["malo", "MALO BURGER"],
     ["airport_rail", "SKYLINE AIRPORT RAIL"],
+    ["jp_metro", "KOHAKU METRO"],
     ["doughhouse", "Doughhouse"],
   ] as const) {
     const created = (await (await ctx.request.post("/api/session", { data: { kioskId } })).json()) as { claimUrl: string };

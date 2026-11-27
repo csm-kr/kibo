@@ -78,9 +78,10 @@ test("judge path: intro, order on both halves, confirm, card stand-in, order num
   await page.getByRole("button", { name: "출력 안 함" }).click();
   await expect(page.locator("[data-kiosk-canvas]").getByText(phoneNumber, { exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Open two-device mode" })).toHaveAttribute("href", "/kiosk?k=malo");
-  // D3: the other offered place; the learned kiosks are not offered (I-426).
+  // D3: the other offered places; the learned kiosks are not offered (I-426).
   const others = page.getByRole("navigation", { name: "Try another place" });
-  await expect(others.getByRole("link")).toHaveText(["Airport rail"]);
+  await expect(others.getByRole("link")).toHaveText(["Airport rail", "Japan metro"]);
+  await expect(others.getByRole("link", { name: "Japan metro" })).toHaveAttribute("href", "/demo?k=jp_metro");
   await expect(others.getByRole("link", { name: "Airport rail" })).toHaveAttribute("href", "/demo?k=airport_rail");
 
   const next = await startDemo(page, "Try again");
