@@ -109,7 +109,10 @@ for r in rows:
             reply = next((t for s, t in states if s == "speaking" and l["end"] is not None and t > l["end"]), None)
             to_reply = f' toReply {reply - l["end"]}' if reply is not None else ""
             over.append(f'{l["clip"]}@{l["at"]}:{"cut +" + str(cut["at"] - l["at"]) + held if cut else "no cut"}{to_reply}')
-        alone = [f'{c["at"]}({c["from"]})' for c in r["cuts"] if c["line"] is None]
+        # The harness logs every move to "listening" from "speaking" or "thinking". Only one from "speaking" cuts KIBO's
+        # voice; one from "thinking" is the mic opening before KIBO spoke (half-duplex keeps the mic open then).
+        alone = [c["at"] for c in r["cuts"] if c["line"] is None and c["from"] == "speaking"]
+        thinking = [c["at"] for c in r["cuts"] if c["from"] == "thinking"]
         b = r.get("barge") or {}
-        print(f"         orderLineWhole {whole} talkOver {over} neighbourOnlyCuts {alone} "
+        print(f"         orderLineWhole {whole} talkOver {over} neighbourOnlyCuts {alone} micOpenedWhileThinking {thinking} "
               f"echoCuts {b.get('echo')} bargeOff {b.get('off')}")
