@@ -192,7 +192,7 @@ export function DemoApp({ kiosk }: { kiosk: KioskData }) {
                   kiosk under the row keeps one size and place from D2 to D3 (#1 E, #1 item 19). break-keep: it quotes
                   Korean button labels, which would otherwise split mid-word (I-044). */}
               {step && (
-                <p data-kiosk-step aria-live="polite" className="min-w-0 text-right text-base/5 font-semibold text-balance break-keep text-kibo-deep">
+                <p data-kiosk-step aria-live="polite" className="min-w-0 text-right text-base/6 font-semibold text-balance break-keep text-kibo-deep">
                   {step}
                 </p>
               )}

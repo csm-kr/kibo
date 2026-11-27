@@ -215,7 +215,7 @@ export default function Home() {
         </ul>
         <article className={`${CARD} flex flex-col gap-2`}>
           <h3 className="font-bold text-[#15171C]">What Korean law asks of kiosk operators</h3>
-          <p>
+          <p className="max-w-[65ch]">
             Since 22 January 2026 the Digital Inclusion Act asks every kiosk operator to take one of five measures for
             people who find digital devices hard. One of them is a website or mobile app that assists kiosk use, as long
             as it gives equal access and use. Separately, the disability rules cover existing kiosks from 28 January
@@ -330,7 +330,7 @@ export default function Home() {
         <h2 id="kiosks" className={H2}>
           Works with kiosks that exist
         </h2>
-        <p>Integration with existing systems, without replacing the kiosk. Two ways to connect a web or webview kiosk:</p>
+        <p className="max-w-[65ch]">Integration with existing systems, without replacing the kiosk. Two ways to connect a web or webview kiosk:</p>
         <div className="grid gap-6 lg:grid-cols-2">
           <article className={`${CARD} flex flex-col gap-4`}>
             <h3 className="font-bold text-[#15171C]">Direct adapter</h3>
