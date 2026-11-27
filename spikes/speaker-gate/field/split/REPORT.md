@@ -68,3 +68,33 @@ TEST-FIRST, for kibo-1b
 OWN MISTAKE (scratch only): my first variant batch passed "--noise -60" as one argument, so all six floor runs were digital silence. The logs said "noise none". I reran them and renamed the bad files *.WRONG-digital.jsonl.
 
 Scratch files in this folder: trace.mts, trace2.mts, compare.py, gate copies ggap/, gkeep/, gboth/, runs *.jsonl. They carry absolute paths; not for the repo as they are.
+
+ROUND 2 (kibo-fd, 20:26 to 20:35, bounded by kibo-59): NO VARIANT PASSES ALL FOUR ASSERTS. The finding stays an
+issue for the phone test. No further variants tonight.
+- Assert 4, added by kibo-59 before the round: with only the neighbour talking 10 dB under, the turns sent and their
+  total seconds are no higher than current src, both after the order and on a fresh gate (and the neighbour must not
+  anchor more often).
+- Measured with asserts.mts on the fixture lines (enrol, hero and pay, ko and en), 24 seeds per cell, at digital, -60 and
+  -50. Variants are in variants.diff. All forms of (1) were tried with (2).
+
+| Gate | A1 one turn | A2 anchor -60 vs -50 | A3 close with babble vs now | A4 neighbour alone vs now |
+|---|---|---|---|---|
+| current src | fail: ko enrol 17/24 split | fail: en 3.4 dB | (reference) | (reference) |
+| (2) gap alone | fail: ko 7-14/24, en 8/24 | pass: 0.5 dB | pass: at most +0.17 s | fail: ko -60 79 turns/148 s against 42/71; at -50 anchors a fresh gate 8/24 against 0/24 |
+| (1) keep 4 dB alone | pass | fail: en 3.4 dB | fail: worst +1.7 s (ko), en +0.8 to +1.1 s | marginal: fresh ko -50 43 s against 36; en -60 2 turns against 0 |
+| (1)+(2) keep 4 dB | pass | pass | fail: worst +1.7 s | fail, as (2) |
+| keep 2 dB + (2) | pass | pass | fail: worst +1.2 s (ko hero at -60) | fail, as (2) |
+| keep 4 dB, bound 600 ms + (2) | fail: en enrol 8/24 | pass | fail: worst +0.5 s | fail, as (2) |
+| keep 4 dB, bound 1,000 ms + (2) | pass | pass | fail: worst +0.9 s | fail, as (2) |
+
+- Each change breaks one side:
+  - The keep bar removes the split but holds the customer's turn open while a neighbour talks (A3).
+  - Gap-tolerant runs make the anchor the same under both floors, but they give the neighbour more and longer turns after the order and let it anchor a fresh gate at -50 (A4).
+- Under a floor, current src's broken runs keep the neighbour from anchoring a fresh gate: 0 of 24 at -50, against 10 of 24 in silence. That protection is an accident. (2) removes it, back to 8 of 24.
+- Likely reason (2) gives the neighbour more turns: more chunks commit, so the anchor learns down over the order. Bench, Korean fixture at the review: -24.7 against -23.4 at -60. Not checked.
+- Not rerun, since nothing passed: the detector's T1 and the barge-in bench. The bench-voice runs for the three new forms were stopped. They could not change the verdict, because A3 and A4 already fail on the fixtures.
+
+FOR THE BLOG'S LIMITS PARAGRAPH: every Live run so far fed digital silence between words. Offline, with the customer
+alone, a room floor of -60 dBFS split the Korean first line in 526 of 832 sessions (about 63%), against 11 of 832 in
+silence. Both languages together: 540 of 1,664. The English first line split in 14 of 832 under the floor, against 19
+of 832 in silence (a different line and mechanism: Leda's voice).
