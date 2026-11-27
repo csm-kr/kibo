@@ -738,6 +738,37 @@ describe("openMic: after a real hold, the gate stays shut until the reply begins
     expect(fresh.release()).toBe(true);
   });
 
+  it("a hold re-anchors the gate only if it carried speech (I-524): a silent press in a quiet room leaves the customer's level and epoch", () => {
+    const m = anchored();
+    const epoch = m.epoch();
+    // A silent 800 ms press in a quiet room: kibo-fd measured the anchor falling from -20.6 to -58.6.
+    m.press();
+    feed(m, q(800));
+    expect(m.release()).toBe(false);
+    expect(m.level()).toBeCloseTo(-20, 0);
+    expect(m.epoch()).toBe(epoch);
+  });
+
+  it("a quiet customer the gate keeps out is let in after one hold: the hold carried their speech, so it is their level (I-524)", () => {
+    const m = anchored();
+    // 12 dB under the anchor: under the bar, and the hold is not real (count-only), but it is speech over the floor.
+    expect(feed(m, t(-32, 1500)).filter((s) => s.step.kind === "open")).toEqual([]);
+    m.press();
+    feed(m, t(-32, 1500));
+    expect(m.release()).toBe(false);
+    expect(m.level()).toBeCloseTo(-32, 0);
+    expect(feed(m, [...q(1500), ...t(-32, 1000)]).map((s) => s.step.kind)).toEqual(["open"]);
+  });
+
+  it("a stated limit (I-524, as 540a1f1): a press held over someone else's speech while the customer is silent anchors to that voice", () => {
+    const m = anchored();
+    m.press();
+    feed(m, t(-32, 800));
+    m.release();
+    // By level alone a neighbour 12 dB under and a quiet customer are the same (the test above).
+    expect(m.level()).toBeCloseTo(-32, 0);
+  });
+
   it("a tap after a real hold does not end the running shut", () => {
     const m = anchored();
     m.press();

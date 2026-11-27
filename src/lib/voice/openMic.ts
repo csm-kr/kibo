@@ -400,8 +400,9 @@ export function openMic(rules: OwnRules = { ownRule: OWN_RULE, ownReference: OWN
       hinted = false;
       return cut;
     },
-    /** The finger came up: what it held is the customer's level from now on. Returns whether it was a real hold
-     *  (above), which shuts the gate until the reply begins; any other release leaves a running shut as it is. */
+    /** The finger came up: what it held, if it carried speech, is the customer's level from now on. Returns whether it
+     *  was a real hold (above), which shuts the gate until the reply begins; any other release leaves a running shut
+     *  as it is. */
     release(): boolean {
       if (!held) return false;
       held = false;
@@ -414,7 +415,12 @@ export function openMic(rules: OwnRules = { ownRule: OWN_RULE, ownReference: OWN
       const speech = heldLevels.filter((db) => db >= over).length;
       const real = heldLevels.length * FRAME_MS >= SHORT_HOLD_MS && speech >= HOLD_SPEECH_FRAMES;
       if (real) shut = Math.round(SHUT_AFTER_HOLD_MS / FRAME_MS);
-      g.anchorTo(heldLevels);
+      // The level moves only to a hold that carried speech (the pre-anchor rule, 10 dB over the floor): a silent press
+      // in a quiet room anchored the gate to the room, -20 to -58 dB, and the next voice was taken as the customer's
+      // (I-524, kibo-fd 11-27). Not only to a real hold: a quiet customer the gate keeps out is let in by their hold.
+      // Stated limit, as 540a1f1: a press held over someone else's speech still anchors to that voice.
+      const voiced = floor !== null && heldLevels.filter((db) => db >= floor + SPEECH_OVER_FLOOR_DB).length >= HOLD_SPEECH_FRAMES;
+      if (voiced) g.anchorTo(heldLevels);
       heldLevels = [];
       return real;
     },
