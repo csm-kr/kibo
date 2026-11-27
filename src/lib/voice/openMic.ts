@@ -16,7 +16,7 @@ import { loudGate } from "./loudGate";
 //   lifted the level over the customer, loudGate.ts).
 // - Barge-in (I-474; owner 11-27: "it must listen while it speaks"): the phone holds exactly what KIBO plays
 //   (playRef.ts), so while it plays, a frame is judged against it. `coupling` is how far the microphone sits from what
-//   played (mic dB - reference dB), learnt as the 75th percentile over KIBO's voiced frames, the greeting clip's included,
+//   played (mic dB - reference dB), learnt as the median over KIBO's voiced frames (not the first of each stretch), the greeting clip's included,
 //   across replies: low with good echo cancellation, high with poor. A frame is the customer over KIBO when it is
 //   BARGE_OVER_REF_DB over the reference + coupling and within BARGE_UNDER_ANCHOR_DB of the customer's anchored level
 //   (so a neighbour under the bar never cuts KIBO off); BARGE_NEED of the last BARGE_WINDOW frames (0.32 s of speech
@@ -55,10 +55,16 @@ const VOICED_REF_DB = -50;
 /** The turn starts this many frames before the first frame over the bar (0.2 s, the gate's pre-roll). */
 const BARGE_PRE_ROLL = 5;
 
-/** The coupling's quantile: the customer's frames over the bar are kept out of it, so what remains is KIBO's echo, its
- *  pauses and the room; the median of that sat low (the frames before the echo arrives and KIBO's own pauses), and
- *  echo alone cut in at 0 dB coupling. */
-const COUPLING_QUANTILE = 0.75;
+/** The coupling's quantile. The median: a neighbour talking through KIBO's reply sits in it too, and a higher quantile
+ *  learnt the neighbour, not the echo, and held the bar over the customer (offline replay of the Live condition: cut
+ *  0.6-4.8 s late at the 75th percentile). */
+const COUPLING_QUANTILE = 0.5;
+/** The first frames of a playback stretch are not learnt: the echo has not arrived yet (up to ECHO_LAG_MAX_MS), and
+ *  those low frames pulled the median under the echo (echo alone cut in at 0 dB coupling, 240 ms delay). */
+const COUPLING_SKIP_FRAMES = 8;
+/** The customer's run, for the look-back: frames within this of their anchored level, with gaps up to RUN_GAP_FRAMES. */
+const RUN_UNDER_ANCHOR_DB = 12;
+const RUN_GAP_FRAMES = 6;
 
 function quantile(xs: number[], p: number): number {
   const s = [...xs].sort((a, b) => a - b);
@@ -90,6 +96,9 @@ export function openMic() {
   let wasDeaf = false;
   let playing = 0;
   let over: boolean[] = [];
+  /** Where the customer's current run began (frames since playback began), and frames since it last spoke. */
+  let runFirst = -1;
+  let runGap = 0;
   /** mic dB - reference dB on KIBO's voiced frames, across replies (the newest COUPLING_FRAMES). */
   const coupling: number[] = [];
 
@@ -99,18 +108,25 @@ export function openMic() {
   function playFrame(db: number, ref: number | null, barge: boolean): MicStep {
     playing++;
     const anchor = g.anchored ? g.level() : null;
+    if (anchor !== null && db >= anchor - RUN_UNDER_ANCHOR_DB) {
+      if (runFirst < 0) runFirst = playing;
+      runGap = 0;
+    } else if (runFirst >= 0 && ++runGap > RUN_GAP_FRAMES) runFirst = -1;
     const isOver =
       barge && anchor !== null && db >= anchor - BARGE_UNDER_ANCHOR_DB && db >= (ref ?? -Infinity) + couplingDb() + BARGE_OVER_REF_DB;
     // The customer's frames are not KIBO's echo: they stay out of the coupling.
-    if (!isOver && ref !== null && ref >= VOICED_REF_DB) {
+    if (!isOver && ref !== null && ref >= VOICED_REF_DB && playing > COUPLING_SKIP_FRAMES) {
       coupling.push(db - ref);
       if (coupling.length > COUPLING_FRAMES) coupling.shift();
     }
     over.push(isOver);
     if (over.length > BARGE_WINDOW) over.shift();
     if (!barge || over.filter(Boolean).length < BARGE_NEED) return NONE;
-    const back = Math.min(LOOK_BACK_FRAMES, playing, over.length - over.indexOf(true) + BARGE_PRE_ROLL);
+    // From the start of the customer's run (their first words, before the bar was reached), else the first frame over.
+    const first = runFirst >= 0 ? playing - runFirst + 1 : over.length - over.indexOf(true);
+    const back = Math.min(LOOK_BACK_FRAMES, playing, first + BARGE_PRE_ROLL);
     over = [];
+    runFirst = -1;
     g.openNow(back * FRAME_MS);
     underMs = 0;
     hinted = false;
@@ -125,6 +141,8 @@ export function openMic() {
       if (deaf && !wasDeaf) {
         playing = 0;
         over = [];
+        runFirst = -1;
+        runGap = 0;
       }
       wasDeaf = deaf;
       if (held) {
@@ -180,6 +198,8 @@ export function openMic() {
       heldLevels = [];
     },
     level: () => g.level(),
+    /** A first turn (or a hold) has set the customer's level. */
+    anchored: () => g.anchored,
     epoch: () => g.epoch,
   };
 }

@@ -134,6 +134,9 @@ interface Run {
   respTools: boolean;
   /** The running response's tool call names; a new array per response, so a late answer still reads its own. */
   respCalls: string[];
+  /** A reply that opened the order review (requestCheckout) is under way or still playing: no barge-in over it, even
+   *  before the session's status has reached `confirming` (the review's spoken confirm guard). */
+  reviewReply: boolean;
   /** What the AI said aloud for one utteranceSeq, for offerScheduling.ts. */
   said: { seq: number; text: string };
   /** The connection uses an ephemeral token (offerChoices NON_BLOCKING there), not the relay. */
@@ -365,8 +368,11 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
     // Barge-in (I-474): where a press may cut KIBO off, so may the voice. Then the gate is deaf only while KIBO's
     // voice plays (and its mute tail), not for a whole reply: in its pauses and while a tool call runs it hears as
     // usual, and while it plays openMic judges each frame against what plays (playRef.ts).
-    const canCut = o.bargeIn === true && r.live !== null && CUT_IN_STATES.has(o.status) && r.clip === null;
     const playing = aiSpeaking(r);
+    if (!playing && !turns.responding) r.reviewReply = false;
+    // Only once a first turn has set the customer's level: before that (Live's own greeting on the relay, a failed
+    // clip) a neighbour could open a turn inside it.
+    const canCut = o.bargeIn === true && r.live !== null && CUT_IN_STATES.has(o.status) && r.clip === null && !r.reviewReply && mic.anchored();
     const deaf = canCut ? playing : playing || (turns.responding && !r.dropReply);
     const step = mic.frame(frameDb(frame), deaf, r.clip !== null, canCut, playing ? r.ref.at(t) : null);
     if (deaf && !wasDeaf) played.length = 0;
@@ -652,7 +658,10 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
       if (r.sources.size === 0) rest(r);
     }
     const calls = m.toolCall?.functionCalls ?? [];
-    for (const c of calls) r.respCalls.push(c.name ?? "");
+    for (const c of calls) {
+      r.respCalls.push(c.name ?? "");
+      if (c.name === "requestCheckout") r.reviewReply = true;
+    }
     if (calls.length > 0) runTools(r, id, calls);
     if (m.goAway) void reconnect(r);
   }
@@ -829,6 +838,7 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
       respHeard: false,
       respTools: false,
       respCalls: [],
+      reviewReply: false,
       said: { seq: -1, text: "" },
       direct: false,
       misses: 0,

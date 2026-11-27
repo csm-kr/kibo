@@ -195,6 +195,45 @@ test.describe("open microphone (VOICE_INPUT=open)", () => {
     await expect.poll(() => live.sent(), { timeout: 5000 }).toEqual(["audio", "end", "audio", "end"]);
   });
 
+  test("P2: barge-in: the gap inside a two-part reply (KIBO spoke, a tool call runs) hears the customer, and the rest of that reply is dropped (I-474)", async ({ page, request }) => {
+    const live = await fakeLive(page);
+    await openPhone(page, request);
+    await page.getByRole("button", { name: "마이크 켜기" }).click();
+    await expect(mic(page)).toHaveAttribute("data-voice-state", "ready");
+    await say(page, "enrol-ko");
+    await expect.poll(() => live.sent(), { timeout: 5000 }).toEqual(["audio", "end"]);
+    // The first part of the reply plays and ends; the turn is not complete (a tool call would run now).
+    live.speak(1500);
+    await expect(mic(page)).toHaveAttribute("data-voice-state", "speaking");
+    // Its audio ends (1.5 s and the 300 ms mute tail); the button keeps showing "speaking" until the turn completes,
+    // but the phone hears again.
+    await page.waitForTimeout(2300);
+    const said = say(page, "hero-ko");
+    await expect(mic(page)).toHaveAttribute("data-voice-state", "listening", { timeout: 2000 });
+    await expect.poll(() => live.sent()).toEqual(["audio", "end", "audio"]);
+    // The second part of that reply arrives late: it is not played over the customer.
+    live.speak(1000);
+    await page.waitForTimeout(500);
+    await expect(mic(page)).toHaveAttribute("data-voice-state", "listening");
+    await said;
+  });
+
+  test("P2 to P4: no barge-in over the reply that opens the order review, before the status has reached it (I-474)", async ({ page, request }) => {
+    const live = await fakeLive(page);
+    await openPhone(page, request);
+    await page.getByRole("button", { name: "마이크 켜기" }).click();
+    await expect(mic(page)).toHaveAttribute("data-voice-state", "ready");
+    await say(page, "enrol-ko");
+    await expect.poll(() => live.sent(), { timeout: 5000 }).toEqual(["audio", "end"]);
+    // Live opens the review and reads it out; the customer talks over the readout.
+    live.call("다 됐어요. 결제할게요.", "requestCheckout");
+    live.speak(6000);
+    await expect(mic(page)).toHaveAttribute("data-voice-state", "speaking");
+    await say(page, "hero-ko");
+    await expect(mic(page)).toHaveAttribute("data-voice-state", "speaking");
+    expect(live.sent()).toEqual(["audio", "end"]);
+  });
+
   test("P3: speech under the customer's level for about 3 s shows the hint to hold", async ({ page, request }, info) => {
     const live = await fakeLive(page);
     await openPhone(page, request);
