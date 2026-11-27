@@ -1,0 +1,120 @@
+--- a/src/lib/voice/openMic.ts
++++ b/src/lib/voice/openMic.ts
+@@ -65,6 +65,17 @@
+ /** The customer's run, for the look-back: frames within this of their anchored level, with gaps up to RUN_GAP_FRAMES. */
+ const RUN_UNDER_ANCHOR_DB = 12;
+ const RUN_GAP_FRAMES = 6;
++// Variant A18 (kibo-59, 11-27): no hold, no drop, no relearn. Barge-in is armed only while KIBO's learnt echo (the
++// median reference + the coupling, learnt as cd8ca90 learns it) sits ARM_DB or more under the customer's level;
++// under that the reply is half-duplex. Breaker: a cut after which the microphone falls to the room within the echo's
++// lag and stays there 0.3 s is a self-cut; at 2, barge-in is off for the session.
++export let ARM_DB = 24;
++/** The quantile of (mic - ref) for the arming echo level only (the bar keeps the median). */
++export const ARM_Q = 0.5;
++const BREAK_LAG_FRAMES = 10;
++const BREAK_QUIET_FRAMES = 8;
++const BREAK_ROOM_DB = 6;
++const BREAK_CUTS_OFF = 2;
+ 
+ function quantile(xs: number[], p: number): number {
+   const s = [...xs].sort((a, b) => a - b);
+@@ -79,7 +90,7 @@
+   | { kind: "close" }
+   | { kind: "hint" }
+   /** Barge-in: stop KIBO, then open the turn as "open" does; `back` reaches into the frames heard while deaf. */
+-  | { kind: "barge"; back: number; own: boolean };
++  | { kind: "barge"; back: number; own: boolean; hold: false };
+ const NONE: MicStep = { kind: "none" };
+ 
+ export function openMic() {
+@@ -101,23 +112,44 @@
+   let runGap = 0;
+   /** mic dB - reference dB on KIBO's voiced frames, across replies (the newest COUPLING_FRAMES). */
+   const coupling: number[] = [];
++  const refs: number[] = [];
++  let room: number | null = null;
++  let after: { n: number; quiet: number } | null = null;
++  const log = { echo: 0, off: false };
++  let armed = false;
++  const arms: { gap: number | null; armed: boolean }[] = [];
++  const echoDb = () => (coupling.length >= COUPLING_MIN_FRAMES ? quantile(refs, 0.5) + quantile(coupling, ARM_Q) : null);
++  const armGap = () => {
++    const e = echoDb();
++    return g.anchored && e !== null ? g.level()! - e : null;
++  };
+ 
+   const couplingDb = () => (coupling.length >= COUPLING_MIN_FRAMES ? quantile(coupling, COUPLING_QUANTILE) : COUPLING_DEFAULT_DB);
+ 
+   /** One frame while KIBO plays: learns the coupling, and returns a barge step when the customer talks over KIBO. */
+   function playFrame(db: number, ref: number | null, barge: boolean): MicStep {
+     playing++;
++    // Armed or not is decided as the playback starts and holds for it (kibo-1b: a reply never switches mode).
++    if (playing === 1) {
++      const gap = armGap();
++      armed = gap !== null && gap >= ARM_DB;
++      arms.push({ gap, armed });
++    }
+     const anchor = g.anchored ? g.level() : null;
+     if (anchor !== null && db >= anchor - RUN_UNDER_ANCHOR_DB) {
+       if (runFirst < 0) runFirst = playing;
+       runGap = 0;
+     } else if (runFirst >= 0 && ++runGap > RUN_GAP_FRAMES) runFirst = -1;
+     const isOver =
+-      barge && anchor !== null && db >= anchor - BARGE_UNDER_ANCHOR_DB && db >= (ref ?? -Infinity) + couplingDb() + BARGE_OVER_REF_DB;
++      barge && !log.off && armed && anchor !== null && db >= anchor - BARGE_UNDER_ANCHOR_DB && db >= (ref ?? -Infinity) + couplingDb() + BARGE_OVER_REF_DB;
+     // The customer's frames are not KIBO's echo: they stay out of the coupling.
+     if (!isOver && ref !== null && ref >= VOICED_REF_DB && playing > COUPLING_SKIP_FRAMES) {
+       coupling.push(db - ref);
+-      if (coupling.length > COUPLING_FRAMES) coupling.shift();
++      refs.push(ref);
++      if (coupling.length > COUPLING_FRAMES) {
++        coupling.shift();
++        refs.shift();
++      }
+     }
+     over.push(isOver);
+     if (over.length > BARGE_WINDOW) over.shift();
+@@ -130,7 +162,8 @@
+     g.openNow(back * FRAME_MS);
+     underMs = 0;
+     hinted = false;
+-    return { kind: "barge", back, own: g.anchored && !g.fromCap };
++    after = { n: 0, quiet: 0 };
++    return { kind: "barge", back, own: g.anchored && !g.fromCap, hold: false };
+   }
+ 
+   return {
+@@ -150,6 +183,7 @@
+         return NONE;
+       }
+       if (deaf) {
++        after = null;
+         inClip ||= clip;
+         if (inClip) g.hearClip(db);
+         if (g.isOpen) {
+@@ -159,6 +193,16 @@
+         return playFrame(db, ref, barge && !inClip);
+       }
+       inClip = false;
++      if (after) {
++        after.n++;
++        if (room !== null && db <= room + BREAK_ROOM_DB) {
++          if (++after.quiet >= BREAK_QUIET_FRAMES) {
++            log.echo++;
++            log.off ||= log.echo >= BREAK_CUTS_OFF;
++            after = null;
++          }
++        } else if (after.quiet > 0 || after.n > BREAK_LAG_FRAMES) after = null;
++      } else room = room === null ? db : Math.min(db, room + 0.04);
+       const was = g.isOpen;
+       const open = g.push(db);
+       heard++;
+@@ -201,5 +245,8 @@
+     /** A first turn (or a hold) has set the customer's level. */
+     anchored: () => g.anchored,
+     epoch: () => g.epoch,
++    bargeLog: () => ({ ...log }),
++    armGap,
++    armLog: () => arms.slice(),
+   };
+ }

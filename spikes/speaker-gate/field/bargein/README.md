@@ -48,6 +48,13 @@ E=$(mktemp -d); git archive 5035e5a src/lib/voice/loudGate.ts src/lib/voice/open
 npx tsx $B/bargein.mts --field $E > $B/bargein-5035e5a.txt
 npx tsx $B/burst.mts --field $E > $B/burst-5035e5a.txt
 npx tsx $B/cascade.mts --field $E > $B/cascade-5035e5a.txt
+# shape.mts and umodel.mts: each build is cd8ca90's three voice files plus its patch; the outputs drop no lines
+for v in a18-arm24 e1 e1t e1p e2 e2b e2bu; do G=$(mktemp -d); git archive cd8ca90 src/lib/voice/loudGate.ts src/lib/voice/openMic.ts src/lib/voice/playRef.ts | tar -x -C $G; (cd $G && patch -s -p1) < $B/builds/$v.patch; eval "G_${v//-/_}=$G/src/lib/voice/loudGate.ts"; done
+npx tsx $B/shape.mts --field $D --gate $G_a18_arm24 --quick --only 1 > $B/shape-a18-arm24.txt
+npx tsx $B/shape.mts --field $D --gate $G_e1 --quick --only 1 > $B/shape-e1.txt   # likewise e1t, e1p
+npx tsx $B/shape.mts --field $D --gate $G_e2 --quick > $B/shape-e2.txt            # likewise e2b
+npx tsx $B/shape.mts --field $D --gate $G_e2bu --quick --only f1,f2 > $B/shape-e2bu.txt
+npx tsx $B/umodel.mts --field $D --gate $G_e1 > $B/umodel.txt
 ```
 
 Each output starts with the sha1 of the gate, openMic and playRef files it ran. Section 10 and section 13's one-word answers need the bench TTS folder, which is git-ignored; without it, section 10 prints "skipped" and section 13 leaves the words out. A full run of `bargein.mts` takes about 10 minutes, `cascade.mts` about 2.
@@ -130,6 +137,38 @@ The next candidate, A18 (kibo-59, 11-27; `--quick` on a copy of `cd8ca90`'s open
   - Learning the coupling only from frames where the microphone follows the reference.
   - A neighbour with no pauses: the rehearsal's loops pause for 1.5 s.
 - A lower quantile of (mic - reference) for the echo level is out. With nobody talking, it keeps the gap at 20-27 dB at -10 and -5 dB coupling, so it would arm where KIBO cuts itself off. KIBO's word onsets, before their echo arrives, pull it down.
+
+The reference's shape, E1 and E2 (kibo-59, 11-27; `shape.mts`, `--quick` only; no go on either):
+- Bar "S" was written by kibo-59 at about 11:25 KST, before any number. It is in `shape.mts`'s header. A pass on the clean and speaker models alone is not a go.
+- A third echo model, "canceller" (`session.ts` `canceller`):
+  - the echo's level wanders ±10 dB over 0.5-2 s;
+  - it bursts +15 dB for 0.2-0.5 s, at random and after the customer's speech;
+  - a residue 10 dB under it follows its loudness but not its shape.
+  The sizes are guesses, fixed before the first number.
+- The builds are patches on `cd8ca90`'s three voice files (`builds/*.patch`; `a18-arm24` is A18). E1 and later builds take the frame-aligned reference (`Ref.raw`, `session.ts`'s sixth `frame` argument).
+- `shape-a18-arm24.txt` checks the script against A18. It reproduces A18's known arming: with nobody talking, every reply down to -25 dB; with a neighbour, 2-9 of 15 at -40 to -30, and none with a neighbour who never pauses.
+- E1 (`shape-e1.txt`): the coupling is a regression of the mic's frame power on the lagged power of what played. The coupling used is the slope plus 2 standard errors.
+  - S1 passes, S2 fails: with any neighbour, 0 of 15 replies armed in every cell, under all three models.
+  - With nobody talking, the fit is within 1-2 dB on clean and speaker.
+  - The neighbour falls out of the slope's expectation but not its noise. At -40 dB the echo is 28 dB under the neighbour, and the coupling used floors near -17 dB whatever the truth.
+  - Variants (`shape-e1t.txt`, `shape-e1p.txt`): a 30 s memory moves the floor 3 dB. The point slope arms 1-12 of 15, but under-reads the echo by 40-60 dB in its low tail and gave 3 false cut-ins on the canceller model.
+- E2 (`shape-e2.txt`): in a reply E1 does not arm, a trigger is tested for whether the stretch's power is explained by what played (one gain, any lag, no intercept). Three or more unexplained frames at anchor - 6 make it a person.
+  - Fails S1 (13 false cut-ins, all on the canceller model), S3 (order lines with the neighbour at -40 to -25: 81-86% cut in), S4 and S7 (+10 dB on the canceller model: self-cuts from -30 dB), and S6.
+  - S2 and S5 pass by construction.
+  - S3's misses mostly never reached the test: the trigger's coupling term, inflated by the person's own quieter frames and the neighbour, put the bar over the customer.
+- E2b (`shape-e2b.txt`), a variant chosen after the numbers: in a reply E1 does not arm, the trigger is anchor - 6 alone.
+  - Order lines with the neighbour at -40 to -25: 430 of 432 cut in, 419 with the start kept; no cascade (S6 100%/98%, the same as without the short line).
+  - The echo side gets worse: 11 false cut-ins on the copy models at -5 and 0 dB, 96 on the canceller model from -25 dB; +10 dB self-cuts from -14 dB on the copy models and from -30 dB on the canceller model.
+- `shape-e2bu.txt` (E2b with arming off) answers kibo-59's two questions:
+  - The neighbour's power counts as unexplained and helps a quiet customer over: hero-en at -30 dB cut in 33% alone, 58-61% with a neighbour, the start kept in 8-31%.
+  - Short lines: hero-en cut to 0.8-1.2 s cut in 75-100%, nearly all sent whole. pay-en cuts in 3-14% and yes-en 19-33%.
+- U (`umodel.mts`, `umodel.txt`): per 0.6-1.2 s stretch of echo alone, the 3rd-highest frame left after that one-gain fit, against the stretch's median voiced level. A stretch with echo + U at anchor - 6 or more is a cut under E2b.
+  - With 20-frame stretches, the median and 90th percentile are -7 to -10 and -4 to -5 dB on clean, -4 and -2 dB on speaker, and -3 and +2 to +2.5 dB on canceller.
+  - The owner's talk-over take is to give U for a real phone. Until then the echo side is unknown.
+- Chromium's own echo canceller on a fake capture file (`--use-fake-device-for-media-stream` with a capture file) was a dead end.
+  - With the output muted, the canceller got no reference: with noise suppression and gain control off it removed 0.3-0.6 dB, including with the reference sent as WebRTC far-end audio.
+  - Giving it a reference would have played KIBO's voice out of the computer's speakers.
+  - Such a loop could not show loudspeaker distortion, a room or a phone's own clock in any case.
 
 Limits:
 - The rise of 3 dB was chosen on these same echo models (51 echo cuts and 54 customer cuts on other seeds), so the best copy's pass is in-sample. A real phone's residual echo may sit differently against the learnt coupling.

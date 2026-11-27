@@ -1,0 +1,270 @@
+--- a/src/lib/voice/openMic.ts
++++ b/src/lib/voice/openMic.ts
+@@ -65,6 +65,38 @@
+ /** The customer's run, for the look-back: frames within this of their anchored level, with gaps up to RUN_GAP_FRAMES. */
+ const RUN_UNDER_ANCHOR_DB = 12;
+ const RUN_GAP_FRAMES = 6;
++// Variant A18 (kibo-59, 11-27): no hold, no drop, no relearn. Barge-in is armed only while KIBO's learnt echo (the
++// median reference + the coupling, learnt as cd8ca90 learns it) sits ARM_DB or more under the customer's level;
++// under that the reply is half-duplex. Breaker: a cut after which the microphone falls to the room within the echo's
++// lag and stays there 0.3 s is a self-cut; at 2, barge-in is off for the session.
++export let ARM_DB = 24;
++/** The quantile of (mic - ref) for the arming echo level only (the bar keeps the median). */
++export const ARM_Q = 0.5;
++const BREAK_LAG_FRAMES = 10;
++const BREAK_QUIET_FRAMES = 8;
++const BREAK_ROOM_DB = 6;
++const BREAK_CUTS_OFF = 2;
++// Variant E1 (kibo-59, 11-27): the coupling is the slope of the mic's frame power on the lagged power of what played
++// in each frame (Ref.raw), at the lag of the best correlation among 0..FIT_LAGS-1 frames, with exponential forgetting.
++// Powers of unrelated sounds add, so a neighbour or the room that does not move with what KIBO plays adds to the
++// intercept and to the noise of the slope, not to the slope. The arming echo level is the median voiced frame level
++// of what played + that slope (dB); the trigger keeps cd8ca90's form (the loudest reference in the window + coupling).
++const FIT_LAGS = 9;
++export let FIT_TAU_FRAMES = 100;
++const FIT_MIN_FRAMES = 50;
++// Fail closed: the coupling used is the slope's upper bound, slope + FIT_SE * its standard error, so noise from a
++// neighbour makes the echo look louder (barge-in off), never quieter. The error counts min(frames, 2 * tau) / 4
++// independent frames (speech envelopes move together over about 160 ms). A slope at or under 0 counts as 0.
++const FIT_SE = 2;
++// Variant E2 (kibo-59, 11-27), on E1: a playback E1 does not arm can still be cut, after a shape test at the trigger.
++// The trigger is A18's without the arming condition. Over the stretch from the run's first frame (SHAPE_MIN_FRAMES to
++// LOOK_BACK_FRAMES frames), one gain >= 0 per lag 0..FIT_LAGS-1 (no intercept) fits the mic's frame power to the
++// frame-aligned reference power, and the lag with the least leftover is kept. SHAPE_NEED or more frames whose
++// unexplained power (mic - gain * reference) reaches anchor - BARGE_UNDER_ANCHOR_DB make it a person: cut, sent at once
++// from the run's first frame. Otherwise it is KIBO's echo: no cut, nothing held, and the stretch's frames go into the
++// fit.
++const SHAPE_MIN_FRAMES = 15;
++const SHAPE_NEED = 3;
+ 
+ function quantile(xs: number[], p: number): number {
+   const s = [...xs].sort((a, b) => a - b);
+@@ -79,7 +111,7 @@
+   | { kind: "close" }
+   | { kind: "hint" }
+   /** Barge-in: stop KIBO, then open the turn as "open" does; `back` reaches into the frames heard while deaf. */
+-  | { kind: "barge"; back: number; own: boolean };
++  | { kind: "barge"; back: number; own: boolean; hold: false };
+ const NONE: MicStep = { kind: "none" };
+ 
+ export function openMic() {
+@@ -101,23 +133,112 @@
+   let runGap = 0;
+   /** mic dB - reference dB on KIBO's voiced frames, across replies (the newest COUPLING_FRAMES). */
+   const coupling: number[] = [];
++  const refs: number[] = [];
++  let room: number | null = null;
++  let after: { n: number; quiet: number } | null = null;
++  const log = { echo: 0, off: false };
++  let armed = false;
++  const arms: { gap: number | null; armed: boolean; able: boolean; c: number | null; point: number | null; lag: number | null; rho: number | null }[] = [];
++  const echoDb = () => (refs.length >= COUPLING_MIN_FRAMES && slope() !== null ? quantile(refs, 0.5) + couplingDb() : null);
++  const armGap = () => {
++    const e = echoDb();
++    return g.anchored && e !== null ? g.level()! - e : null;
++  };
+ 
+-  const couplingDb = () => (coupling.length >= COUPLING_MIN_FRAMES ? quantile(coupling, COUPLING_QUANTILE) : COUPLING_DEFAULT_DB);
++  // This playback's frames: mic power, the frame-aligned reference power, and whether the frame is in the fit yet.
++  let mpH: number[] = [];
++  let rpH: number[] = [];
++  let learntH: boolean[] = [];
++  const shapes: { person: boolean; frames: number; unexplained: number; lag: number; gainDb: number }[] = [];
++  const fit = { n: 0, m: 0, mm: 0, r: new Array(FIT_LAGS).fill(0), rr: new Array(FIT_LAGS).fill(0), mr: new Array(FIT_LAGS).fill(0) };
++  function learnAt(i: number) {
++    learntH[i] = true;
++    const ma = mpH[i];
++    const a = 1 / Math.min(++fit.n, FIT_TAU_FRAMES);
++    fit.m += a * (ma - fit.m);
++    fit.mm += a * (ma * ma - fit.mm);
++    for (let l = 0; l < FIT_LAGS; l++) {
++      const x = i - l >= 0 ? rpH[i - l] : 0;
++      fit.r[l] += a * (x - fit.r[l]);
++      fit.rr[l] += a * (x * x - fit.rr[l]);
++      fit.mr[l] += a * (ma * x - fit.mr[l]);
++    }
++  }
++  function slope(): { gain: number; lag: number; rho: number; point: number } | null {
++    if (fit.n < FIT_MIN_FRAMES) return null;
++    const vm = fit.mm - fit.m * fit.m;
++    const nEff = Math.min(fit.n, 2 * FIT_TAU_FRAMES) / 4;
++    let best: { gain: number; lag: number; rho: number; point: number } | null = null;
++    for (let l = 0; l < FIT_LAGS; l++) {
++      const cov = fit.mr[l] - fit.m * fit.r[l];
++      const vr = fit.rr[l] - fit.r[l] * fit.r[l];
++      if (vr <= 1e-20 || vm <= 1e-20) continue;
++      const rho = cov / Math.sqrt(vm * vr);
++      if (best && rho <= best.rho) continue;
++      const point = Math.max(0, cov / vr);
++      const se = Math.sqrt(Math.max(0, vm - (cov * cov) / vr) / (vr * nEff));
++      best = { gain: point + FIT_SE * se, lag: l, rho, point };
++    }
++    return best;
++  }
++  const couplingDb = () => {
++    const f = slope();
++    return f === null ? COUPLING_DEFAULT_DB : 10 * Math.log10(Math.max(f.gain, 1e-8));
++  };
+ 
+-  /** One frame while KIBO plays: learns the coupling, and returns a barge step when the customer talks over KIBO. */
+-  function playFrame(db: number, ref: number | null, barge: boolean): MicStep {
++  /** E2's test over the last `n` frames: a person when SHAPE_NEED frames' unexplained power reaches the bar. */
++  function shapeTest(n: number, anchor: number): boolean {
++    const end = mpH.length;
++    const bar = 10 ** ((anchor - BARGE_UNDER_ANCHOR_DB) / 10);
++    let best: { ssr: number; count: number; lag: number; gain: number } | null = null;
++    for (let l = 0; l < FIT_LAGS; l++) {
++      let sxy = 0;
++      let sxx = 0;
++      for (let i = end - n; i < end; i++) {
++        const x = i - l >= 0 ? rpH[i - l] : 0;
++        sxy += mpH[i] * x;
++        sxx += x * x;
++      }
++      const gain = sxx > 0 ? Math.max(0, sxy / sxx) : 0;
++      let ssr = 0;
++      let count = 0;
++      for (let i = end - n; i < end; i++) {
++        const r = mpH[i] - gain * (i - l >= 0 ? rpH[i - l] : 0);
++        ssr += r * r;
++        if (r >= bar) count++;
++      }
++      if (!best || ssr < best.ssr) best = { ssr, count, lag: l, gain };
++    }
++    const person = best!.count >= SHAPE_NEED;
++    shapes.push({ person, frames: n, unexplained: best!.count, lag: best!.lag, gainDb: 10 * Math.log10(Math.max(best!.gain, 1e-8)) });
++    return person;
++  }
++
++  /** One frame while KIBO plays: learns the coupling, and returns a barge step when the customer talks over KIBO. */
++  function playFrame(db: number, ref: number | null, raw: number | null, barge: boolean): MicStep {
+     playing++;
++    mpH.push(10 ** (db / 10));
++    rpH.push(raw === null ? 0 : 10 ** (raw / 10));
++    learntH.push(false);
++    // Armed or not is decided as the playback starts and holds for it (kibo-1b: a reply never switches mode).
++    if (playing === 1) {
++      const gap = armGap();
++      armed = gap !== null && gap >= ARM_DB;
++      const f = slope();
++      arms.push({ gap, armed, able: !log.off, c: f ? 10 * Math.log10(Math.max(f.gain, 1e-8)) : null, point: f ? 10 * Math.log10(Math.max(f.point, 1e-8)) : null, lag: f ? f.lag : null, rho: f ? f.rho : null });
++    }
+     const anchor = g.anchored ? g.level() : null;
+     if (anchor !== null && db >= anchor - RUN_UNDER_ANCHOR_DB) {
+       if (runFirst < 0) runFirst = playing;
+       runGap = 0;
+     } else if (runFirst >= 0 && ++runGap > RUN_GAP_FRAMES) runFirst = -1;
+     const isOver =
+-      barge && anchor !== null && db >= anchor - BARGE_UNDER_ANCHOR_DB && db >= (ref ?? -Infinity) + couplingDb() + BARGE_OVER_REF_DB;
++      barge && !log.off && anchor !== null && db >= anchor - BARGE_UNDER_ANCHOR_DB && db >= (ref ?? -Infinity) + couplingDb() + BARGE_OVER_REF_DB;
+     // The customer's frames are not KIBO's echo: they stay out of the coupling.
+-    if (!isOver && ref !== null && ref >= VOICED_REF_DB && playing > COUPLING_SKIP_FRAMES) {
+-      coupling.push(db - ref);
+-      if (coupling.length > COUPLING_FRAMES) coupling.shift();
++    if (!isOver) learnAt(mpH.length - 1);
++    if (!isOver && raw !== null && raw >= VOICED_REF_DB && playing > COUPLING_SKIP_FRAMES) {
++      refs.push(raw);
++      if (refs.length > COUPLING_FRAMES) refs.shift();
+     }
+     over.push(isOver);
+     if (over.length > BARGE_WINDOW) over.shift();
+@@ -125,20 +246,34 @@
+     // From the start of the customer's run (their first words, before the bar was reached), else the first frame over.
+     const first = runFirst >= 0 ? playing - runFirst + 1 : over.length - over.indexOf(true);
+     const back = Math.min(LOOK_BACK_FRAMES, playing, first + BARGE_PRE_ROLL);
++    if (!armed) {
++      const n = Math.min(LOOK_BACK_FRAMES, playing, Math.max(SHAPE_MIN_FRAMES, first + BARGE_PRE_ROLL));
++      if (!shapeTest(n, anchor!)) {
++        for (let i = mpH.length - n; i < mpH.length; i++) if (!learntH[i]) learnAt(i);
++        over = [];
++        runFirst = -1;
++        return NONE;
++      }
++    }
+     over = [];
+     runFirst = -1;
+     g.openNow(back * FRAME_MS);
+     underMs = 0;
+     hinted = false;
+-    return { kind: "barge", back, own: g.anchored && !g.fromCap };
++    after = { n: 0, quiet: 0 };
++    return { kind: "barge", back, own: g.anchored && !g.fromCap, hold: false };
+   }
+ 
+   return {
+     /** One microphone frame's level. `deaf`: the phone's voice plays or a reply is under way. `clip`: that voice is the
+      *  greeting clip. `barge`: the hook allows a cut-in by voice now (see the barge-in rule above). `ref`: the loudest
+      *  KIBO's own voice could be in this frame (playRef.ts), null when nothing plays. */
+-    frame(db: number, deaf: boolean, clip = false, barge = false, ref: number | null = null): MicStep {
++    frame(db: number, deaf: boolean, clip = false, barge = false, ref: number | null = null, raw: number | null = null): MicStep {
+       if (deaf && !wasDeaf) {
++        // Nothing played just before this playback: the lagged reference starts silent.
++        mpH = [];
++        rpH = [];
++        learntH = [];
+         playing = 0;
+         over = [];
+         runFirst = -1;
+@@ -150,15 +285,26 @@
+         return NONE;
+       }
+       if (deaf) {
++        after = null;
+         inClip ||= clip;
+         if (inClip) g.hearClip(db);
+         if (g.isOpen) {
+           g.interrupt();
+           return { kind: "close" };
+         }
+-        return playFrame(db, ref, barge && !inClip);
++        return playFrame(db, ref, raw, barge && !inClip);
+       }
+       inClip = false;
++      if (after) {
++        after.n++;
++        if (room !== null && db <= room + BREAK_ROOM_DB) {
++          if (++after.quiet >= BREAK_QUIET_FRAMES) {
++            log.echo++;
++            log.off ||= log.echo >= BREAK_CUTS_OFF;
++            after = null;
++          }
++        } else if (after.quiet > 0 || after.n > BREAK_LAG_FRAMES) after = null;
++      } else room = room === null ? db : Math.min(db, room + 0.04);
+       const was = g.isOpen;
+       const open = g.push(db);
+       heard++;
+@@ -201,5 +347,10 @@
+     /** A first turn (or a hold) has set the customer's level. */
+     anchored: () => g.anchored,
+     epoch: () => g.epoch,
++    bargeLog: () => ({ ...log }),
++    armGap,
++    armLog: () => arms.slice(),
++    fit: () => slope(),
++    shapeLog: () => shapes.slice(),
+   };
+ }
+--- a/src/lib/voice/playRef.ts
++++ b/src/lib/voice/playRef.ts
+@@ -48,5 +48,21 @@
+       }
+       return best;
+     },
++    /** E1: the level of what played in the 40 ms ending at `t` (power mean over the 10 ms steps), no lag window. */
++    raw(t: number): number | null {
++      const from = t - FRAME_MS / 1000;
++      let s = 0;
++      let n = 0;
++      for (const c of chunks) {
++        if (c.end <= from || c.at >= t) continue;
++        const i0 = Math.max(0, Math.floor(((from - c.at) * 1000) / STEP_MS));
++        const i1 = Math.min(c.env.length, Math.ceil(((t - c.at) * 1000) / STEP_MS));
++        for (let i = i0; i < i1; i++) {
++          s += 10 ** (c.env[i] / 10);
++          n++;
++        }
++      }
++      return n ? 10 * Math.log10(Math.max(s / (FRAME_MS / STEP_MS), 1e-10)) : null;
++    },
+   };
+ }

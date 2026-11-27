@@ -11,6 +11,7 @@
 //   "bargeHeard" sends it (from the barge's look-back) and "bargeDropped" sends nothing. Older builds send at the barge,
 //   and so does a barge with hold false (5035e5a: a cut that does not look like KIBO's echo goes up at once).
 import { FRAME, SR } from "../firstline/mix";
+import { rng } from "./echo";
 
 export interface Step {
   kind: string;
@@ -20,7 +21,8 @@ export interface Step {
   echo?: boolean;
 }
 export interface Mic {
-  frame(db: number, deaf: boolean, clip?: boolean, barge?: boolean, ref?: number | null): Step;
+  /** `raw`: what played in the frame itself (Ref.raw), for builds that find the echo's lag themselves. */
+  frame(db: number, deaf: boolean, clip?: boolean, barge?: boolean, ref?: number | null, raw?: number | null): Step;
   level(): number | null;
   anchored?(): boolean;
   epoch?(): number;
@@ -30,6 +32,8 @@ export interface Ref {
   add(at: number, samples: Float32Array, rate: number): void;
   clear(): void;
   at(t: number): number | null;
+  /** The level of what played in the 40 ms ending at `t`, with no lag window; builds without it get null. */
+  raw?(t: number): number | null;
 }
 /** What the phone plays, and its echo at speech RMS 0 dB (echo.ts unitEcho). */
 export interface Voice {
@@ -66,6 +70,12 @@ export interface Session {
   /** Customer lines placed `at` ms after reply k starts, already at their level. A cut moves every later reply, so a
    *  line meant for a reply goes here rather than into `cust`. */
   lines?: { k: number; at: number; x: Float32Array }[];
+  /** The "canceller" echo model (kibo-59, 11-27): what a phone's echo canceller leaves, not a fixed copy of what played.
+   *  The echo's level wanders (a new target in -10..+10 dB every 0.5-2 s, linear in dB between them); it jumps 15 dB
+   *  for 0.2-0.5 s when the canceller re-adapts, at random (about once every 6 s) and 0-0.3 s after each end of the
+   *  customer's speech (0.2 s or more of it); and a residue of white noise follows the echo's loudness (smoothed over
+   *  300 ms, 10 dB under it) but not its shape. Seeded. */
+  canceller?: { seed: number };
 }
 
 export interface Play {
@@ -113,6 +123,59 @@ export interface Result {
 }
 
 const MUTE_TAIL_MS = 300;
+
+function canceller(seed: number) {
+  const r = rng(seed);
+  const nr = rng(seed ^ 0x5bd1e995);
+  // The bursts after the customer's speech draw from their own stream, so the wander and the random bursts stay the
+  // same whether or not a customer line is placed (paired sessions).
+  const cr = rng(seed ^ 0x27d4eb2d);
+  const knot = () => (2 * r() - 1) * 10;
+  let k0 = 0;
+  let v0 = knot();
+  let k1 = 500 + r() * 1500;
+  let v1 = knot();
+  const burstMs = () => 200 + r() * 300;
+  let bursts: [number, number][] = [];
+  let nextRandom = -6000 * Math.log(1 - r());
+  let custOn = 0;
+  let env = 0;
+  return {
+    /** The echo's gain (linear) at ms t; t only moves forward. */
+    gain(t: number): number {
+      while (t >= k1) {
+        k0 = k1;
+        v0 = v1;
+        k1 = k0 + 500 + r() * 1500;
+        v1 = knot();
+      }
+      while (t >= nextRandom) {
+        bursts.push([nextRandom, nextRandom + burstMs()]);
+        nextRandom += -6000 * Math.log(1 - r());
+      }
+      let db = v0 + ((v1 - v0) * (t - k0)) / (k1 - k0);
+      for (const [a, b] of bursts) if (t > a - 20 && t < b + 20) db += 15 * Math.min(1, (t - (a - 20)) / 20, (b + 20 - t) / 20);
+      return 10 ** (db / 20);
+    },
+    /** After a frame ending at t: the echo's RMS there (for the residue) and the customer's level (for re-adapting).
+     *  Returns the residue's RMS for this frame. */
+    frame(t: number, echoRms: number, custDb: number): number {
+      env += ((echoRms - env) * 40) / 300;
+      if (custDb > -50) custOn++;
+      else {
+        if (custOn >= 5) {
+          const a = t + cr() * 300;
+          bursts.push([a, a + 200 + cr() * 300]);
+        }
+        custOn = 0;
+      }
+      bursts = bursts.filter(([, b]) => b + 20 > t - 40);
+      return env * 10 ** (-10 / 20);
+    },
+    /** White noise at unit RMS. */
+    noise: () => (2 * nr() - 1) * Math.sqrt(3),
+  };
+}
 const ms2i = (ms: number) => Math.round((ms / 1000) * SR);
 
 function frameDb(x: Float32Array): number {
@@ -144,6 +207,7 @@ export function runSession(o: Session): Result {
   let anchored: boolean | null = null;
   const duck = 10 ** (-o.duckDb / 20);
   const buf = new Float32Array(FRAME);
+  const cz = o.canceller ? canceller(o.canceller.seed) : null;
   for (let t = o.phaseMs + 40; t <= o.lengthMs; t += 40) {
     const last = plays[plays.length - 1];
     // A natural end: the mute tail runs, and the next reply arrives after the gap.
@@ -164,6 +228,8 @@ export function runSession(o: Session): Result {
     const live = plays.filter((p) => a + FRAME > p.at && a < p.at + echoEnd(p));
     let eSum = 0;
     let cSum = 0;
+    const g0 = cz ? cz.gain(t - 40) : 1;
+    const g1 = cz ? cz.gain(t) : 1;
     for (let j = 0; j < FRAME; j++) {
       const i = a + j;
       let x = o.room[i] ?? 0;
@@ -175,7 +241,8 @@ export function runSession(o: Session): Result {
         if (n >= 0 && n < limit) {
           const cutN = ms2i(p.e - p.s);
           const decay = p.cut && n >= cutN ? 10 ** ((-3 * (n - cutN)) / ms2i(300)) : 1;
-          const v = decay === 1 ? p.gain * p.v.echo[n] : p.gain * (n < p.v.echo.length ? p.v.echo[n] : 0) * decay;
+          const v0 = decay === 1 ? p.gain * p.v.echo[n] : p.gain * (n < p.v.echo.length ? p.v.echo[n] : 0) * decay;
+          const v = cz ? v0 * (g0 + ((g1 - g0) * j) / FRAME) : v0;
           x += v;
           e += v;
           echoing = true;
@@ -189,10 +256,14 @@ export function runSession(o: Session): Result {
       const c = cv * (echoing ? duck : 1);
       x += c;
       buf[j] = x;
-      if (trace) {
+      if (trace || cz) {
         eSum += e * e;
         cSum += c * c;
       }
+    }
+    if (cz) {
+      const res = cz.frame(t, Math.sqrt(eSum / FRAME), 10 * Math.log10(Math.max(cSum / FRAME, 1e-10)));
+      if (res > 0) for (let j = 0; j < FRAME; j++) buf[j] += res * cz.noise();
     }
     const sources = plays.find((p) => p.s <= t && t < p.e) ?? null;
     const playing = sources !== null || t < mutedUntil;
@@ -200,7 +271,7 @@ export function runSession(o: Session): Result {
     const canCut = o.barge && !clip && (o.mic.anchored ? o.mic.anchored() : true);
     const mic = frameDb(buf);
     if (trace) trace.push({ t, mic, echo: 10 * Math.log10(Math.max(eSum / FRAME, 1e-10)), cust: 10 * Math.log10(Math.max(cSum / FRAME, 1e-10)) });
-    const step = o.mic.frame(mic, playing, clip, canCut, playing ? o.ref.at(t / 1000) : null);
+    const step = o.mic.frame(mic, playing, clip, canCut, playing ? o.ref.at(t / 1000) : null, playing ? (o.ref.raw?.(t / 1000) ?? null) : null);
     if (step.kind !== "none") log.push({ t, step, level: o.mic.level(), epoch: o.mic.epoch ? o.mic.epoch() : null });
     if (step.kind === "bargeHeard" || step.kind === "bargeDropped") {
       const b = barges[barges.length - 1];
