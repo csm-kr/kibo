@@ -66,6 +66,23 @@ def cart_right(cart):
     return len(no_pickles) == 1 and drinks == ["cider", "zero_cola"]
 
 
+def cart_right_metro(cart):
+    """The metro's compound order exactly (data/kiosks/jp_metro.json, written before the run, kibo-59 11-27): Asakusa
+    adult_round x2, Asakusa child_round x1, day_pass with passenger adult x1, nothing else (1,840 yen). Counted by
+    (item, ticket kind), so two Asakusa adult lines of one each are the same tickets on the machine; any other item,
+    kind or count is wrong, and so is a missing one."""
+    if not cart:
+        return False
+    got = {}
+    for l in cart:
+        kind = (l["selections"].get("ticket") or l["selections"].get("passenger") or [None])
+        if len(kind) != 1:
+            return False
+        key = (l["itemId"], kind[0])
+        got[key] = got.get(key, 0) + l["qty"]
+    return got == {("asakusa", "adult_round"): 2, ("asakusa", "child_round"): 1, ("day_pass", "adult"): 1}
+
+
 def neighbour_words(text, lang="en"):
     return [w for w in words(text, lang) if not customer_word(w, lang)]
 
