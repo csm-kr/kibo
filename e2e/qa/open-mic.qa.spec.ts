@@ -450,13 +450,19 @@ test.describe("P4: a held yes with the open microphone (VOICE_INPUT=open)", () =
     await expect(page.locator("[data-phone-screen]")).toHaveAttribute("data-phone-screen", "pay", { timeout: 8000 });
   }
 
-  test("hold the review's mic, say yes, release: own, and the confirm goes through", async ({ page, request }) => {
+  test("hold the review's mic, say yes, release: own, and the confirm goes through (VOICE_TRACE off: nothing traced)", async ({ page, request }) => {
+    // VOICE_TRACE is off on this server: nothing goes to /api/trace.
+    const traced: string[] = [];
+    page.on("request", (r) => {
+      if (r.url().endsWith("/api/trace")) traced.push(r.url());
+    });
     const live = await toReview(page, request);
     await down(page);
     await say(page, "yes-ko");
     await page.mouse.up();
     await expect.poll(() => live.sent(), { timeout: 5000 }).toEqual(["audio", "end", "audio", "end"]);
     await confirmed(page, live, "네, 결제해 주세요.");
+    expect(traced).toEqual([]);
   });
 
   test("a neighbour's babble that opened the gate just before the press stays in the utterance (not the customer's); one just after the release changes nothing", async ({ page, request }) => {
@@ -545,6 +551,11 @@ test.describe("P4: a held yes with the open microphone (VOICE_INPUT=open)", () =
     test.use({ baseURL: "http://localhost:3202" });
 
     test("the review asks for a held yes from the start; a neighbour's loud yes with the gate open and no press is refused, and the notice shows", async ({ page, request }, info) => {
+      // VOICE_TRACE=1 on this server: the phone's voice events go to /api/trace, and the server takes them.
+      const traced: { event: string; text?: string; status: Promise<number> }[] = [];
+      page.on("request", (r) => {
+        if (r.url().endsWith("/api/trace")) traced.push({ ...r.postDataJSON(), status: r.response().then((x) => x?.status() ?? 0) });
+      });
       const live = await toReview(page, request, 3202);
       await expect(page.getByText("누른 채 \"네\"", { exact: true })).toBeVisible();
       await check(page, info, "P4-open-confirm-hold-ko-large");
@@ -558,15 +569,28 @@ test.describe("P4: a held yes with the open microphone (VOICE_INPUT=open)", () =
       expect((await res.json()).error.message).toBe("That did not sound like a yes from the customer. Ask once whether to pay now.");
       await expect(page.getByText("한 번 더 확인할게요. 버튼을 누른 채 '네'라고 말씀해 주세요.")).toBeVisible();
       await expect(page.locator("[data-phone-screen]")).toHaveAttribute("data-phone-screen", "confirm");
+      await expect.poll(() => traced.map((t) => t.event)).toEqual(expect.arrayContaining(["gate", "user", "notice", "kibo"]));
+      expect(traced.find((t) => t.event === "kibo")?.text).toMatch(/^(done|cut by (press|barge|live)) "/);
+      // The neighbour's yes at the review: the last gate turn to open.
+      expect(traced.findLast((t) => t.event === "gate" && t.text?.startsWith("open"))?.text).toMatch(/^open own=true level=-\d/);
+      expect(traced.some((t) => t.event === "gate" && /^close own=true anchor=/.test(t.text ?? ""))).toBe(true);
+      expect(traced.find((t) => t.event === "notice" && t.text === "confirmAgain")).toBeTruthy();
+      expect(traced.some((t) => t.event === "user" && t.text?.includes("네"))).toBe(true);
+      expect(new Set(await Promise.all(traced.map((t) => t.status)))).toEqual(new Set([200]));
     });
 
     test("the customer's held yes reaches the pay screen", async ({ page, request }) => {
+      const traced: string[] = [];
+      page.on("request", (r) => {
+        if (r.url().endsWith("/api/trace")) traced.push(`${r.postDataJSON().event} ${r.postDataJSON().text ?? ""}`.trim());
+      });
       const live = await toReview(page, request, 3202);
       await down(page);
       await say(page, "yes-ko");
       await page.mouse.up();
       await expect.poll(() => live.sent(), { timeout: 5000 }).toEqual(["audio", "end", "audio", "end"]);
       await confirmed(page, live, "네, 결제해 주세요.");
+      expect(traced).toEqual(expect.arrayContaining(["press", "release real=true"]));
     });
   });
 });

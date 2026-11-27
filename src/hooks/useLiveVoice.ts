@@ -100,6 +100,8 @@ export interface LiveVoiceOptions {
   gateLog?: boolean;
   /** Open microphone: a spoken confirm was refused as not the customer's yes (toolRunner.ts onConfirmAgain). */
   onConfirmAgain?(): void;
+  /** VOICE_TRACE=1 (test tags only): one line per voice event, for the server's log (/api/trace). */
+  onTrace?(event: "gate" | "press" | "release" | "kibo", text?: string): void;
 }
 
 /** One closed gate turn, as the rehearsal reads it from `window.__kiboGate`. */
@@ -123,6 +125,8 @@ const RELAY_SETUP_TIMEOUT_MS = 15_000;
 const CUT_IN_STATES = new Set<SessionStatus | null>(["connected", "ordering"]);
 /** With nothing coming back (a hold without words, a greeting never answered), "thinking" gives way to "ready". */
 const ANSWER_WAIT_MS = 5000;
+/** A level for VOICE_TRACE's lines. */
+const dB = (x: number | null | undefined) => (x === null || x === undefined ? "-" : x.toFixed(1));
 
 interface Run {
   ctx: AudioContext;
@@ -222,6 +226,9 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
   const back = heldBack();
   // VOICE_INPUT=open: the gate, the last frames it heard (its look-back reaches into them), and the finger, which wins.
   const mic = openMic();
+  /** VOICE_TRACE: the reply's words so far, and what cut it. */
+  let replyTrace = "";
+  let cutBy: "press" | "barge" | null = null;
   const heard: string[] = [];
   // Barge-in: the frames heard since KIBO began playing (the look-back of a cut-in), and whether the last was deaf.
   const played: string[] = [];
@@ -430,6 +437,7 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
     }
     if (step.kind === "close") {
       said.ended(mic.epoch(), step.own);
+      o.onTrace?.("gate", `close own=${step.own} anchor=${dB(step.turn.anchor)} bar=${dB(step.turn.bar)} peak=${dB(step.turn.frames.length ? Math.max(...step.turn.frames) : null)}`);
       if (o.gateLog) gateLog({ ...step.turn, own: step.own, at: Math.round(performance.now()) });
       release(true);
     }
@@ -459,7 +467,8 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
       // The customer talked over KIBO, or the gate opened in a pause of a reply still under way: KIBO stops, as for
       // a press. A cut that looks like KIBO's risen echo holds its turn until the check after it (openMic.ts) says it
       // was a person; any other goes up now.
-      if (step.kind === "barge" || (canCut && turns.responding)) cutIn(r);
+      o.onTrace?.("gate", `${step.kind} own=${step.own} level=${dB(mic.level())}`);
+      if (step.kind === "barge" || (canCut && turns.responding)) cutIn(r, "barge");
       r.greeter.skip();
       hold.press(performance.now());
       r.checking = step.kind === "barge" && step.hold;
@@ -511,7 +520,8 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
   }
 
   /** KIBO stops at once and the rest of the reply under way is not played: a press, or the voice (barge-in). */
-  function cutIn(r: Run) {
+  function cutIn(r: Run, by: "press" | "barge") {
+    cutBy = by;
     r.dropReply = turns.responding;
     r.aiCut = turns.responding;
     stopPlayback(r);
@@ -538,7 +548,7 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
       return;
     }
     // The person comes first (owner 10-18): the AI stops at once and the rest of its reply is not played.
-    if (aiSpeaking(r) && CUT_IN_STATES.has(o.status)) cutIn(r);
+    if (aiSpeaking(r) && CUT_IN_STATES.has(o.status)) cutIn(r, "press");
     // The fake mic may be mid-sentence: wait for its next silence, then send one whole utterance.
     if (marks) Object.assign(marks, { open: false, quietSince: null });
     hold.press(performance.now());
@@ -714,6 +724,7 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
       said.transcript(turns.seq, r.userText);
       flushUser(r);
     }
+    if (sc?.outputTranscription?.text) replyTrace += sc.outputTranscription.text;
     if (sc?.outputTranscription?.text && !r.dropReply) {
       r.aiText += sc.outputTranscription.text;
       if (r.said.seq !== turns.seq) r.said = { seq: turns.seq, text: "" };
@@ -726,6 +737,10 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
       }
     }
     if (sc?.turnComplete || sc?.interrupted) {
+      // "live": Live itself stopped the reply (its own voice detection), not the phone.
+      if (replyTrace || sc.interrupted) o.onTrace?.("kibo", `${sc.interrupted ? `cut by ${cutBy ?? "live"}` : "done"} "${replyTrace.trim()}"`);
+      replyTrace = "";
+      cutBy = null;
       flushText(r);
       r.dropReply = false;
       if (r.sources.size === 0) rest(r);
@@ -1065,6 +1080,7 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
     /** The finger: it always wins over the gate, and what it holds becomes the gate's level (openMic.ts). */
     press() {
       finger = true;
+      o.onTrace?.("press");
       mic.press();
       // A gate turn the press cut short ends here, in this epoch, as at 540a1f1; it keeps its verdict (REVIEW-1b 1, 5).
       said.ended(mic.epoch());
@@ -1082,7 +1098,9 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
       release();
       finger = false;
       // A real hold (the finger's own 400 ms, with speech) shuts the gate until the reply; a tap changes nothing.
-      said.released(mic.release());
+      const real = mic.release();
+      said.released(real);
+      o.onTrace?.("release", `real=${real}`);
     },
     stop() {
       if (run) end(run, "off");

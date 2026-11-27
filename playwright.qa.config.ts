@@ -61,11 +61,12 @@ export default defineConfig({
       timeout: 120_000,
     },
     {
-      // VOICE_INPUT=open with VOICE_CONFIRM=hold (off by default; kibo-59 11-27): at the review only a held yes
-      // confirms. For e2e/qa/open-mic.qa.spec.ts "VOICE_CONFIRM=hold".
+      // VOICE_INPUT=open with VOICE_CONFIRM=hold and VOICE_TRACE=1 (both off by default; kibo-59 11-27): at the review
+      // only a held yes confirms, and the phone posts its voice events to /api/trace. For e2e/qa/open-mic.qa.spec.ts
+      // "VOICE_CONFIRM=hold".
       command: "npm run dev -- --port 3202",
       url: "http://localhost:3202/api/health",
-      env: { STORE: "memory", KIBO_DEV_CACHE: "off", VOICE_INPUT: "open", VOICE_CONFIRM: "hold", KIBO_DIST_DIR: ".next-qa-confirm-hold" },
+      env: { STORE: "memory", KIBO_DEV_CACHE: "off", VOICE_INPUT: "open", VOICE_CONFIRM: "hold", VOICE_TRACE: "1", KIBO_DIST_DIR: ".next-qa-confirm-hold" },
       reuseExistingServer: false,
       timeout: 120_000,
     },

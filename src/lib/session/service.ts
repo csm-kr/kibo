@@ -15,7 +15,8 @@ import type {
 } from "@/lib/store/types";
 import { hashToken, newSessionId, newToken, tokenMatches } from "@/lib/tokens";
 import type { Actor, CartLine, DineOption, Session, SessionStatus } from "@/types/session";
-import { confirmHold, voiceInput } from "@/lib/voice/input";
+import { confirmHold, voiceInput, voiceTrace } from "@/lib/voice/input";
+import { traceLine } from "@/lib/voice/trace";
 import { isConfirmation } from "@/lib/agent/confirmCheck";
 
 // Store + state machine. Randomness and the clock are read outside the transaction functions,
@@ -249,19 +250,26 @@ export async function pairSession(
 async function openMicGuard(store: SessionStore, cmd: Command): Promise<boolean | undefined> {
   if (voiceInput() !== "open" || cmd.type !== "confirmCheckout" || cmd.source !== "voice" || process.env.CONFIRM_TAP_ONLY === "1") return undefined;
   if ((await store.get(cmd.sessionId))?.status !== "confirming") return undefined;
+  // VOICE_TRACE=1 (test tags only): the words the confirm carried and what was decided; otherwise never the words.
+  const trace = (verdict: string) => {
+    if (voiceTrace()) console.info(traceLine(cmd.sessionId, "check", `${verdict} own=${cmd.heard?.own ?? "-"} held=${cmd.heard?.held ?? "-"} "${cmd.heard?.text ?? ""}"`));
+  };
   // VOICE_CONFIRM=hold: a yes nobody pressed for is refused before any model call, whatever own says.
   if (confirmHold() && cmd.heard?.held !== true) {
     console.info("open-mic confirm: not held");
+    trace("not-held");
     return false;
   }
   if (!cmd.heard?.own) {
     console.info("open-mic confirm: not the customer's");
+    trace("not-own");
     return false;
   }
   const t = Date.now();
   const check = await isConfirmation(cmd.heard.text);
   // The reason and the time only, never the words: the delay a spoken yes adds before paying.
   console.info(`open-mic confirm check: ${check.reason} in ${Date.now() - t} ms`);
+  trace(check.reason);
   return check.ok;
 }
 
@@ -405,6 +413,15 @@ export async function ping(
     };
   });
   return { ...unwrap(out), serverTime: now };
+}
+
+/** Throws unless `bearer` is this session's phone; writes nothing (VOICE_TRACE's lines, /api/trace). */
+export async function checkPhone(store: SessionStore, sessionId: string, bearer: string | null): Promise<void> {
+  await store.transact<null>(sessionId, (s, sec) => {
+    if (!s || !sec) throw new CommandError("NOT_FOUND", NOT_FOUND);
+    if (actorFor(bearer, sec) !== "phone") throw new CommandError("FORBIDDEN", "Please use the phone for this.");
+    return { value: null };
+  });
 }
 
 /**

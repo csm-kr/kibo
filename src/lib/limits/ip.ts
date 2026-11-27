@@ -8,10 +8,12 @@ const WINDOW_MS = 60_000;
 /**
  * `api`: every API request (pings, stream opens, commands, chat). 240, not 60: judges may share one office address
  * during judging, and one `/demo` order alone is about 13 requests (I-154, `phases/11-hardening/LOAD.md`).
+ * `trace`: VOICE_TRACE lines (test tags only, `/api/trace`), counted apart from `api` so tracing never slows an order.
  * `pair`: 6-digit codes on `/api/session/pair`. With 10 tries a minute (30 across 3 instances) and a few live codes
  * out of 1,000,000, one address needs about 10,000 minutes on average to hit any live code.
  */
-const LIMITS = { api: 240, session: 10, pair: 10 } as const;
+export const TRACE_PER_MINUTE = 120;
+const LIMITS = { api: 240, session: 10, pair: 10, trace: TRACE_PER_MINUTE } as const;
 /** Above this many tracked keys, finished windows are dropped so memory stays bounded. */
 const SWEEP_AT = 10_000;
 

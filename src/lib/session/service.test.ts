@@ -401,6 +401,23 @@ describe("runCommand", () => {
       });
     });
 
+    it("VOICE_TRACE=1 logs the words a spoken confirm carried and the check's verdict; off, never the words", async () => {
+      const info = vi.spyOn(console, "info").mockImplementation(() => {});
+      try {
+        check.mockResolvedValueOnce({ ok: false, reason: "no" });
+        await caught((await order())(said("내일 할게요")));
+        expect(info.mock.calls.flat().join(" ")).not.toContain("내일");
+        vi.stubEnv("VOICE_TRACE", "1");
+        check.mockResolvedValueOnce({ ok: false, reason: "no" });
+        await caught((await order())(said("내일 할게요")));
+        const trace = info.mock.calls.map((c) => c.join(" ")).filter((l) => l.startsWith("voice trace:"));
+        expect(trace).toHaveLength(1);
+        expect(trace[0]).toMatch(/^voice trace: s=\S{6} check no own=true held=- "내일 할게요"$/);
+      } finally {
+        info.mockRestore();
+      }
+    });
+
     it("no check is spent on a confirm the old rule refuses anyway (not at the review)", async () => {
       const { store, sessionId, claimToken } = await setup();
       const { deviceToken } = await claimSession(store, { sessionId, claimToken }, T0);

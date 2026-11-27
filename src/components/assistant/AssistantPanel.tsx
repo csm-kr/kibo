@@ -19,7 +19,7 @@ import { useLiveVoice, type Hearing } from "@/hooks/useLiveVoice";
 import { useNow } from "@/hooks/useNow";
 import type { AgentAction } from "@/lib/agent/actions";
 import type { StreamState } from "@/hooks/useSessionStream";
-import { ping, sendCommand } from "@/lib/client/api";
+import { ping, sendCommand, traceVoice } from "@/lib/client/api";
 import type { ChoiceRef } from "@/lib/commands/errors";
 import type { CommandType } from "@/lib/commands/schemas";
 import type { SendResult } from "@/lib/demo/player";
@@ -72,6 +72,8 @@ interface Props {
   gateLog?: boolean;
   /** VOICE_CONFIRM=hold from the server (open mode): the review asks for a held yes from the start. */
   confirmHold?: boolean;
+  /** VOICE_TRACE=1 from the server (test tags only): voice events go to the server's log (/api/trace, SECURITY.md). */
+  voiceTrace?: boolean;
   examples?: string[];
   claimError?: PhoneLocal["claimError"];
   streamState?: StreamState;
@@ -214,7 +216,11 @@ export function AssistantPanel(props: Props) {
   const [confirmAgain, setConfirmAgain] = useState(false);
   /** The open mic's last hint, which the person's next turn answers (any other note stays). */
   const lastHint = useRef<string | null>(null);
+  const trace = (event: string, text?: string) => {
+    if (props.voiceTrace && session && deviceToken) traceVoice({ sessionId: session.sessionId, token: deviceToken, event, text });
+  };
   const hint = (key: PhoneTextKey) => {
+    trace("notice", key);
     lastHint.current = pt(key, locale);
     setVoiceNote(lastHint.current);
   };
@@ -227,6 +233,7 @@ export function AssistantPanel(props: Props) {
     status: session?.status ?? null,
     getCartVersion: () => session?.cartVersion ?? 0,
     onUserText: (text) => {
+      trace("user", text);
       chat.voice("user", text);
       followOwnWords(text);
       props.onUserTurn?.();
@@ -244,7 +251,11 @@ export function AssistantPanel(props: Props) {
     gateLog: open && props.gateLog === true,
     onQuiet: () => hint("micOpenQuiet"),
     onMissed: () => (open ? hint("micOpenAgain") : setVoiceNote(pt("micAgain", locale))),
-    onLost: () => hint("micOpenLost"),
+    onLost: () => {
+      trace("lost");
+      hint("micOpenLost");
+    },
+    onTrace: props.voiceTrace ? trace : undefined,
     onHearing: setHearing,
     onConfirmAgain: () => {
       setConfirmAgain(true);

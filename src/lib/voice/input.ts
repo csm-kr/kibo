@@ -19,3 +19,7 @@ export const confirmHold = (): boolean => voiceInput() === "open" && process.env
 /** Server only, rehearsal only (I-517): VOICE_GATE_LOG=1 makes the phone keep each gate turn's levels and verdict in
  *  `window.__kiboGate` for scripts/rehearse-open.ts. Off by default; levels only, never audio. */
 export const gateLog = (): boolean => process.env.VOICE_GATE_LOG === "1";
+
+/** VOICE_TRACE=1 (kibo-59 11-27): test tags only, never production. The phone posts one line per voice event to
+ *  /api/trace, which logs it; the lines hold the customer's words (docs/SECURITY.md). */
+export const voiceTrace = (): boolean => process.env.VOICE_TRACE === "1";

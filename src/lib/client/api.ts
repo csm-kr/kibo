@@ -110,6 +110,11 @@ export function ping(input: { sessionId: string; token: string; active: boolean;
   return post("/api/ping", { sessionId: input.sessionId, active: input.active, working: input.working }, input.token);
 }
 
+/** VOICE_TRACE=1 (test tags only): one line for the server's log; failures are ignored. */
+export function traceVoice(input: { sessionId: string; token: string; event: string; text?: string }): void {
+  post("/api/trace", { sessionId: input.sessionId, event: input.event, ...(input.text ? { text: input.text.slice(0, 4000) } : {}) }, input.token).catch(() => {});
+}
+
 export function claim(input: { sessionId: string; claimToken: string }): Promise<{ deviceToken: string; status: SessionStatus }> {
   return post("/api/session/claim", input);
 }
