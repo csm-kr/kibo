@@ -17,6 +17,7 @@ import {
 } from "@/lib/voice/micTest";
 import { base64ToFloat32, int16ToBase64 } from "@/lib/voice/pcm";
 import { LevelGapRecorder } from "./LevelGapRecorder";
+import { TalkOverRecorder } from "./TalkOverRecorder";
 
 // /mic-test: the microphone and speaker through the same pieces the phone's voice uses (useLiveVoice): the
 // getUserMedia constraints, public/audio/pcm-recorder-worklet.js, and 24 kHz buffers decoded like the AI voice.
@@ -293,6 +294,8 @@ export function MicTest() {
       </section>
 
       <LevelGapRecorder onStart={stopMic} />
+
+      <TalkOverRecorder onStart={stopMic} />
 
       <section className={`${CARD} flex flex-col gap-2`} aria-labelledby="reload-h">
         <h2 id="reload-h" className="text-xl font-bold">

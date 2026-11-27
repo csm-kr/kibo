@@ -12,7 +12,7 @@ import { downsampleTo16k } from "@/lib/voice/pcm";
 
 const CLIP_URL = greetingClipUrl("greetingDine", "ko", true);
 const LENGTHS = [30, 60, 90];
-const HERO = {
+export const HERO = {
   ko: "치즈버거 세트 두 개, 하나는 피클 빼고. 음료는 제로콜라랑 사이다.",
   en: "Two cheeseburger sets, one without pickles, drinks zero cola and cider.",
 };
@@ -53,7 +53,7 @@ function teardown(r: Rec) {
 const round = (s: number) => Math.round(s * 1000) / 1000;
 
 /** Korean first, English under it, as the field testers read it. */
-function Both({ ko, en, big }: { ko: string; en: string; big?: boolean }) {
+export function Both({ ko, en, big }: { ko: string; en: string; big?: boolean }) {
   return (
     <>
       <span lang="ko" className={`block ${big ? "text-[28px] font-bold leading-tight" : ""}`}>
