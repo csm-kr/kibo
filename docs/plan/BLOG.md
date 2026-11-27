@@ -232,7 +232,7 @@ We're Team malo, one of the Top 50 teams in the Google Cloud AI Builder Cup 2026
 
 At a self-order kiosk, you talk to your own phone in your own language. KIBO takes the order all the way to the payment step, so all you do is put your card in.
 
-It runs on Gemini Live, Cloud Run and Firestore. The post also says what did not work, with the numbers.
+It runs on Gemini Live, Cloud Run and Firestore.
 
 Read: https://medium.com/@de8167/your-language-the-kiosks-language-775822ac7162
 
@@ -240,7 +240,7 @@ Read: https://medium.com/@de8167/your-language-the-kiosks-language-775822ac7162
 #Top50Stories #AIBuilderCup #Hack2skill #GoogleCloud
 ```
 
-Posted 2026-11-27 (https://www.linkedin.com/feed/update/urn:li:activity:7532075712460017664/) and shortened the same evening on the owner's word: the measurement paragraph is out, and the payment line now says what the customer does ("all you do is put your card in"). It must not be read as the AI paying: `paid` still needs the kiosk's card action.
+Posted 2026-11-27 (https://www.linkedin.com/feed/update/urn:li:activity:7532075712460017664/) and shortened the same evening on the owner's word: the measurement paragraph and the line "The post also says what did not work, with the numbers." are out, and the payment line now says what the customer does ("all you do is put your card in"). It must not be read as the AI paying: `paid` still needs the kiosk's card action.
 
 ## 4. Open blocks
 
