@@ -64,7 +64,7 @@ export function AppBar(props: {
                 #1 21); there it takes the mark's room and is one step smaller (14px × 1.15, still ≥ 16px), so it
                 breaks only between words. `break-words` stays for a word that fits no line. */}
             <span
-              className={`text-base leading-normal font-bold break-words ${props.largeText ? "max-[380px]:text-sm" : ""}`}
+              className={`text-base leading-normal font-bold break-words text-balance ${props.largeText ? "max-[380px]:text-sm" : ""}`}
             >
               {props.brand}
             </span>

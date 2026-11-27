@@ -516,6 +516,10 @@ test.describe("P4: a held yes with the open microphone (VOICE_INPUT=open)", () =
     await expect.poll(() => live.sent().at(-1), { timeout: 5000 }).toBe("end");
     live.call("네, 결제해 주세요.", "confirmCheckout");
     await expect(page.getByText("한 번 더 확인할게요. 버튼을 누른 채 '네'라고 말씀해 주세요.")).toBeVisible();
+    // The note is body text (text-xl, 1.25 rem), not a 1 rem secondary line (Q13); this page runs with larger text.
+    // Only at the 320px reflow width is it one step smaller, so the review fits (checked by the H checks below).
+    const note = page.getByText("한 번 더 확인할게요. 버튼을 누른 채 '네'라고 말씀해 주세요.");
+    expect(await note.evaluate((el) => parseFloat(getComputedStyle(el).fontSize) / parseFloat(getComputedStyle(document.documentElement).fontSize))).toBe(1.25);
     // KIBO asks once more and ends its turn; the mic is ready again.
     live.answer("");
     await expect(mic(page)).toHaveAttribute("data-voice-state", "ready", { timeout: 8000 });

@@ -222,6 +222,8 @@ test.describe("/demo", () => {
     const step = page.locator("[data-kiosk-step]");
     const { sessionId, claimToken } = await readClaim(page);
     await expectThreeLanguages(page);
+    // While the judge's phone has not joined, the QR covers the kiosk (I-513); the judge uncovers it to switch language.
+    await page.getByRole("button", { name: "Show the kiosk" }).click();
     await root.getByRole("button", { name: "日本語" }).click();
     await expect(root.getByRole("heading", { name: "都心への最速ルート" })).toBeVisible();
     await expect(step).toHaveText("Start: scan the QR with your phone's camera.");

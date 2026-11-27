@@ -1,5 +1,5 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
-import { buttonWithText, claim, command, kioskRoot, readClaim, textLines } from "../helpers";
+import { buttonWithText, claim, command, kioskRoot, lastLineWords, readClaim, textLines } from "../helpers";
 import { KIOSK, qaShot, qaState, type Findings } from "./checks";
 
 // UI QA of every kiosk screen (docs/UX.md screen map K1–K8, KX) on the 1080x1920 design canvas. States are
@@ -618,6 +618,8 @@ test.describe("other kiosk data", () => {
     await page.getByRole("button", { name: "English" }).click();
     await expect(page.getByRole("button", { name: /Order by touch/ })).toBeEnabled();
     await check(page, info, "K1-attract-en");
+    // kibo-fd's tidy table row 6: "(QR)" never sits alone on the talk card's last line.
+    expect(await lastLineWords(page.getByRole("heading", { name: /Order by talking/ }))).not.toEqual(["(QR)"]);
 
     await page.getByRole("button", { name: /Order by touch/ }).click();
     await expect(root).toHaveAttribute("data-screen", "dine");

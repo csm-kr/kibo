@@ -107,7 +107,11 @@ export function ConfirmBar(props: {
         <button type="button" onClick={props.onPay} disabled={props.payDisabled} lang={ai.lang} className={`${PRIMARY} min-h-22`}>
           {ai.t("payNow", locale)}
         </button>
-        {props.note && <p className="rounded-tile bg-staff-tint px-4 py-2 text-base text-staff-ink">{props.note}</p>}
+        {/* Body size: the customer acts on it (Q13, R-039). At the 320px reflow width with larger text three lines of it
+            pushed the review 40px past the screen, so there it is one step smaller (16px × 1.15, as the app bar). */}
+        {props.note && (
+          <p className="rounded-tile bg-staff-tint px-4 py-2 text-xl text-balance text-staff-ink max-[340px]:text-base">{props.note}</p>
+        )}
         {props.limit}
         {typing && props.typingSheet}
         <div className="flex gap-2">
@@ -138,7 +142,7 @@ export function ConfirmBar(props: {
               <Mic {...ICON} />
             </span>
             {/* Breaks inside a word only when that word alone is wider than the line (QA Q7: "말씀하 / 세요"). */}
-            <span className="flex min-w-0 flex-col whole-words">
+            <span className="flex min-w-0 flex-col whole-words text-balance">
               <span className="text-xl font-semibold">
                 <MicState state={props.voice} locale={locale} open={props.openMic} />
                 <span lang={ai.lang}>{ai.t(first, locale)}</span>
@@ -172,7 +176,7 @@ export function PayCard(props: {
   return (
     <section className={`${CARD} flex flex-col items-center gap-4 text-center`}>
       <CardIntoKiosk mirrored={props.mirrored} />
-      <h1 lang={ai.lang} className="text-2xl font-bold">
+      <h1 lang={ai.lang} className="text-2xl font-bold text-balance">
         {ai.t("payTitle", locale)}
       </h1>
       {/* Balanced, so the Korean line never leaves "주세요." alone on its last line (I-427 QA). */}
@@ -209,7 +213,7 @@ export function DoneCard(props: { orderNumber: number; locale: Locale; domain?: 
         <p className="font-display text-[min(7.5rem,46cqi)] leading-none font-bold tracking-[0.04em] whitespace-nowrap text-kibo proportional-nums pl-[0.04em]">
           {props.orderNumber}
         </p>
-        <p className="text-xl">{pt(ticket ? "takeTickets" : "pickup", locale)}</p>
+        <p className="text-xl text-balance">{pt(ticket ? "takeTickets" : "pickup", locale)}</p>
       </section>
       {props.onDone && (
         <button type="button" onClick={props.onDone} className={PRIMARY}>

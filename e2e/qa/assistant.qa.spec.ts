@@ -1,6 +1,6 @@
 import { expect, test, type APIRequestContext, type Page, type TestInfo } from "@playwright/test";
 import { pt } from "@/lib/i18n/phone";
-import { claim, command, expectPhoneEdgeFaded, hintsCut, phoneEdge, warmPhone } from "../helpers";
+import { claim, command, expectPhoneEdgeFaded, hintsCut, lastLineWords, phoneEdge, warmPhone } from "../helpers";
 import { PHONE, qaState, type Findings } from "./checks";
 
 // UI QA of the phone screens (docs/UX.md screen map P2–P7, PX) at the phone viewports in docs/UI_QA.md, each with
@@ -157,6 +157,9 @@ test("phone path: claim link to order number", async ({ page, request }, info) =
   await page.getByRole("button", { name: "Yes, pay now" }).click();
   await expect(screenOf(page)).toHaveAttribute("data-phone-screen", "pay");
   await check(page, info, "P5-pay");
+  // kibo-fd's tidy table row 5: "Insert your card into the / kiosk" left one word alone at 360.
+  await page.setViewportSize(VIEWPORTS[1]);
+  expect(await lastLineWords(page.getByRole("heading", { name: "Insert your card into the kiosk" }))).not.toHaveLength(1);
 
   await s.kiosk("cardAction");
   await expect(screenOf(page)).toHaveAttribute("data-phone-screen", "done");
@@ -1751,3 +1754,39 @@ test("P3 app bar at 320×700 with larger text in English: the brand breaks only 
   }
   await ctx.close();
 });
+
+// Q14: Korean titles and lines at 320 wide never leave one word alone on their last line.
+test("Korean titles on P1, P5 and P6 keep more than one word on their last line at 320 wide", async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: VIEWPORTS[3], locale: "ko-KR", isMobile: true, hasTouch: true, extraHTTPHeaders: { "X-Forwarded-For": "192.0.2.218" } });
+  const page = await ctx.newPage();
+  const s = await openPhone(page, ctx.request);
+  const title = page.getByRole("heading", { name: pt("micHintTitle", "ko") });
+  await expect(title).toBeVisible();
+  expect(await lastLineWords(title)).not.toHaveLength(1);
+  await page.getByRole("button", { name: pt("typeInstead", "ko") }).click();
+  await page.getByRole("button", { name: "매장에서 먹기" }).click();
+  await s.phone("addToCart", cheeseSet("cider"), { utteranceSeq: 1 });
+  await s.phone("requestCheckout", {}, { utteranceSeq: 2 });
+  await page.getByRole("button", { name: pt("payNow", "ko") }).click();
+  await expect(screenOf(page)).toHaveAttribute("data-phone-screen", "pay");
+  expect(await lastLineWords(page.getByRole("heading", { name: pt("payTitle", "ko") }))).not.toHaveLength(1);
+  await s.kiosk("cardAction");
+  await expect(screenOf(page)).toHaveAttribute("data-phone-screen", "done");
+  expect(await lastLineWords(page.getByText(pt("pickup", "ko")))).not.toHaveLength(1);
+  await ctx.close();
+});
+
+// kibo-fd's tidy table row 1: "SKYLINE AIRPORT / RAIL" left RAIL alone in the app bar at 390 and 360.
+test("the airport's English app bar never leaves one word alone on its last line", async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: VIEWPORTS[0], locale: "en-US", isMobile: true, hasTouch: true, extraHTTPHeaders: { "X-Forwarded-For": "192.0.2.219" } });
+  const page = await ctx.newPage();
+  const created = (await (await ctx.request.post("/api/session", { data: { kioskId: "airport_rail" } })).json()) as { claimUrl: string };
+  await page.goto(created.claimUrl);
+  const name = page.locator("[data-phone-screen] header").getByText("SKYLINE AIRPORT RAIL", { exact: true });
+  for (const vp of [VIEWPORTS[0], VIEWPORTS[1]]) {
+    await page.setViewportSize(vp);
+    expect(await lastLineWords(name)).not.toHaveLength(1);
+  }
+  await ctx.close();
+});
+

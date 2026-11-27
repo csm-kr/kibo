@@ -208,7 +208,7 @@ export function Dock(props: {
       )}
       <div className="flex flex-col gap-3 rounded-t-sheet bg-white px-4 pt-3 pb-3 shadow-dock">
         {props.note && (
-          <p id={noteId} className="rounded-tile bg-staff-tint px-4 py-2 text-base text-staff-ink">
+          <p id={noteId} className="rounded-tile bg-staff-tint px-4 py-2 text-xl text-balance text-staff-ink">
             {props.note}
           </p>
         )}

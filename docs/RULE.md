@@ -183,3 +183,7 @@ When an issue class in `docs/ISSUE.md` is seen for the **3rd time**, it becomes 
 - Why: three times a label read stronger than its record: a result tagged with a commit that measured uncommitted code, a laptop's headless Chrome called "the owner's phone on production", and a reader that printed a row's pass flag as "paid", which on the neighbour-yes rows meant the opposite. Readers act on the label, not the record.
 - Check: before committing evidence or a line that quotes it, read the record and match each word of the label to a field in it (commit and dirty flag, device and network, the outcome field by its definition); a reader script prints outcomes from the field that means them (`paidAt`, not `ok`), and the evidence README defines its outcome words above the table.
 
+### R-039 (proposed): A phone text the person must read to act is body size (20 px); 16 px is only for labels and secondary lines
+- From: `text-size` — I-002 (seen 10-12/session), I-477 (11-27/session), I-526 (11-27/session)
+- Why: three times a line was set at a secondary size although it carried something to read or do: cart option lines at 14 px, a command line on /mic-test at 14 px, and the dock's note, which tells the customer to hold and say yes, at 16 px under 20 px body text.
+- Check: for each new or changed text on a phone page, ask whether the person acts on it (a note, a hint, an instruction): then 20 px; a label, a count or a caption may be 16 px; nothing under 16 px. A QA spec that shows such a note checks its computed size.

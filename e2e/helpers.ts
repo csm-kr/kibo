@@ -47,6 +47,31 @@ export function textLines(el: Locator): Promise<number> {
   });
 }
 
+/** The words on the element's last rendered line (Q14: a Korean title must not leave one word alone there). */
+export function lastLineWords(el: Locator): Promise<string[]> {
+  return el.evaluate((node) => {
+    const chars: { ch: string; top: number }[] = [];
+    const walk = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+    for (let t = walk.nextNode(); t; t = walk.nextNode()) {
+      const text = t.textContent ?? "";
+      for (let i = 0; i < text.length; i++) {
+        const r = document.createRange();
+        r.setStart(t, i);
+        r.setEnd(t, i + 1);
+        const rect = [...r.getClientRects()].find((x) => x.width > 0);
+        if (rect) chars.push({ ch: text[i], top: Math.round(rect.top) });
+      }
+    }
+    const last = Math.max(...chars.map((c) => c.top));
+    return chars
+      .filter((c) => Math.abs(c.top - last) < 4)
+      .map((c) => c.ch)
+      .join("")
+      .trim()
+      .split(/\s+/);
+  });
+}
+
 /**
  * The hints that would be cut in this text field: each is measured in the field's own font against the room beside
  * [Send] (I-133, R-019). The web font's Korean slices load only for text on screen, so the ones the hints need load first.

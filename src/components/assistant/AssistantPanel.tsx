@@ -598,7 +598,7 @@ export function AssistantPanel(props: Props) {
     case "mic":
       body = (
         <Scroll>
-          <h1 className="text-2xl font-bold">{pt("micHintTitle", locale, kiosk.domain)}</h1>
+          <h1 className="text-2xl font-bold text-balance">{pt("micHintTitle", locale, kiosk.domain)}</h1>
           {/* The intro screen's 3 steps, now that the claim link lands here (owner 10-17). */}
           <p className="text-xl text-muted">{pt("micHintSteps", locale, kiosk.domain)}</p>
           <AllowPicture locale={locale} />

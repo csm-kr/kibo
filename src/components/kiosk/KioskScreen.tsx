@@ -358,7 +358,7 @@ function Attract(props: {
               {kt("qrLoading", locale)}
             </p>
           )}
-          <p className="k-text-40 text-[#4B463F]">{kt("talkHint", locale)}</p>
+          <p className="k-text-40 text-balance text-[#4B463F]">{kt("talkHint", locale)}</p>
         </div>
         <button
           type="button"

@@ -7,7 +7,7 @@ import type { ChangeKind } from "@/types/session";
 // food-only dine, set and dessert lines, falls back to English there (`kt`).
 
 export const KIOSK_TEXT = {
-  talkTitle: { ko: "휴대폰으로 말해서 주문 (QR)", en: "Order by talking (QR)" },
+  talkTitle: { ko: "휴대폰으로 말해서 주문\u00a0(QR)", en: "Order by talking\u00a0(QR)" },
   talkHint: { ko: "휴대폰 카메라로 찍으세요", en: "Scan with your phone camera", ja: "スマホのカメラで読み取り" },
   // Under the QR: the pairing code for /app (12-phone-app:3), "Or open <host>/app and enter 123 456".
   pairOpen: { ko: "또는 휴대폰에서 이 주소를 열고", en: "Or open this on your phone", ja: "またはスマホでこちらを開き" },
@@ -135,7 +135,7 @@ export type KioskTextKey = keyof typeof KIOSK_TEXT;
 
 /** A ticket machine sells tickets: no menu, no order, no counter pickup. */
 export const TICKET_TEXT: Partial<Record<KioskTextKey, LocalizedName>> = {
-  talkTitle: { ko: "휴대폰으로 말해서 구매 (QR)", en: "Buy by talking (QR)", ja: "スマホで話して購入 (QR)" },
+  talkTitle: { ko: "휴대폰으로 말해서 구매\u00a0(QR)", en: "Buy by talking\u00a0(QR)", ja: "スマホで話して購入\u00a0(QR)" },
   qrAlt: { ko: "휴대폰으로 구매하는 QR 코드", en: "QR code to buy with your phone", ja: "スマホで購入するためのQRコード" },
   touchTitle: { ko: "화면을 눌러서 구매", en: "Buy by touch", ja: "画面をタッチして購入" },
   phoneConnected: {
