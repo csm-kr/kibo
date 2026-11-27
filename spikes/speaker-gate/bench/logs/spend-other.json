@@ -30,5 +30,10 @@
   "sessions": 0,
   "usd": 0,
   "note": "the owner's phone orders on the open and holdmic tags from 11-27; no usage reaches the bench logs, so count the orders the owner reports at about $0.09 each"
+ },
+ "eval-agent-1127": {
+  "calls": 217,
+  "usd": 1.0,
+  "note": "field-open 11-27 about 19:30 KST: the 98-case eval-agent on the merged head (4c7dc41, results 75097d8 on feat/field-open, evals/results/2026-11-27T19-30.*), 217 text calls on Vertex AI, not metered by the script; $1.00 is an upper bound, kibo-1b's estimate is well under it"
  }
 }
