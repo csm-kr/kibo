@@ -46,6 +46,7 @@ Paste notes (not for publication):
   HTML) and `barge-in` (the pill "switched on only on a test address", id `status`). If the body's sentence changes,
   change the picture and render again; if the BARGE-IN block is deleted, its picture goes with it (it is inside the
   fence).
+- The last picture, `docs/images/team.jpg`, is the team photograph and is NOT in the repository (kept out with a local exclude; the owner's file is `~/Downloads/kibo-team-photo.jpg`, from 11-26). Upload it to Medium from there, and upload the same file to the organizer's form, which asks for a group photograph of all team members.
 - Three fenced blocks sit in the body (section 4). Before publishing, each is either deleted whole (both fence lines and
   what is between them) or kept with its two fence lines removed. The text around them reads correctly either way.
 - Where the six topics the organizer asks for sit: problem ("The problem we chose"); solution and how it works ("What
@@ -225,6 +226,8 @@ Today, production runs the open microphone as submitted; hold to talk is a candi
 - Code: https://github.com/csm-kr/kibo
 - The experiments in this post (bench, logs, the gate): https://github.com/csm-kr/kibo/tree/feat/hold-to-talk/spikes/speaker-gate
 - Video (3 minutes): https://youtu.be/2jPeDGbLsQM
+
+![Team malo: Sungmin Cho and Ye Seul Ahn](docs/images/team.jpg)
 
 <!-- BODY END -->
 
