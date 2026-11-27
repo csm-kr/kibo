@@ -220,7 +220,7 @@ Code: https://github.com/csm-kr/kibo
 ## 4. Open blocks
 
 Three fenced blocks, all inside the body. Each starts with a START line and ends with an END line in double square
-brackets. No other double square bracket is in this file, so a search for two opening brackets shows the six fence
+brackets. The only other double square bracket in this file is the STATUS marker inside the BARGE-IN block, so a search for two opening brackets shows that marker and the six fence
 lines and nothing else.
 
 | Block | Where | What to do before publishing | From |
