@@ -230,9 +230,7 @@ pages so the tags become real mentions.
 ```text
 We're Team malo, one of the Top 50 teams in the Google Cloud AI Builder Cup 2026. We wrote up how we built KIBO.
 
-At a self-order kiosk, you talk to your own phone in your own language. KIBO takes the order all the way to the payment step, so all you do is put your card in.
-
-It runs on Gemini Live, Cloud Run and Firestore.
+At a self-order kiosk, you talk to your own phone in your own language. KIBO takes the order all the way to the payment step, so all you do is put your card in. It runs on Gemini Live, Cloud Run and Firestore.
 
 Read: https://medium.com/@de8167/your-language-the-kiosks-language-775822ac7162
 
