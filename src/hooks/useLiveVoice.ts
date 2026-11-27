@@ -433,7 +433,8 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
       hold.answered();
       o.onMissed?.();
       o.onBarge?.(mic.bargeLog());
-      if (turns.responding) setState("thinking");
+      // The reply was cut off and the phone hears again: the pill says listening, as the note asks (QA Q8).
+      if (turns.responding && !r.dropReply) setState("thinking");
       else rest(r);
     } else if ((step.kind === "open" || step.kind === "barge") && !hold.held) {
       // The customer talked over KIBO, or the gate opened in a pause of a reply still under way: KIBO stops, as for

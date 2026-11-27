@@ -246,9 +246,13 @@ export function Dock(props: {
             <span className={`flex items-center justify-center rounded-full ${compact ? "size-14" : "size-22"} ${micLook}`}>
               <Mic size={compact ? 24 : 32} strokeWidth={2} aria-hidden />
             </span>
-            <span className={compact ? "sr-only" : "text-base leading-normal font-semibold text-ink"}>
+            {/* One line of fixed height, centred under the circle and free to run wider than it, so the dock never
+                changes height or wraps when the words change (QA Q2, Q11); the side buttons end above it. */}
+            <span className={compact ? "sr-only" : "relative block h-6 w-full text-base leading-6 font-semibold text-ink"}>
               <MicState state={state} locale={locale} />
-              <span lang={ai.lang}>{ai.t(micAction(state, props.openMic), locale)}</span>
+              <span lang={ai.lang} className={compact ? undefined : "absolute top-0 left-1/2 -translate-x-1/2 whitespace-nowrap"}>
+                {ai.t(micAction(state, props.openMic), locale)}
+              </span>
             </span>
           </button>
           {props.voiceSwitch === false ? (

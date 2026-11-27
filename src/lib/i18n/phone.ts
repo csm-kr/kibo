@@ -197,8 +197,9 @@ const PHONE_TEXT = {
   micRelease: { ko: "손 떼면 보내요", en: "Release to send" },
   // VOICE_INPUT=open: under the connected mic, since nothing needs a press (owner 11-27, I-481).
   micJustTalk: { ko: "바로 말씀하세요", en: "Just talk" },
-  // VOICE_INPUT=open while KIBO speaks (I-485): a sentence cuts it off (barge-in), a short answer is not heard over it.
-  micCutIn: { ko: "말씀하시면 멈출게요 · 짧은 대답은 끝나고", en: "Talk and I'll stop · short replies after" },
+  // VOICE_INPUT=open while KIBO speaks and talking cuts it off (barge-in). One line (QA Q2): that a short answer can be
+  // lost over KIBO is said by micOpenLost, when it happens.
+  micCutIn: { ko: "말씀하시면 멈출게요", en: "Talk to interrupt" },
   // VOICE_INPUT=open while KIBO speaks and the phone cannot hear (barge-in off, or the order review's reply).
   micAfterKibo: { ko: "끝나면 말씀하세요", en: "Talk when I finish" },
   // In the dock after a tap on the connected mic.

@@ -60,6 +60,15 @@ const FAKE_MIC = `(() => {
 const say = (page: Page, name: string, db = -26) =>
   page.evaluate(([c, d]) => (window as unknown as { __say(c: string, d: number): Promise<boolean> }).__say(c, d), [clip(name), db] as const);
 
+/** The first turn, which anchors the customer's level. enrol-ko's later words sit 6-12 dB under its start, at the
+ *  gate's depth, so by how the 40 ms frames fall it goes up as one turn or two (I-503); what follows needs only the
+ *  anchor, so the record starts again as one turn. */
+async function enrol(page: Page, live: Awaited<ReturnType<typeof fakeLive>>) {
+  await say(page, "enrol-ko");
+  await expect.poll(() => live.sent().at(-1), { timeout: 5000 }).toBe("end");
+  live.restart();
+}
+
 const burst = (page: Page, ms: number, db: number) =>
   page.evaluate(([m, d]) => (window as unknown as { __burst(m: number, d: number): Promise<boolean> }).__burst(m, d), [ms, db] as const);
 
@@ -104,6 +113,8 @@ async function fakeLive(page: Page) {
   const send = (m: object) => socket!.send(JSON.stringify(m));
   return {
     sent: () => sent,
+    /** The record as one finished turn (enrol). */
+    restart: () => void sent.splice(0, sent.length, "audio", "end"),
     /** Live heard the words and answers in text, then ends its turn. */
     answer: (heard: string) => {
       send({ serverContent: { inputTranscription: { text: heard } } });
@@ -195,6 +206,9 @@ test.describe("open microphone (VOICE_INPUT=open)", () => {
     await expect(page.getByText("누르지 않아도 돼요. 바로 말씀하세요.")).toBeVisible();
     await expect(page.getByText("버튼을 누르고 있는 동안 말해 주세요.")).toHaveCount(0);
     await check(page, info, "P2-open-short-tap-ko-large");
+    // The next turn answers it, as for the other hints (QA Q1).
+    await say(page, "enrol-ko");
+    await expect(page.getByText("누르지 않아도 돼요. 바로 말씀하세요.")).toHaveCount(0);
   });
 
   test("P2: barge-in: the customer talking over KIBO's reply stops it and goes up; a neighbour 10 dB under does not (I-474)", async ({ page, request }, info) => {
@@ -203,13 +217,15 @@ test.describe("open microphone (VOICE_INPUT=open)", () => {
     await page.getByRole("button", { name: "마이크 켜기" }).click();
     await expect(mic(page)).toHaveAttribute("data-voice-state", "ready");
     // The first turn anchors the customer's level.
-    await say(page, "enrol-ko");
-    await expect.poll(() => live.sent(), { timeout: 5000 }).toEqual(["audio", "end"]);
+    await enrol(page, live);
+    const micHeight = (await mic(page).boundingBox())!.height;
     // KIBO answers for 8 s; a neighbour 10 dB under the customer talks over it: KIBO goes on.
     live.speak(8000, "치즈버거 세트 두 개 담았어요.");
     await expect(mic(page)).toHaveAttribute("data-voice-state", "speaking");
     // The words under the mic say what talking does now: a sentence stops KIBO, a short answer waits (I-485).
-    await expect(page.getByText("말씀하시면 멈출게요 · 짧은 대답은 끝나고", { exact: true })).toBeVisible();
+    await expect(page.getByText("말씀하시면 멈출게요", { exact: true })).toBeVisible();
+    // One line, and the dock does not move when KIBO starts or stops (QA Q2).
+    expect((await mic(page).boundingBox())!.height).toBe(micHeight);
     await check(page, info, "P2-open-speaking-cut-label-ko-large");
     await say(page, "chat-Charon", -36);
     await expect(mic(page)).toHaveAttribute("data-voice-state", "speaking");
@@ -235,8 +251,7 @@ test.describe("open microphone (VOICE_INPUT=open)", () => {
     await openPhone(page, request);
     await page.getByRole("button", { name: "마이크 켜기" }).click();
     await expect(mic(page)).toHaveAttribute("data-voice-state", "ready");
-    await say(page, "enrol-ko");
-    await expect.poll(() => live.sent(), { timeout: 5000 }).toEqual(["audio", "end"]);
+    await enrol(page, live);
     live.speak(8000);
     await expect(mic(page)).toHaveAttribute("data-voice-state", "speaking");
     await page.waitForTimeout(1500);
@@ -263,8 +278,7 @@ test.describe("open microphone (VOICE_INPUT=open)", () => {
     await openPhone(page, request);
     await page.getByRole("button", { name: "마이크 켜기" }).click();
     await expect(mic(page)).toHaveAttribute("data-voice-state", "ready");
-    await say(page, "enrol-ko");
-    await expect.poll(() => live.sent(), { timeout: 5000 }).toEqual(["audio", "end"]);
+    await enrol(page, live);
     live.speak(8000);
     await expect(mic(page)).toHaveAttribute("data-voice-state", "speaking");
     await page.waitForTimeout(1500);
@@ -282,8 +296,7 @@ test.describe("open microphone (VOICE_INPUT=open)", () => {
     await openPhone(page, request);
     await page.getByRole("button", { name: "마이크 켜기" }).click();
     await expect(mic(page)).toHaveAttribute("data-voice-state", "ready");
-    await say(page, "enrol-ko");
-    await expect.poll(() => live.sent(), { timeout: 5000 }).toEqual(["audio", "end"]);
+    await enrol(page, live);
     // KIBO speaks 2 s (the phone learns its echo), pauses, and goes on. A short sound the moment it goes on: that
     // playback stretch is nearly all the sound, so the cut looks like KIBO's own risen echo and is held; nothing
     // follows it, so it is dropped.
@@ -294,6 +307,9 @@ test.describe("open microphone (VOICE_INPUT=open)", () => {
     await burst(page, 450, -21);
     await expect(mic(page)).toHaveAttribute("data-barge-echo", "1", { timeout: 4000 });
     await expect(page.getByText("방금 말을 못 들었어요. 다시 말씀해 주세요.", { exact: true })).toBeVisible();
+    // The pill agrees: the reply is cut off and the phone listens, so it does not say it is thinking (QA Q8).
+    await expect(page.getByText("듣고 있어요…", { exact: true })).toBeVisible();
+    await expect(page.getByText("생각하고 있어요…", { exact: true })).toHaveCount(0);
     await page.waitForTimeout(1000);
     expect(live.sent()).toEqual(["audio", "end"]);
     await expect(mic(page)).not.toHaveAttribute("data-barge-heard", /[1-9]/);
@@ -304,8 +320,7 @@ test.describe("open microphone (VOICE_INPUT=open)", () => {
     await openPhone(page, request);
     await page.getByRole("button", { name: "마이크 켜기" }).click();
     await expect(mic(page)).toHaveAttribute("data-voice-state", "ready");
-    await say(page, "enrol-ko");
-    await expect.poll(() => live.sent(), { timeout: 5000 }).toEqual(["audio", "end"]);
+    await enrol(page, live);
     // The first part of the reply plays and ends; the turn is not complete (a tool call would run now).
     live.speak(1500);
     await expect(mic(page)).toHaveAttribute("data-voice-state", "speaking");
@@ -327,8 +342,7 @@ test.describe("open microphone (VOICE_INPUT=open)", () => {
     await openPhone(page, request);
     await page.getByRole("button", { name: "마이크 켜기" }).click();
     await expect(mic(page)).toHaveAttribute("data-voice-state", "ready");
-    await say(page, "enrol-ko");
-    await expect.poll(() => live.sent(), { timeout: 5000 }).toEqual(["audio", "end"]);
+    await enrol(page, live);
     // Live opens the review and reads it out; the customer talks over the readout.
     live.call("다 됐어요. 결제할게요.", "requestCheckout");
     // The reply is under way and the phone cannot hear: one moment, not an invitation to talk (I-492).
@@ -353,8 +367,7 @@ test.describe("open microphone (VOICE_INPUT=open)", () => {
     await openPhone(page, request);
     await page.getByRole("button", { name: "마이크 켜기" }).click();
     await expect(mic(page)).toHaveAttribute("data-voice-state", "ready");
-    await say(page, "enrol-ko");
-    await expect.poll(() => live.sent(), { timeout: 5000 }).toEqual(["audio", "end"]);
+    await enrol(page, live);
     // Korean words: the phone follows the language the person speaks.
     live.answer("안녕하세요, 오늘은 여기서 먹고 갈게요.");
     // A voice 18 dB under the customer's (speech peaks run several dB over its mean): kept out, and after about 3 s of it the hint.
@@ -370,8 +383,7 @@ test.describe("open microphone (VOICE_INPUT=open)", () => {
     await page.getByRole("button", { name: "마이크 켜기" }).click();
     await expect(mic(page)).toHaveAttribute("data-voice-state", "ready");
     // The first turn sets the customer's level; it is not yet "own" (nothing was anchored when it opened).
-    await say(page, "enrol-ko");
-    await expect.poll(() => live.sent(), { timeout: 5000 }).toEqual(["audio", "end"]);
+    await enrol(page, live);
     live.answer("안녕하세요, 오늘은 여기서 먹고 갈게요.");
     await phone("setDineOption", { option: "eat_in" }, { source: "button" });
     await phone("addToCart", { itemId: "cheese_burger", variant: "set", qty: 1, selections: { drink: ["zero_cola"] } });

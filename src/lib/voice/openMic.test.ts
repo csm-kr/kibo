@@ -382,13 +382,52 @@ describe("openMic: a line lost under KIBO's voice (I-485)", () => {
     expect(playback(m, kiboVoice(4000, 33), 14)).toEqual([]);
   });
 
-  it("two lines lost in one reply are reported twice", () => {
+  it("KIBO's echo after it jumps (before the coupling is relearnt) is not a lost line, barge-in on or off (kibo-fd 11-27)", () => {
+    for (const barge of [true, false])
+      for (const [from, to] of [[-16, -6], [-14, -4], [-20, -10]]) {
+        const m = anchored();
+        for (let k = 0; k < 4; k++) {
+          playback(m, kiboVoice(4000, 10 + k), from, { barge });
+          feed(m, q(1000));
+        }
+        const lost: string[] = [];
+        for (let k = 0; k < 3; k++) {
+          lost.push(...kinds(playback(m, kiboVoice(5000, 40 + k), to, { barge })).filter((x) => x === "lost"));
+          feed(m, q(1000));
+        }
+        expect(lost, `barge ${barge}, ${from} to ${to} dB`).toEqual([]);
+      }
+  });
+
+  it("a line said as KIBO begins (no frames before it to judge the echo by) is judged by the frames after it", () => {
+    const m = anchored();
+    for (let k = 0; k < 4; k++) {
+      playback(m, kiboVoice(4000, 10 + k), -20, { barge: false });
+      feed(m, q(1000));
+    }
+    expect(kinds(playback(m, kiboVoice(6000, 22), -20, { talker: words(-20, 4, 240, 400, 4), talkFromMs: 100, barge: false }))).toEqual(["lost"]);
+  });
+
+  it("a line over KIBO after the coupling is learnt is still reported lost, barge-in on or off", () => {
+    for (const barge of [true, false]) {
+      const m = anchored();
+      for (let k = 0; k < 4; k++) {
+        playback(m, kiboVoice(4000, 10 + k), -20, { barge });
+        feed(m, q(1000));
+      }
+      expect(kinds(playback(m, kiboVoice(6000, 20), -20, { talker: words(-20, 4, 240, 400, 4), talkFromMs: 1500, barge })), `barge ${barge}`).toEqual(["lost"]);
+    }
+  });
+
+  it("two lines lost in one reply are reported once (the note says the same; a cap on any echo that slips through), and again in the next reply", () => {
     const m = anchored();
     const line = words(-20, 3, 240, 400, 6);
     const two = new Float32Array(line.length * 2 + RATE * 2);
     two.set(line, 0);
     two.set(line, line.length + RATE * 2);
-    expect(kinds(playback(m, kiboVoice(8000), -20, { talker: two, talkFromMs: 1000 }))).toEqual(["lost", "lost"]);
+    expect(kinds(playback(m, kiboVoice(8000), -20, { talker: two, talkFromMs: 1000 }))).toEqual(["lost"]);
+    feed(m, q(1000));
+    expect(kinds(playback(m, kiboVoice(8000, 21), -20, { talker: two, talkFromMs: 1000 }))).toEqual(["lost"]);
   });
 });
 

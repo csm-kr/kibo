@@ -137,6 +137,10 @@ export function openMic() {
   /** A line being lost: its customer-like frames so far, and frames since the last. */
   let lost = 0;
   let lostQuiet = 0;
+  /** Where the line being lost began and ended in `stretch`, and whether this playback stretch reported one already. */
+  let lostFrom = 0;
+  let lostTo = 0;
+  let lostTold = false;
   /** mic dB - reference dB on KIBO's voiced frames, across replies (the newest COUPLING_FRAMES). */
   const coupling: number[] = [];
   /** The same for this playback stretch, the customer's frames included: what an echo verdict relearns from. */
@@ -150,6 +154,8 @@ export function openMic() {
   /** Counts a frame toward a line being lost; "lost" once the line has ended (I-485). */
   function lostFrame(personLike: boolean): MicStep {
     if (personLike) {
+      if (lost === 0) lostFrom = stretch.length;
+      lostTo = stretch.length;
       lost++;
       lostQuiet = 0;
       return NONE;
@@ -158,7 +164,16 @@ export function openMic() {
     const was = lost;
     lost = 0;
     lostQuiet = 0;
-    return was >= LOST_MIN_FRAMES ? { kind: "lost" } : NONE;
+    if (was < LOST_MIN_FRAMES || lostTold) return NONE;
+    // KIBO's echo, risen since the coupling was learnt, passes the same level tests (kibo-fd's bench, 11-27: after a
+    // +10 dB jump, 2-4 false reports per reply with barge-in off). As at a cut, KIBO's voice around the line tells:
+    // risen echo leaves those frames high too, a person leaves them at the coupling. They are the frames before the
+    // line and the quiet ones after it (a line said as KIBO begins has few before); too few to tell, nothing is
+    // reported. And one report per reply at most.
+    const around = [...stretch.slice(0, lostFrom), ...stretch.slice(lostTo)];
+    if (around.length < ECHO_RISE_MIN_FRAMES || quantile(around, 0.5) - couplingDb() >= ECHO_RISE_DB) return NONE;
+    lostTold = true;
+    return { kind: "lost" };
   }
 
   /** One frame while KIBO plays: learns the coupling, and returns a barge step when the customer talks over KIBO. */
@@ -244,6 +259,7 @@ export function openMic() {
         stretch = [];
         lost = 0;
         lostQuiet = 0;
+        lostTold = false;
       }
       wasDeaf = deaf;
       if (check && !held) {

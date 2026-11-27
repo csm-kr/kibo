@@ -230,8 +230,9 @@ export function AssistantPanel(props: Props) {
       setVoiceNote(reason);
       focusText();
     },
-    onNoise: () => setVoiceNote(pt("voiceNoise", locale)),
-    onShortHold: () => setVoiceNote(pt(open ? "micOpenTap" : "micHoldHint", locale)),
+    // Hints like the others: the next turn, or a new screen, answers them (QA Q1).
+    onNoise: () => hint("voiceNoise"),
+    onShortHold: () => (open ? hint("micOpenTap") : setVoiceNote(pt("micHoldHint", locale))),
     input: open ? "open" : "hold",
     bargeIn: open && props.bargeIn !== false,
     onQuiet: () => hint("micOpenQuiet"),
@@ -253,6 +254,11 @@ export function AssistantPanel(props: Props) {
   useEffect(() => {
     if (open && voice.state === "listening" && voiceNote !== null && voiceNote === lastHint.current) setVoiceNote(null);
   }, [open, voice.state, voiceNote]);
+  // A new screen (the review, payment) answers a hint about the last one (QA Q8): it must not sit under its buttons.
+  const status = session?.status ?? null;
+  useEffect(() => {
+    setVoiceNote((note) => (note !== null && note === lastHint.current ? null : note));
+  }, [status]);
 
   /** Starts voice; call only from a tap (the microphone and iOS audio need a user gesture). */
   function startVoice() {
