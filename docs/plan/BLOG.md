@@ -69,11 +69,11 @@ A traveller stands at a burger kiosk in Seoul. The screen is in Korean, a set ne
 
 That is KIBO. Your language on the phone, the kiosk's language on the counter. The phone is the remote, and the kiosk stays unchanged.
 
-Since the submission we have worked on three things, and each has a reason.
+Since the submission we have worked on three things.
 
 **Telling you from the people around you, without a button.** A kiosk stands where people queue and talk, and so will our table at the finale. A voice order that only works in a quiet room does not help the people we built it for. This is the old cocktail party problem, and most of this post is about it.
 
-**Talking right away.** From the tap on the microphone to KIBO's hello took a median 3.8 seconds in production. That is a long silence with a queue behind you, so we worked on the hello, and on letting you talk over KIBO instead of waiting for it to finish.
+**Talking right away.** In production, the wait from the tap on the microphone to KIBO's hello was a median 3.8 seconds. That is a long silence with a queue behind you, so we worked on the hello, and on letting you talk over KIBO instead of waiting for it to finish.
 
 **A harder kiosk.** A burger menu is the easy case. A traveller needs help most where the screen is hardest, so we added a Japanese city railway ticket machine, where the fare depends on where you are going.
 
@@ -91,7 +91,7 @@ On our fictional burger kiosk, the full demo order takes 24 taps by touch in an 
 
 The AI talks in nine languages (speech tested in English, Korean and Japanese), and a fictional airport rail ticket machine shows Japanese screens that an English voice order fills.
 
-The harder example is a city railway ticket machine run by a fictional operator. Its screen is in Japanese and the fare depends on the destination: 45 of them, in five fare bands. A visitor says where they are going and which tickets they need, and the machine fills in the purchase. We ran four sessions on Gemini Live with synthetic voices, two in English and two in Japanese, two of them with neighbours making small talk 10 dB quieter. In all four, one spoken line put the right tickets in the cart, 1,840 yen with nothing else added (in English: "Two adults and one child to Asakusa, round trip, and one day pass."). Three of the four were confirmed by voice, two of them only at the second yes; in the fourth, both of the customer's yeses were refused. Every refusal came from a rule of ours that took the customer's own yes for someone else's, and we have since switched it off. The machine runs on a test address, not in production.
+The harder example is a city railway ticket machine run by a fictional operator. Its screen is in Japanese and the fare depends on the destination. There are 45 destinations in five fare bands. A visitor says where they are going and which tickets they need, and the machine fills in the purchase. We ran four sessions on Gemini Live with synthetic voices, two in English and two in Japanese, two of them with neighbours making small talk 10 dB quieter. In all four, one spoken line put the right tickets in the cart, 1,840 yen with nothing else added (in English: "Two adults and one child to Asakusa, round trip, and one day pass."). Three of the four were confirmed by voice, two of them only at the second yes; in the fourth, both of the customer's yeses were refused. Every refusal came from a rule of ours that took the customer's own yes for someone else's, and we have since switched it off. The machine runs on a test address, not in production.
 
 ## How it works
 
@@ -188,7 +188,7 @@ Read these numbers narrowly. The 4 dB was chosen on replays of sessions like the
 
 **Cutting in by voice.** We have built a way to let the customer cut KIBO off by voice, by comparing the microphone with what KIBO is playing, and as we publish it is switched on only on a test address, not in production. In an offline replay of the phone's own code it made no false cut-in in 301 minutes of KIBO's replies while KIBO's echo stayed at one level, but a level cannot tell a customer's short line from KIBO's own echo getting louder, and each fix for one broke the other. A second rule that compares the shape of the microphone's level with KIBO's voice did not pass our offline bar either.
 
-**On Live.** On Live, with the voices fed straight into the microphone, so with no echo of KIBO in it at all, the cut worked: KIBO stopped on the talked-over order in 12 of 12 sessions, 0.4 to 0.7 seconds into it, and for the neighbour alone, 10 dB quieter, in none. The order still reached Live with words missing in 11 of 12 (the right order was confirmed in 6 of 12 and a wrong one in 3), because our own handling of Live's interrupted message muted the microphone for a moment just after the cut. With that fixed, every order KIBO cut reached Live whole (10 of 10), and the right order was confirmed by voice in 10 of 12, with no wrong cart confirmed. A short line said over KIBO's reply ("That's all. I'll pay.") was never cut, and had to be said again in 7 of 8 sessions and then 9 of 9.
+**On Live.** With the voices fed straight into the microphone, so with no echo of KIBO in it at all, the cut worked: KIBO stopped on the talked-over order in 12 of 12 sessions, 0.4 to 0.7 seconds into it, and for the neighbour alone, 10 dB quieter, in none. The order still reached Live with words missing in 11 of 12 (the right order was confirmed in 6 of 12 and a wrong one in 3), because our own handling of Live's interrupted message muted the microphone for a moment just after the cut. With that fixed, every order KIBO cut reached Live whole (10 of 10), and the right order was confirmed by voice in 10 of 12, with no wrong cart confirmed. A short line said over KIBO's reply ("That's all. I'll pay.") was never cut, and had to be said again in 7 of 8 sessions and then 9 of 9.
 
 **In Korean.** In a Korean run with the same cut rule (12 sessions, one script, synthetic voices again fed straight into the microphone) the Korean pay line ("그게 다예요. 결제할게요.") was cut in all 9 sessions where it came over KIBO's reply, as our offline replay had predicted. Every order reached Live whole, and the right order was confirmed by voice in 12 of 12 with no wrong cart. But in 7 of the 14 turns that carried the pay line, Live's transcript held the neighbour's overlapping sentence instead of the customer's, and twice KIBO did not open the review and the line had to be said again. The two scripts differ in wording and length, so this compares two scripts, not how well Live hears each language. These runs test how a cut is handled, not the hard part: telling the customer from KIBO's own echo on a real phone, which is what keeps it off.
 
@@ -216,8 +216,6 @@ A store that adopts KIBO keeps its kiosk and adds no hardware. The customer keep
 
 Today, production runs the open microphone as submitted, and hold to talk is a candidate. Listening without a press runs on a test address with the instant hello and voice cut-in in the same build, and the first phone orders were placed on it on November 27. There are no vendor or store partnerships yet, and payment in the demo is virtual. Before the finale we run the phone test, choose between no press and hold to talk from its numbers, and freeze the build.
 
-- Code: https://github.com/csm-kr/kibo
-- The experiments in this post (bench, logs, the gate): https://github.com/csm-kr/kibo/tree/feat/hold-to-talk/spikes/speaker-gate
 - Video (3 minutes): https://youtu.be/2jPeDGbLsQM
 
 ![Team malo: Sungmin Cho and Ye Seul Ahn](docs/images/team.jpg)
@@ -237,7 +235,6 @@ KIBO lets you order at a self-order kiosk by talking to your own phone, in your 
 Most of the post is what we measured since, on a frozen crowd benchmark (synthetic voices, a digital mix). On transcripts, a Gemini filter that follows the flow of the order removed small talk but not a neighbour ordering from the same menu. On four-turn Gemini Live sessions with a bystander 10 dB quieter, our gate anchored to the customer's first turn got 45 of 80 sessions (32 recordings, replayed) right without a press, against 64 for a perfect press. Three open-source approaches did not make the cut.
 
 Read: <Medium link>
-Code: https://github.com/csm-kr/kibo
 
 @Google Cloud @Hack2skill
 #Top50Stories #Hack2skill #AIBuilderCup #GoogleCloud
@@ -373,11 +370,11 @@ In the evidence rows, `read.py` and the harness, `paid`, `ok` and `paidAt` mean 
 | Nothing replaced, no hardware; the same way of talking at the next kiosk | `docs/PRD.md` "Why the phone", "Why not something else" |
 | No vendor or store partnerships; virtual payment; no real phone in a loud room yet | `docs/PRD.md` "How KIBO gets onto a kiosk", "Out of MVP scope"; `docs/GOAL.md` section 2 "Missing" |
 | Before the finale: phone test, choose, freeze | `docs/GOAL.md` section 1 "Constraints" (12-02 freeze), "Plan of 11-26" |
-| Links: demo, GitHub, video (3 minutes) | `phases/HANDOFF.md` "SUBMITTED" (video 3:01); `README.md` |
+| Link: video (3 minutes) only. The demo address and the repository links are out of the body and the LinkedIn draft by the owner's decision of 11-27 (cost and crowding; the public README carries the demo address; judges get the repository through the final submission) | `phases/HANDOFF.md` "SUBMITTED" (video 3:01) |
 | LinkedIn: on transcripts, small talk removed, a same-menu neighbour not; with a bystander 10 dB quieter, 45 of 80 sessions (32 recordings, replayed) right without a press against 64 for a perfect press | as the body rows above; 32 recordings = 8 per -10 dB cell × 4 cells (`refs-flow.json` `cells`) |
 
 Left out on purpose, with the source if one is wanted back:
-- The closing line "Your language, the kiosk's language, and a phone that …" (cut for length; the body ends on the links).
+- The closing line "Your language, the kiosk's language, and a phone that …" (cut for length; the body ends on the video link and the team photograph).
 - From v1: the model calling `confirmCheckout` right after the review in two of three voice cost runs, refused by the server (`docs/plan/NUMBERS.md` line 23); the `POST /api/command` JSON excerpt (`src/lib/commands/schemas.ts`, `data/kiosks/malo.json`; cut for length); 55% of the bystander's words through a perfect hold at equal loudness (`words-hold-oracle-2026-11-26T13-56-32-346Z.json` `en/chat@0`); "the whole menu sits in the instructions" and the typed-turn test of the nine languages; the "only my voice" instruction to Live (2 of 6 against 1 of 6, `spikes/crowd-voice/README.md`); the music
   findings in detail and GTCRN under quieter and louder music; the loudness gate's first reads (52% to 15%, 3%),
   superseded by the anchored gate; the components of the 11-20 hello (token 0.9 s, setup 2.1 s, hello 0.6 s,
