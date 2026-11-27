@@ -197,14 +197,21 @@ const PHONE_TEXT = {
   micRelease: { ko: "손 떼면 보내요", en: "Release to send" },
   // VOICE_INPUT=open: under the connected mic, since nothing needs a press (owner 11-27, I-481).
   micJustTalk: { ko: "바로 말씀하세요", en: "Just talk" },
+  // VOICE_INPUT=open while KIBO speaks (I-485): a sentence cuts it off (barge-in), a short answer is not heard over it.
+  micCutIn: { ko: "말씀하시면 멈출게요 · 짧은 대답은 끝나고", en: "Talk and I'll stop · short replies after" },
+  // VOICE_INPUT=open while KIBO speaks and the phone cannot hear (barge-in off, or the order review's reply).
+  micAfterKibo: { ko: "끝나면 말씀하세요", en: "Talk when I finish" },
   // In the dock after a tap on the connected mic.
   micHoldHint: { ko: "버튼을 누르고 있는 동안 말해 주세요.", en: "Keep holding the button while you talk." },
   // VOICE_INPUT=open: the same short tap, where no press is needed.
   micOpenTap: { ko: "누르지 않아도 돼요. 바로 말씀하세요.", en: "No need to press. Just talk." },
-  // VOICE_INPUT=open: about 3 s of speech under the gate's bar (a quiet voice, or a neighbour): offer the hold.
-  micOpenQuiet: { ko: "잘 안 들려요. 버튼을 누른 채로 말씀해 주세요.", en: "Can't hear you well. Hold the button while you talk." },
+  // VOICE_INPUT=open: about 3 s of speech under the gate's bar (a quiet voice, or a neighbour), never while KIBO
+  // speaks or thinks: closer, not a press, in the flow that needs none (I-480; a press still works there).
+  micOpenQuiet: { ko: "잘 안 들려요. 휴대폰 가까이에서 말씀해 주세요.", en: "Can't hear you well. Talk closer to the phone." },
   micAgain: { ko: "방금 말을 못 들었어요. 다시 누르고 말해 주세요.", en: "I missed that. Hold the button and say it again." },
   micOpenAgain: { ko: "방금 말을 못 들었어요. 다시 말씀해 주세요.", en: "I missed that. Please say it again." },
+  // VOICE_INPUT=open: something said while KIBO spoke neither cut in nor went up (I-485), shown about 0.5 s after it.
+  micOpenLost: { ko: "방금 말을 못 들었어요. 제 말이 끝나면 다시 말씀해 주세요.", en: "I missed that. Say it again when I finish." },
   aiVoice: { ko: "AI 목소리", en: "AI voice" },
   voiceOn: { ko: "음성 켜짐", en: "Voice on" },
   voiceOff: { ko: "음성 꺼짐", en: "Voice off" },

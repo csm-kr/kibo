@@ -14,6 +14,7 @@ test.use({ baseURL: "http://localhost:3201", extraHTTPHeaders: { "X-Forwarded-Fo
 const SMALL = [
   { width: 360, height: 800 },
   { width: 320, height: 700 },
+  { width: 390, height: 844 },
 ];
 const clip = (name: string) => readFileSync(join(process.cwd(), "e2e/fixtures/open", `${name}.wav`)).toString("base64");
 
@@ -110,9 +111,11 @@ async function fakeLive(page: Page) {
       send({ serverContent: { turnComplete: true } });
       replying = false;
     },
-    /** Live answers aloud: `ms` of a steady voice-like tone at -24 dBFS, 24 kHz PCM, in 1 s chunks. */
-    speak: (ms: number) => {
+    /** Live answers aloud: `ms` of a steady voice-like tone at -24 dBFS, 24 kHz PCM, in 1 s chunks; `words`, its
+     *  transcript, comes with the first chunk. */
+    speak: (ms: number, words?: string) => {
       replying = true;
+      if (words) send({ serverContent: { outputTranscription: { text: words } } });
       for (let at = 0; at < ms; at += 1000) {
         const n = (24_000 * Math.min(1000, ms - at)) / 1000;
         const pcm = Buffer.alloc(n * 2);
@@ -203,8 +206,11 @@ test.describe("open microphone (VOICE_INPUT=open)", () => {
     await say(page, "enrol-ko");
     await expect.poll(() => live.sent(), { timeout: 5000 }).toEqual(["audio", "end"]);
     // KIBO answers for 8 s; a neighbour 10 dB under the customer talks over it: KIBO goes on.
-    live.speak(8000);
+    live.speak(8000, "치즈버거 세트 두 개 담았어요.");
     await expect(mic(page)).toHaveAttribute("data-voice-state", "speaking");
+    // The words under the mic say what talking does now: a sentence stops KIBO, a short answer waits (I-485).
+    await expect(page.getByText("말씀하시면 멈출게요 · 짧은 대답은 끝나고", { exact: true })).toBeVisible();
+    await check(page, info, "P2-open-speaking-cut-label-ko-large");
     await say(page, "chat-Charon", -36);
     await expect(mic(page)).toHaveAttribute("data-voice-state", "speaking");
     expect(live.sent()).toEqual(["audio", "end"]);
@@ -216,6 +222,9 @@ test.describe("open microphone (VOICE_INPUT=open)", () => {
     expect(cutMs).toBeLessThan(1500);
     await expect.poll(() => live.sent()).toEqual(["audio", "end", "audio"]);
     await expect(page.getByText("말씀 듣고 있어요…", { exact: true })).toBeVisible();
+    // The reply it cut off does not read as said in full.
+    await expect(page.getByText("치즈버거 세트 두 개 담았어요…")).toBeVisible();
+    await expect(page.getByText("치즈버거 세트 두 개 담았어요.")).toHaveCount(0);
     await check(page, info, "P2-open-barge-in-ko-large");
     await said;
     await expect.poll(() => live.sent(), { timeout: 5000 }).toEqual(["audio", "end", "audio", "end"]);
@@ -313,7 +322,7 @@ test.describe("open microphone (VOICE_INPUT=open)", () => {
     await said;
   });
 
-  test("P2 to P4: no barge-in over the reply that opens the order review, before the status has reached it (I-474)", async ({ page, request }) => {
+  test("P2 to P4: no barge-in over the reply that opens the order review, before the status has reached it (I-474)", async ({ page, request }, info) => {
     const live = await fakeLive(page);
     await openPhone(page, request);
     await page.getByRole("button", { name: "마이크 켜기" }).click();
@@ -322,15 +331,24 @@ test.describe("open microphone (VOICE_INPUT=open)", () => {
     await expect.poll(() => live.sent(), { timeout: 5000 }).toEqual(["audio", "end"]);
     // Live opens the review and reads it out; the customer talks over the readout.
     live.call("다 됐어요. 결제할게요.", "requestCheckout");
+    // The reply is under way and the phone cannot hear: one moment, not an invitation to talk (I-492).
+    await expect(mic(page)).toHaveAttribute("data-voice-state", "thinking");
+    await expect(page.getByText("잠시만요", { exact: true })).toBeVisible();
     // Longer than the line (5.7 s), so none of it falls after the readout, where the gate hears as usual.
     live.speak(9000);
     await expect(mic(page)).toHaveAttribute("data-voice-state", "speaking");
+    await expect(page.getByText("끝나면 말씀하세요", { exact: true })).toBeVisible();
     await say(page, "hero-ko");
+    const ended = Date.now();
     await expect(mic(page)).toHaveAttribute("data-voice-state", "speaking");
     expect(live.sent()).toEqual(["audio", "end"]);
+    // Nothing went up, and the screen says so within about a second of the line's end (I-485).
+    await expect(page.getByText("방금 말을 못 들었어요. 제 말이 끝나면 다시 말씀해 주세요.")).toBeVisible({ timeout: 1500 });
+    expect(Date.now() - ended).toBeLessThan(1500);
+    await check(page, info, "P2-open-lost-line-ko-large");
   });
 
-  test("P3: speech under the customer's level for about 3 s shows the hint to hold", async ({ page, request }, info) => {
+  test("P3: speech under the customer's level for about 3 s shows the hint to talk closer, not to hold (I-480)", async ({ page, request }, info) => {
     const live = await fakeLive(page);
     await openPhone(page, request);
     await page.getByRole("button", { name: "마이크 켜기" }).click();
@@ -341,7 +359,7 @@ test.describe("open microphone (VOICE_INPUT=open)", () => {
     live.answer("안녕하세요, 오늘은 여기서 먹고 갈게요.");
     // A voice 18 dB under the customer's (speech peaks run several dB over its mean): kept out, and after about 3 s of it the hint.
     await say(page, "hero-ko", -44);
-    await expect(page.getByText("잘 안 들려요. 버튼을 누른 채로 말씀해 주세요.")).toBeVisible();
+    await expect(page.getByText("잘 안 들려요. 휴대폰 가까이에서 말씀해 주세요.")).toBeVisible();
     expect(live.sent()).toEqual(["audio", "end"]);
     await check(page, info, "P3-open-quiet-hint-ko-large");
   });

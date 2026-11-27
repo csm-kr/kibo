@@ -2,7 +2,7 @@
 
 import { Keyboard, KeyboardOff, Mic, Volume2, VolumeX } from "lucide-react";
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react";
-import type { VoiceState } from "@/hooks/useLiveVoice";
+import type { Hearing, VoiceState } from "@/hooks/useLiveVoice";
 import type { BargeLog } from "@/lib/voice/openMic";
 import { pt, type PhoneTextKey } from "@/lib/i18n/phone";
 import type { Locale } from "@/types/menu";
@@ -30,7 +30,7 @@ const STATUS: Partial<Record<VoiceState, PhoneTextKey>> = {
  * already listening, and a turn the loudness gate opened shows that it heard; the words under the button say to just
  * talk, and a hold still wins (src/lib/voice/openMic.ts). Undefined: hold to talk, where listening means the finger is down.
  */
-export type OpenMicView = { finger: boolean } | undefined;
+export type OpenMicView = { finger: boolean; hearing?: Hearing } | undefined;
 
 /** The pill above the dock for this state. */
 export function micStatus(state: VoiceState, open?: OpenMicView): PhoneTextKey | undefined {
@@ -57,7 +57,13 @@ export function micAction(state: VoiceState, open?: OpenMicView): PhoneTextKey {
   if (state === "listening" && (!open || open.finger)) return "micRelease";
   if (!open) return "micHold";
   // Open: no press is needed, so the words never ask for one (owner 11-27, I-481); a press still wins (micRelease).
-  return voiceConnected(state) ? "micJustTalk" : "micWait";
+  if (!voiceConnected(state)) return "micWait";
+  // And they say what talking does now (I-485, I-492): while KIBO speaks a sentence cuts it off, or waits for it; a
+  // reply still under way across a tool call is not an invitation.
+  if (state === "speaking" && open.hearing === "cut") return "micCutIn";
+  if (state === "speaking" && open.hearing === "deaf") return "micAfterKibo";
+  if (state === "thinking" && open.hearing === "deaf") return "micWait";
+  return "micJustTalk";
 }
 
 /** No scrolling, text selection or long-press menu starts on a held mic. */

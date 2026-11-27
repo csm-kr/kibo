@@ -66,3 +66,9 @@ export function historyFor(messages: ChatMessage[]): { role: "user" | "model"; t
     .slice(-HISTORY_TURNS)
     .map(({ role, text }) => ({ role, text: text.slice(0, MAX_TURN_CHARS) }));
 }
+
+/** A reply the customer cut off by talking over it (barge-in): what Live had written of it so far, ending in an
+ *  ellipsis so the bubble does not read as a finished sentence. */
+export function cutOff(text: string): string {
+  return `${text.trim().replace(/[.!?。！？…]+$/u, "")}…`;
+}

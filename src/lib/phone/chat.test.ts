@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chatReducer, historyFor, initialChat, type ChatState } from "./chat";
+import { chatReducer, cutOff, historyFor, initialChat, type ChatState } from "./chat";
 
 function sendAndReply(state: ChatState, text: string, reply: string): ChatState {
   const sent = chatReducer(state, { type: "send", text });
@@ -111,5 +111,15 @@ describe("historyFor", () => {
     expect(h).toHaveLength(10);
     expect(h[0]).toEqual({ role: "user", text: "q3" });
     expect(h[9]).toEqual({ role: "model", text: "a7" });
+  });
+});
+
+describe("a reply the customer cut off (barge-in)", () => {
+  it("ends in an ellipsis, so the bubble does not read as a finished sentence", () => {
+    expect(cutOff("치즈버거 세트 두 개 담았어요.")).toBe("치즈버거 세트 두 개 담았어요…");
+    expect(cutOff("Two cheeseburger sets, and")).toBe("Two cheeseburger sets, and…");
+    expect(cutOff("Done! ")).toBe("Done…");
+    expect(cutOff("お待ちください。")).toBe("お待ちください…");
+    expect(cutOff("Already cut…")).toBe("Already cut…");
   });
 });

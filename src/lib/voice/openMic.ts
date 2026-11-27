@@ -65,6 +65,12 @@ const COUPLING_SKIP_FRAMES = 8;
 /** The customer's run, for the look-back: frames within this of their anchored level, with gaps up to RUN_GAP_FRAMES. */
 const RUN_UNDER_ANCHOR_DB = 12;
 const RUN_GAP_FRAMES = 6;
+/** A line lost under KIBO's voice (I-485): frames like the customer's (within BARGE_UNDER_ANCHOR_DB of the anchor and
+ *  BARGE_OVER_REF_DB over KIBO's own voice, what a cut needs) heard while the phone could not take them, with gaps up to
+ *  LOST_QUIET_FRAMES; once LOST_MIN_FRAMES (0.32 s, more than a cough) are followed by that much quiet, the screen
+ *  asks for the line again. It decides no cut: barge-in is unchanged. */
+const LOST_MIN_FRAMES = 8;
+const LOST_QUIET_FRAMES = 12;
 /** The check after a cut (kibo-fd's offline judge of cd8ca90: echo that rose after the coupling was learnt cut every
  *  later reply). KIBO's echo dies within the speaker path's delay once it stops; a person talks on. The first
  *  ECHO_TAIL_FRAMES after the cut (280 ms, over ECHO_LAG_MAX_MS) are the echo's tail and prove nothing; then
@@ -104,7 +110,9 @@ export type MicStep =
   | { kind: "bargeHeard"; own: boolean }
   /** The held cut is dropped. `echo`: its sound ended with KIBO, so it was KIBO's echo (relearnt); false: KIBO began
    *  to play again before the check ended. */
-  | { kind: "bargeDropped"; echo: boolean };
+  | { kind: "bargeDropped"; echo: boolean }
+  /** The customer said something while KIBO spoke that neither cut in nor went up (I-485). */
+  | { kind: "lost" };
 const NONE: MicStep = { kind: "none" };
 /** Barge-in in this order: cuts that went up (the customer), cuts found to be echo, and whether it turned itself off. */
 export type BargeLog = { heard: number; echo: number; off: boolean };
@@ -126,6 +134,9 @@ export function openMic() {
   /** Where the customer's current run began (frames since playback began), and frames since it last spoke. */
   let runFirst = -1;
   let runGap = 0;
+  /** A line being lost: its customer-like frames so far, and frames since the last. */
+  let lost = 0;
+  let lostQuiet = 0;
   /** mic dB - reference dB on KIBO's voiced frames, across replies (the newest COUPLING_FRAMES). */
   const coupling: number[] = [];
   /** The same for this playback stretch, the customer's frames included: what an echo verdict relearns from. */
@@ -136,6 +147,20 @@ export function openMic() {
 
   const couplingDb = () => (coupling.length >= COUPLING_MIN_FRAMES ? quantile(coupling, COUPLING_QUANTILE) : COUPLING_DEFAULT_DB);
 
+  /** Counts a frame toward a line being lost; "lost" once the line has ended (I-485). */
+  function lostFrame(personLike: boolean): MicStep {
+    if (personLike) {
+      lost++;
+      lostQuiet = 0;
+      return NONE;
+    }
+    if (lost === 0 || ++lostQuiet < LOST_QUIET_FRAMES) return NONE;
+    const was = lost;
+    lost = 0;
+    lostQuiet = 0;
+    return was >= LOST_MIN_FRAMES ? { kind: "lost" } : NONE;
+  }
+
   /** One frame while KIBO plays: learns the coupling, and returns a barge step when the customer talks over KIBO. */
   function playFrame(db: number, ref: number | null, barge: boolean): MicStep {
     playing++;
@@ -144,8 +169,8 @@ export function openMic() {
       if (runFirst < 0) runFirst = playing;
       runGap = 0;
     } else if (runFirst >= 0 && ++runGap > RUN_GAP_FRAMES) runFirst = -1;
-    const isOver =
-      barge && !log.off && anchor !== null && db >= anchor - BARGE_UNDER_ANCHOR_DB && db >= (ref ?? -Infinity) + couplingDb() + BARGE_OVER_REF_DB;
+    const personLike = anchor !== null && db >= anchor - BARGE_UNDER_ANCHOR_DB && db >= (ref ?? -Infinity) + couplingDb() + BARGE_OVER_REF_DB;
+    const isOver = barge && !log.off && personLike;
     // The customer's frames are not KIBO's echo: they stay out of the coupling.
     if (ref !== null && ref >= VOICED_REF_DB && playing > COUPLING_SKIP_FRAMES) {
       stretch.push(db - ref);
@@ -156,7 +181,10 @@ export function openMic() {
     }
     over.push(isOver);
     if (over.length > BARGE_WINDOW) over.shift();
-    if (!barge || over.filter(Boolean).length < BARGE_NEED) return NONE;
+    // Once echo has fooled barge-in into turning off, the same test would take echo for a lost line: none is reported.
+    if (!barge || over.filter(Boolean).length < BARGE_NEED) return lostFrame(personLike && !log.off);
+    lost = 0;
+    lostQuiet = 0;
     // From the start of the customer's run (their first words, before the bar was reached), else the first frame over.
     const first = runFirst >= 0 ? playing - runFirst + 1 : over.length - over.indexOf(true);
     const back = Math.min(LOOK_BACK_FRAMES, playing, first + BARGE_PRE_ROLL);
@@ -214,6 +242,8 @@ export function openMic() {
         runFirst = -1;
         runGap = 0;
         stretch = [];
+        lost = 0;
+        lostQuiet = 0;
       }
       wasDeaf = deaf;
       if (check && !held) {

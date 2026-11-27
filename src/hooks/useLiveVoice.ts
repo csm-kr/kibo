@@ -26,6 +26,7 @@ import { dineNote } from "@/lib/voice/dineNote";
 import { greeter, HELD_RESULT, type GreetingTurn } from "@/lib/voice/greeting";
 import { loadClip } from "@/lib/voice/greetingClip";
 import { scheduleOffers } from "@/lib/voice/offerScheduling";
+import { cutOff } from "@/lib/phone/chat";
 
 // The phone's Gemini Live connection (ADR-003, docs/ARCHITECTURE.md "Voice"): audio goes straight to Gemini with a
 // one-use token, or through the Vertex relay when /api/live-token says so (ADR-012; the same Live messages, so one
@@ -36,6 +37,10 @@ import { scheduleOffers } from "@/lib/voice/offerScheduling";
 /** `ready`: connected and waiting for the user to hold the mic; `listening`: the mic is held and goes to Live. */
 // "starting": the tap was taken and the microphone is being opened; a hold cannot count yet. "connecting": the
 // microphone is open and the connection is being made; what is said in a hold waits for it (I-439).
+/** What the open microphone can do now: "cut" KIBO's voice off by talking, nothing ("deaf": KIBO speaks or a reply
+ *  is under way and barge-in cannot apply), or "hears" as usual. */
+export type Hearing = "cut" | "deaf" | "hears";
+
 export type VoiceState = "off" | "starting" | "connecting" | "ready" | "listening" | "thinking" | "speaking" | "reconnecting" | "error";
 
 export interface LiveVoiceOptions {
@@ -78,13 +83,18 @@ export interface LiveVoiceOptions {
   greetingShown?: boolean;
   /** "open": no press, the gate decides when the microphone goes to Live; a hold still works and wins. Default "hold". */
   input?: VoiceInput;
-  /** Open microphone: someone kept talking under the gate's bar for about 3 s; suggest holding the button. */
+  /** Open microphone: someone kept talking under the gate's bar for about 3 s while the person could talk (not over
+   *  KIBO's voice or a reply under way); suggest talking closer (I-480). */
   onQuiet?(): void;
   /** Open microphone: the customer can cut KIBO's reply off by talking over it (openMic.ts barge-in, I-474). The
    *  server's VOICE_BARGE_IN=off turns it off without a rebuild. */
   bargeIn?: boolean;
   /** Barge-in's cuts so far (went up, found to be echo, turned off), for the screen's diagnostics. */
   onBarge?(log: BargeLog): void;
+  /** Open microphone: something said while KIBO spoke neither cut in nor went up (openMic "lost", I-485). */
+  onLost?(): void;
+  /** Open microphone: what talking does now, on each change (the words under the mic, I-485 and I-492). */
+  onHearing?(h: Hearing): void;
 }
 
 const OUTPUT_RATE = 24000;
@@ -120,6 +130,8 @@ interface Run {
   catching: boolean;
   /** The person cut in: the rest of the running reply is not played. */
   dropReply: boolean;
+  /** The reply now was cut off by the customer (cutIn): its text so far shows as unfinished. */
+  aiCut: boolean;
   /** Reconnects since the last successful setup. */
   retries: number;
   deadline: number;
@@ -203,6 +215,8 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
   // Barge-in: the frames heard since KIBO began playing (the look-back of a cut-in), and whether the last was deaf.
   const played: string[] = [];
   let wasDeaf = false;
+  /** The last `hearing` told (onHearing). */
+  let heardAs: Hearing = "hears";
   let finger = false;
   // Whose words each utterance was, and what Live heard, for a spoken confirm (heard.ts; the server decides).
   const said = heardLog();
@@ -251,7 +265,9 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
     flushUser(r);
     const text = r.aiText.trim();
     r.aiText = "";
-    if (text) o.onAiText(text);
+    // Cut off by the customer: the bubble must not read as said in full (open-mic polish, 11-27).
+    if (text) o.onAiText(r.aiCut ? cutOff(text) : text);
+    r.aiCut = false;
   }
 
   /** `keepClip`: the phone's greeting plays on (a retried connection); Live's own audio stops. */
@@ -382,6 +398,11 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
     const canCut = o.bargeIn === true && r.live !== null && CUT_IN_STATES.has(o.status) && r.clip === null && !r.reviewReply && mic.anchored() && !mic.bargeLog().off;
     const deaf = canCut ? playing : playing || (turns.responding && !r.dropReply);
     const step = mic.frame(frameDb(frame), deaf, r.clip !== null, canCut, playing ? r.ref.at(t) : null);
+    const hearing: Hearing = canCut && playing ? "cut" : deaf && !canCut ? "deaf" : "hears";
+    if (hearing !== heardAs) {
+      heardAs = hearing;
+      o.onHearing?.(hearing);
+    }
     if (deaf && !wasDeaf) played.length = 0;
     wasDeaf = deaf;
     if (!finger && (!deaf || canCut)) {
@@ -392,7 +413,11 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
     if (step.kind === "close") {
       said.ended(mic.epoch());
       release(true);
-    } else if (step.kind === "hint") o.onQuiet?.();
+    }
+    // The quiet hint only where the person is expected to talk: not over KIBO's voice, nor while a reply is coming.
+    else if (step.kind === "hint") {
+      if (!playing && !turns.responding && !r.answerTimer) o.onQuiet?.();
+    } else if (step.kind === "lost") o.onLost?.();
     else if (step.kind === "bargeHeard" && r.checking) {
       // The customer talked on after KIBO stopped: what waited goes up (the frame loop's catchUp).
       r.checking = false;
@@ -468,6 +493,7 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
   /** KIBO stops at once and the rest of the reply under way is not played: a press, or the voice (barge-in). */
   function cutIn(r: Run) {
     r.dropReply = turns.responding;
+    r.aiCut = turns.responding;
     stopPlayback(r);
     r.mutedUntil = 0;
   }
@@ -854,6 +880,7 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
       answerTimer: null,
       catching: false,
       dropReply: false,
+      aiCut: false,
       retries: 0,
       deadline: 0,
       timer: null,

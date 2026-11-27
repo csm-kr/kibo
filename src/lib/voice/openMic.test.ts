@@ -335,6 +335,63 @@ describe("openMic barge-in against what KIBO plays (I-474)", () => {
 
 // The cut's own evidence (kibo-fd's offline evaluation of cd8ca90): once KIBO stops, its echo dies within the speaker
 // path's delay, and a person goes on talking. A cut whose sound ended with KIBO is checked before anything goes up.
+/** Words of `onMs` at `db`, `gapMs` apart: a short gappy line ("That's all. I'll pay.") that never holds 8 of 15 frames. */
+function words(db: number, count: number, onMs: number, gapMs: number, seed: number) {
+  const word = noise(db, onMs, seed);
+  const gap = new Float32Array(Math.round((RATE * gapMs) / 1000));
+  const out = new Float32Array(count * word.length + (count - 1) * gap.length);
+  for (let k = 0; k < count; k++) out.set(word, k * (word.length + gap.length));
+  return out;
+}
+
+describe("openMic: a line lost under KIBO's voice (I-485)", () => {
+  it("a short gappy line at the customer's level over KIBO, too short to cut in, is reported lost within 1 s of its end", () => {
+    const m = anchored();
+    // Four words of 240 ms, 400 ms apart, from 1.5 s: the line ends at 1.5 + 4 * 0.24 + 3 * 0.4 = 3.66 s.
+    const steps = playback(m, kiboVoice(6000), -20, { talker: words(-20, 4, 240, 400, 4), talkFromMs: 1500 });
+    expect(kinds(steps)).toEqual(["lost"]);
+    expect(steps[0].ms - 3660).toBeGreaterThan(0);
+    expect(steps[0].ms - 3660).toBeLessThanOrEqual(1000);
+  });
+
+  it("with barge-in off (half-duplex) the same line is lost too: the phone was deaf while KIBO spoke", () => {
+    const m = anchored();
+    const steps = playback(m, kiboVoice(6000), -20, { talker: words(-20, 4, 240, 400, 4), talkFromMs: 1500, barge: false });
+    expect(kinds(steps)).toEqual(["lost"]);
+  });
+
+  it("a line that cuts in is not lost; a cough, a neighbour 10 dB under and KIBO's own echo are never reported", () => {
+    expect(kinds(playback(anchored(), kiboVoice(4000), -20, { talker: noise(-20, 2000, 3), talkFromMs: 2000 }))).toEqual(["sent"]);
+    expect(playback(anchored(), kiboVoice(4000), -20, { talker: noise(-18, 250, 9), talkFromMs: 2000 })).toEqual([]);
+    expect(playback(anchored(), kiboVoice(4000), -30, { talker: words(-30, 4, 240, 400, 5), talkFromMs: 1000 })).toEqual([]);
+    for (const coupling of [-20, -3, 0]) expect(playback(anchored(), kiboVoice(6000, 11), coupling), `echo at ${coupling} dB`).toEqual([]);
+  });
+
+  it("not once barge-in has turned itself off: echo that fooled it would look like a lost line", () => {
+    // Covered by "two cuts found to be echo ... turn barge-in off": after it, risen echo and a customer report nothing.
+    const m = anchored();
+    for (let k = 0; k < 4; k++) {
+      playback(m, kiboVoice(4000, 10 + k), -14);
+      feed(m, q(1000));
+    }
+    playback(m, kiboVoice(4000, 30), -3);
+    feed(m, q(1000));
+    playback(m, kiboVoice(4000, 32), 6);
+    feed(m, q(1000));
+    expect(m.bargeLog().off).toBe(true);
+    expect(playback(m, kiboVoice(4000, 33), 14)).toEqual([]);
+  });
+
+  it("two lines lost in one reply are reported twice", () => {
+    const m = anchored();
+    const line = words(-20, 3, 240, 400, 6);
+    const two = new Float32Array(line.length * 2 + RATE * 2);
+    two.set(line, 0);
+    two.set(line, line.length + RATE * 2);
+    expect(kinds(playback(m, kiboVoice(8000), -20, { talker: two, talkFromMs: 1000 }))).toEqual(["lost", "lost"]);
+  });
+});
+
 describe("openMic barge-in: the check after the cut (I-474)", () => {
   it("echo that rises after the coupling was learnt cuts in once: the cut is found to be echo, and no later reply is cut", () => {
     const m = anchored();

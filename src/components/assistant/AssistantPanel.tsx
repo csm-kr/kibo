@@ -15,7 +15,7 @@ import { OrderCard } from "@/components/phone/OrderCard";
 import { Suggestions } from "@/components/phone/Suggestions";
 import { CARD, FOCUS, ICON, PRESS, PRIMARY, SECONDARY } from "@/components/phone/ui";
 import { useChat, errorText } from "@/hooks/useChat";
-import { useLiveVoice } from "@/hooks/useLiveVoice";
+import { useLiveVoice, type Hearing } from "@/hooks/useLiveVoice";
 import { useNow } from "@/hooks/useNow";
 import type { AgentAction } from "@/lib/agent/actions";
 import type { StreamState } from "@/hooks/useSessionStream";
@@ -24,7 +24,7 @@ import type { ChoiceRef } from "@/lib/commands/errors";
 import type { CommandType } from "@/lib/commands/schemas";
 import type { SendResult } from "@/lib/demo/player";
 import { learnedUndoLine } from "@/lib/commands/undo";
-import { cartAnnouncement, itemCount, learnedPayHint, phoneSecondsLeft, pt, voiceSecondsLeft } from "@/lib/i18n/phone";
+import { cartAnnouncement, itemCount, learnedPayHint, phoneSecondsLeft, pt, voiceSecondsLeft, type PhoneTextKey } from "@/lib/i18n/phone";
 import { followSpeaker } from "@/lib/i18n/heard";
 import { lt, uiLocale, type SpeechLanguage } from "@/lib/i18n/languages";
 import { formatWon } from "@/lib/kiosk/menu";
@@ -203,7 +203,15 @@ export function AssistantPanel(props: Props) {
   const [barge, setBarge] = useState<BargeLog | null>(null);
   /** Open mode: the mic is held now, so its words say [release] rather than offering the hold. */
   const [finger, setFinger] = useState(false);
-  const openMic = open ? { finger } : undefined;
+  /** Open mode: what talking does now (cut KIBO off, wait for it, or just talk), for the words under the mic. */
+  const [hearing, setHearing] = useState<Hearing>("hears");
+  const openMic = open ? { finger, hearing } : undefined;
+  /** The open mic's last hint, which the person's next turn answers (any other note stays). */
+  const lastHint = useRef<string | null>(null);
+  const hint = (key: PhoneTextKey) => {
+    lastHint.current = pt(key, locale);
+    setVoiceNote(lastHint.current);
+  };
   const voice = useLiveVoice({
     sessionId: session?.sessionId ?? null,
     deviceToken,
@@ -226,8 +234,10 @@ export function AssistantPanel(props: Props) {
     onShortHold: () => setVoiceNote(pt(open ? "micOpenTap" : "micHoldHint", locale)),
     input: open ? "open" : "hold",
     bargeIn: open && props.bargeIn !== false,
-    onQuiet: () => setVoiceNote(pt("micOpenQuiet", locale)),
-    onMissed: () => setVoiceNote(pt(open ? "micOpenAgain" : "micAgain", locale)),
+    onQuiet: () => hint("micOpenQuiet"),
+    onMissed: () => (open ? hint("micOpenAgain") : setVoiceNote(pt("micAgain", locale))),
+    onLost: () => hint("micOpenLost"),
+    onHearing: setHearing,
     onBarge: setBarge,
     voiceOutput,
     utterances,
@@ -239,6 +249,10 @@ export function AssistantPanel(props: Props) {
     greetingShown,
   });
   const voiceOpen = voiceConnected(voice.state);
+  // Open mode: the gate took the person's next words, so a hint asking for them is answered and goes.
+  useEffect(() => {
+    if (open && voice.state === "listening" && voiceNote !== null && voiceNote === lastHint.current) setVoiceNote(null);
+  }, [open, voice.state, voiceNote]);
 
   /** Starts voice; call only from a tap (the microphone and iOS audio need a user gesture). */
   function startVoice() {

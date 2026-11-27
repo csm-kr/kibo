@@ -31,4 +31,20 @@ describe("mic words", () => {
     // Hold to talk is unchanged.
     for (const s of ["ready", "thinking", "speaking", "connecting", "reconnecting"] as const) expect(micAction(s)).toBe("micHold");
   });
+
+  it("open: the words say what the mic can do right now: cut KIBO off, wait for it, or just talk (I-485, I-492)", () => {
+    // KIBO speaks and a sentence can cut it off (barge-in): the words say so, and that short answers come after.
+    expect(micAction("speaking", { finger: false, hearing: "cut" })).toBe("micCutIn");
+    // KIBO speaks and the phone is deaf (barge-in off, turned off, or the order review's reply): talk when it finishes.
+    expect(micAction("speaking", { finger: false, hearing: "deaf" })).toBe("micAfterKibo");
+    // A reply still under way across a tool call, deaf: one moment, not an invitation (the pause is not "ready").
+    expect(micAction("thinking", { finger: false, hearing: "deaf" })).toBe("micWait");
+    // Waiting for an answer while the gate hears (after a turn, or a tool pause with barge-in on): just talk.
+    expect(micAction("thinking", { finger: false, hearing: "hears" })).toBe("micJustTalk");
+    expect(micAction("ready", { finger: false, hearing: "hears" })).toBe("micJustTalk");
+    // A press still wins.
+    expect(micAction("listening", { finger: true, hearing: "cut" })).toBe("micRelease");
+    // Hold to talk is unchanged.
+    expect(micAction("speaking")).toBe("micHold");
+  });
 });
