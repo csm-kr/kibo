@@ -655,6 +655,61 @@ test.describe("other kiosk data", () => {
     }
   });
 
+  // The owner 11-28 (barge tag): MALO's English menu "overlaps": names at 42.5 and 48px side by side, cards 606 and
+  // 678 high, and row 2's price and kcal hidden under the cart sheet. Korean is the reference and stays as it is:
+  // 48px names, 534px cards, row 2 ending at 1388, above the sheet and its fade.
+  for (const lang of [
+    { id: "ko", button: "한국어", dine: "매장에서 먹기", touch: /화면을 눌러서 주문/, sides: "사이드" },
+    { id: "en", button: "English", dine: "Eat here", touch: /Order by touch/, sides: "Sides" },
+  ] as const) {
+    test(`malo menu in ${lang.id}: one name size, one card height, two whole rows above the cart sheet`, async ({ page }) => {
+      await page.goto("/kiosk?k=malo");
+      const root = kioskRoot(page);
+      await readClaim(page);
+      await root.getByRole("group").getByRole("button", { name: lang.button }).click();
+      await root.getByRole("button", { name: lang.touch }).click();
+      await buttonWithText(root, lang.dine).click();
+      await expect(root).toHaveAttribute("data-screen", "menu");
+      const m = await gridMeasure(page);
+      expect(m.row2Bottom, "row 2 ends where Korean's does").toBeLessThanOrEqual(1388);
+      if (lang.id === "ko") {
+        expect(m.sizes).toEqual(Array(8).fill(48));
+        expect(m.heights.slice(0, 4)).toEqual([534, 534, 534, 534]);
+        return;
+      }
+      expect(new Set(m.sizes).size, `name sizes ${m.sizes}`).toBe(1);
+      expect(m.sizes[0]).toBeGreaterThanOrEqual(40);
+      expect(new Set(m.heights).size, `card heights ${m.heights}`).toBe(1);
+      // Another category keeps the same name size and card height.
+      await root.getByRole("navigation").getByRole("button", { name: lang.sides }).click();
+      const sides = await gridMeasure(page);
+      expect(new Set(sides.sizes)).toEqual(new Set([m.sizes[0]]));
+      expect(new Set(sides.heights)).toEqual(new Set([m.heights[0]]));
+    });
+  }
+
+  // The same measurement on the rail (owner 11-28): its All-stop cards were 528 and 588 high in English, and row 2
+  // ended under the cart sheet in every language, Korean included (1532 against 1432).
+  for (const lang of [
+    { id: "ko", button: "한국어", touch: /화면을 눌러서/, cat: "일반열차" },
+    { id: "en", button: "English", touch: /Buy by touch/, cat: "All-stop" },
+    { id: "ja", button: "日本語", touch: /タッチ/, cat: "一般列車" },
+  ] as const) {
+    test(`rail all-stop in ${lang.id}: one card height, two whole rows above the cart sheet`, async ({ page }) => {
+      await page.goto("/kiosk?k=airport_rail");
+      const root = kioskRoot(page);
+      await readClaim(page);
+      await root.getByRole("group").getByRole("button", { name: lang.button }).click();
+      await root.getByRole("button", { name: lang.touch }).click();
+      await expect(root).toHaveAttribute("data-screen", "menu");
+      await root.getByRole("navigation").getByRole("button", { name: lang.cat }).click();
+      const m = await gridMeasure(page);
+      expect(new Set(m.sizes).size, `name sizes ${m.sizes}`).toBe(1);
+      expect(new Set(m.heights).size, `card heights ${m.heights}`).toBe(1);
+      expect(m.row2Bottom).toBeLessThanOrEqual(1388);
+    });
+  }
+
   test("MALO in English: K1 to K8", async ({ page }, info) => {
     await page.clock.install();
     await page.goto("/kiosk?k=malo");
@@ -729,3 +784,14 @@ async function hiddenWithoutCue(page: Page, list: string, cue: string) {
   );
 }
 
+/** The menu grid's first eight tiles: each name's font size, each card's height, and where row 2 ends. */
+async function gridMeasure(page: Page) {
+  return page.evaluate(() => {
+    const tiles = [...document.querySelectorAll('[data-screen="menu"] button')].filter((b) => b.querySelector("[data-tile-name]")).slice(0, 8);
+    return {
+      sizes: tiles.map((t) => Math.round(parseFloat(getComputedStyle(t.querySelector("[data-tile-name]")!).fontSize) * 10) / 10),
+      heights: tiles.map((t) => Math.round(t.getBoundingClientRect().height)),
+      row2Bottom: Math.round(Math.max(...tiles.slice(2, 4).map((t) => t.getBoundingClientRect().bottom))),
+    };
+  });
+}

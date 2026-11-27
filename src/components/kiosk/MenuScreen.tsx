@@ -202,6 +202,7 @@ export function MenuScreen(props: {
   // Preview only; the server's total is the truth once the stream catches up.
   const total = session.total + shownPending.reduce((sum, p) => sum + p.line.unitPrice * p.line.qty, 0);
   const items = kiosk.items.filter((i) => i.category === category);
+  const nameStyle = nameFit(kiosk.items.filter((i) => !isSign(i)).map((i) => localName(i.name, locale)), locale);
   const railMore = useMoreBelow(rail, kiosk.categories.length);
   const gridMore = useMoreBelow(grid, items.length);
 
@@ -259,6 +260,7 @@ export function MenuScreen(props: {
                   item={item}
                   available={isAvailableNow(item, now)}
                   ring={ring}
+                  nameStyle={nameStyle}
                   onOpen={() => setSheetItem(item)}
                 />
               );
@@ -333,11 +335,15 @@ export function MenuScreen(props: {
  * station name gets ~44px and stays whole (catalog test: at most 7). Korean keeps 48px and wraps by its own rule.
  * The size is an estimate (measured 11-27: "Cheeseburger" is 6.5em in the bold face, so 0.6em a letter errs on the
  * small side), and it does not count WCAG 1.4.12 letter spacing: the name itself may break a word then (I-452).
+ * One size for the whole menu, from its longest word: names at 42.5 and 48px side by side read as untidy (owner 11-28).
  */
-function nameFit(name: string, locale: KioskLocale): CSSProperties | undefined {
+function nameFit(names: string[], locale: KioskLocale): CSSProperties | undefined {
   if (locale === "ko") return undefined;
-  const longest = Math.max(...name.split(/\s+/).map((w) => w.length)) * (locale === "ja" ? 1 : 0.6);
-  return longest > 6 ? { fontSize: `min(calc(48px * var(--k-fs, 1)), calc(100cqi / ${longest.toFixed(1)}))` } : undefined;
+  const longest = Math.max(...names.flatMap((n) => n.split(/\s+/)).map((w) => w.length)) * (locale === "ja" ? 1 : 0.6);
+  // Two lines at a tighter leading, reserved even for a one-line name: every card in the grid has one height, and
+  // with a shorter photo two whole rows stay above the cart sheet as in Korean (owner 11-28).
+  const size = longest > 6 ? `min(calc(48px * var(--k-fs, 1)), calc(100cqi / ${longest.toFixed(1)}))` : undefined;
+  return { fontSize: size, lineHeight: 1.25, minHeight: "2lh" };
 }
 
 /**
@@ -351,7 +357,14 @@ function priceFit(price: string, locale: KioskLocale): CSSProperties | undefined
   return { fontSize: `min(calc(56px * var(--k-fs, 1)), calc(100cqi / ${em.toFixed(1)}))` };
 }
 
-function ProductTile(props: { kiosk: KioskData; item: MenuItem; available: boolean; ring: boolean; onOpen(): void }) {
+function ProductTile(props: {
+  kiosk: KioskData;
+  item: MenuItem;
+  available: boolean;
+  ring: boolean;
+  nameStyle: CSSProperties | undefined;
+  onOpen(): void;
+}) {
   const { item } = props;
   const { locale, domain } = props.kiosk;
   const blocked = item.soldOut ? kt("soldOut", locale, domain) : !props.available ? kt("notNow", locale) : null;
@@ -393,7 +406,10 @@ function ProductTile(props: { kiosk: KioskData; item: MenuItem; available: boole
         props.ring ? "k-ring" : CARD_SHADOW
       } ${FOCUS}`}
     >
-      <span className="relative block h-68 w-full flex-none">
+      {/* A photo is shorter beside a two-line name block (nameFit), so the card keeps Korean's height. An icon (the
+          rail's) needs less room than a photo: with its band at 160px two whole rows of tickets show above the cart
+          sheet in every language (owner 11-28; Korean's row 2 ended under it too). */}
+      <span className={`relative block w-full flex-none ${item.image.endsWith(".svg") ? "h-40" : locale === "ko" ? "h-68" : "h-58"}`}>
         <KioskImage src={item.image} sizes={ITEM_SIZES} />
         {blocked && (
           <span className="k-text-48 absolute inset-0 flex items-center justify-center bg-[#FFF1CC]/90 px-6 text-center font-bold text-[#7A2E0E]">
@@ -413,10 +429,13 @@ function ProductTile(props: { kiosk: KioskData; item: MenuItem; available: boole
       {/* Name, then a large price; kcal sits quietly beside the price (14-final:2). */}
       <span className="flex flex-1 flex-col px-7 pt-5 pb-7 [container-type:inline-size]">
         {/* overflow-wrap anywhere: with WCAG 1.4.12 spacing a word wider than the tile breaks instead of being cut (I-452). */}
-        <span className="k-text-48 font-bold [overflow-wrap:anywhere]" style={nameFit(name, locale)}>
+        <span data-tile-name className="k-text-48 font-bold [overflow-wrap:anywhere]" style={props.nameStyle}>
           {name}
         </span>
-        {item.subtitle && <span className="k-text-40 text-[#4B463F]">{localName(item.subtitle, locale)}</span>}
+        {/* Two lines kept in English and Japanese, where a subtitle may wrap, so the cards in a grid share one height. */}
+        {item.subtitle && (
+          <span className={`k-text-40 text-[#4B463F] ${locale === "ko" ? "" : "min-h-[2lh]"}`}>{localName(item.subtitle, locale)}</span>
+        )}
         <span className="mt-auto flex flex-wrap items-baseline justify-between gap-x-4 pt-3">
           <span className="k-text-56 font-display font-bold text-(--k-primary)" style={priceFit(price, locale)}>
             {price}
