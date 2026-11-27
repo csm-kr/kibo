@@ -103,6 +103,32 @@ The echo check:
   - R3 fails worse: worst session 3 in two rows, 2 echo cuts reached Live, and most jump sessions at a reading of 5 dB or less turned off.
   - Two short early lines turned it off in 46 of 144 sessions (32%).
 
+The next candidate, A18 (kibo-59, 11-27; `--quick` on a copy of `cd8ca90`'s openMic; the copy is not kept):
+- The rule:
+  - Nothing is held, dropped or relearnt. A cut goes up at once, as in `cd8ca90`.
+  - Each playback is armed or not as it starts, and stays that way. It is armed when the gap reaches ARM_DB: the anchored level minus KIBO's learnt echo (the median voiced reference plus the median coupling, learnt as `cd8ca90` learns it). The greeting clip counts, so the first reply can be armed.
+  - Breaker: a cut after which the microphone falls within 6 dB of the room floor, inside 10 frames, and stays there for 8 frames is a self-cut. After 2, barge-in is off for the session.
+- Scale: on this gap, a levelgap reading of 18 dB is about 24 dB (nobody talking, -20 dB coupling: a gap of 23-25 dB).
+- At ARM_DB 24:
+  - Armed (first reply / third reply, 6 sessions per cell):
+    - Nobody talking: 6 and 6 at -40 to -25 dB.
+    - The neighbour at -36: 2-5 and 2-5 at -40 to -30 dB, 2-5 and 0 at -25 dB, none from -20 dB.
+  - R1, R3 and R4 pass. R4 passes because nothing is dropped.
+  - R2 fails: with the neighbour, the order lines cut in 13-67% per cell at -40 to -25 dB, and 0% from -20 dB. In armed replies, 100% cut in with the start kept (78 replies).
+  - Jumps from armed replies:
+    - +10 dB: no self-cut.
+    - +15 dB: at most 2 per session.
+    - +20 dB: up to 3 per session. KIBO's voice went to Live in 13 of 126 sessions, 17.7 s in all.
+  - Breaker on a person's short lines: 12 of 67 short cut-ins counted as self-cuts, and none of 252 sessions turned off.
+- At ARM_DB 18 (about reading 12):
+  - With the neighbour, the order lines cut in 58-92% at -40 to -20 dB.
+  - Jumps of +15 and +20 dB reach 4 self-cuts in a session, because the breaker misses self-cuts while the neighbour talks (the level never falls to the room).
+- Result: at the reading of 18 dB, A18 holds the lock but is mostly off whenever a neighbour talks. That ends the level-only line of work until there is a phone recording.
+- Not tested:
+  - Learning the coupling only from frames where the microphone follows the reference.
+  - A neighbour with no pauses: the rehearsal's loops pause for 1.5 s.
+- A lower quantile of (mic - reference) for the echo level is out. With nobody talking, it keeps the gap at 20-27 dB at -10 and -5 dB coupling, so it would arm where KIBO cuts itself off. KIBO's word onsets, before their echo arrives, pull it down.
+
 Limits:
 - The rise of 3 dB was chosen on these same echo models (51 echo cuts and 54 customer cuts on other seeds), so the best copy's pass is in-sample. A real phone's residual echo may sit differently against the learnt coupling.
 - The cut-short lines are one voice's hero-en with a fade. A real line that stops at the cut has its own tail.
