@@ -4,6 +4,7 @@ import { ApiError, type CommandReply } from "@/lib/client/api";
 import type { AgentAction } from "@/lib/agent/actions";
 import type { Session } from "@/types/session";
 import { offerTracker } from "@/lib/agent/offers";
+import { CONFIRM_AGAIN } from "@/lib/commands/machine";
 import { runToolCalls, type ToolContext, type VoiceCommand } from "./toolRunner";
 
 const kiosk = getKiosk("malo");
@@ -69,6 +70,22 @@ describe("runToolCalls", () => {
     const plain = ctx();
     await runToolCalls([{ id: "b", name: "confirmCheckout", args: {} }], plain);
     expect(plain.sent[0]).not.toHaveProperty("heard");
+  });
+
+  it("open microphone: a confirm refused as not the customer's yes (CONFIRM_AGAIN) is told to the phone; other refusals are not", async () => {
+    const again = vi.fn();
+    const refuse = (message: string) =>
+      ctx({
+        onConfirmAgain: again,
+        send: vi.fn(async () => {
+          throw new ApiError("CONFLICT", message);
+        }),
+      });
+    await runToolCalls([{ id: "a", name: "confirmCheckout", args: {} }], refuse(CONFIRM_AGAIN));
+    expect(again).toHaveBeenCalledTimes(1);
+    await runToolCalls([{ id: "b", name: "confirmCheckout", args: {} }], refuse("Please confirm on the card."));
+    await runToolCalls([{ id: "c", name: "addToCart", args: { itemId: "cheese_burger", variant: "set" } }], refuse(CONFIRM_AGAIN));
+    expect(again).toHaveBeenCalledTimes(1);
   });
 
   it("sends the cartVersion shown on the phone with confirmCheckout only", async () => {

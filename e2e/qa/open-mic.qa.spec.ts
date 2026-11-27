@@ -478,6 +478,30 @@ test.describe("P4: a held yes with the open microphone (VOICE_INPUT=open)", () =
     await confirmed(page, live, "네, 결제해 주세요.");
   });
 
+  test("a spoken yes refused as not the customer's: the review says to hold and say yes, until the customer's next turn", async ({ page, request }, info) => {
+    const live = await toReview(page, request);
+    // The server's refusal of a voice that is not the customer's (machine.ts CONFIRM_AGAIN), as it answers it.
+    await page.route("**/api/command", async (route) => {
+      if (route.request().postDataJSON()?.type !== "confirmCheckout") return route.fallback();
+      await route.fulfill({ status: 409, json: { ok: false, error: { code: "CONFLICT", message: "That did not sound like a yes from the customer. Ask once whether to pay now." } } });
+    });
+    await say(page, "yes-ko");
+    await expect.poll(() => live.sent().at(-1), { timeout: 5000 }).toBe("end");
+    live.call("네, 결제해 주세요.", "confirmCheckout");
+    await expect(page.getByText("한 번 더 확인할게요. 버튼을 누른 채 '네'라고 말씀해 주세요.")).toBeVisible();
+    // KIBO asks once more and ends its turn; the mic is ready again.
+    live.answer("");
+    await expect(mic(page)).toHaveAttribute("data-voice-state", "ready", { timeout: 8000 });
+    await expect(page.getByText("누른 채 \"네\"", { exact: true })).toBeVisible();
+    await expect(page.locator("[data-phone-screen]")).toHaveAttribute("data-phone-screen", "confirm");
+    await check(page, info, "P4-open-confirm-again-ko-large");
+    // The customer holds the mic: their next turn answers it.
+    await down(page);
+    await expect(page.getByText("한 번 더 확인할게요. 버튼을 누른 채 '네'라고 말씀해 주세요.")).toHaveCount(0);
+    await page.mouse.up();
+    await expect(page.getByText("\"네\"라고 말씀하세요", { exact: true })).toBeVisible();
+  });
+
   test("the limit of a press, on record: a neighbour's yes while the customer holds and says nothing is own, by construction (the finger is the consent)", async ({ page, request }) => {
     const live = await toReview(page, request);
     await down(page);

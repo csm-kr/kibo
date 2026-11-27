@@ -30,7 +30,8 @@ const STATUS: Partial<Record<VoiceState, PhoneTextKey>> = {
  * already listening, and a turn the loudness gate opened shows that it heard; the words under the button say to just
  * talk, and a hold still wins (src/lib/voice/openMic.ts). Undefined: hold to talk, where listening means the finger is down.
  */
-export type OpenMicView = { finger: boolean; hearing?: Hearing } | undefined;
+/** `holdToConfirm`: the review's spoken yes was refused as not the customer's; the mic says to hold and say it. */
+export type OpenMicView = { finger: boolean; hearing?: Hearing; holdToConfirm?: boolean } | undefined;
 
 /** The pill above the dock for this state. */
 export function micStatus(state: VoiceState, open?: OpenMicView): PhoneTextKey | undefined {
@@ -43,7 +44,7 @@ export function micStatus(state: VoiceState, open?: OpenMicView): PhoneTextKey |
  *  person may talk; in open mode where just talking works, one line that says it (QA Q3, Q7). */
 export function confirmMicWords(state: VoiceState, open?: OpenMicView): PhoneTextKey[] {
   const action = micAction(state, open);
-  if (open && !open.finger && (state === "ready" || state === "listening")) return ["sayYesNow"];
+  if (open && !open.finger && (state === "ready" || state === "listening")) return [open.holdToConfirm ? "holdSayYes" : "sayYesNow"];
   if (state === "speaking" || state === "thinking" || state === "listening") return [action];
   return [action, "sayYes"];
 }

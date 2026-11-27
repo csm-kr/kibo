@@ -5,6 +5,7 @@ import { toolCallToCommand, toolResult } from "@/lib/agent/mapping";
 import { offerTracker, type OfferTracker } from "@/lib/agent/offers";
 import { swapTracker } from "@/lib/agent/swap";
 import { ApiError, type CommandReply } from "@/lib/client/api";
+import { CONFIRM_AGAIN } from "@/lib/commands/machine";
 import { CommandError } from "@/lib/commands/errors";
 import type { CommandType } from "@/lib/commands/schemas";
 import type { KioskData, Locale } from "@/types/menu";
@@ -43,6 +44,9 @@ export interface ToolContext {
   offers?: OfferTracker;
   /** VOICE_INPUT=open: what was heard for this utterance, sent with confirmCheckout (heard.ts). */
   heard?: () => { own: boolean; text: string };
+  /** VOICE_INPUT=open: the server refused a spoken confirm as not the customer's yes (CONFIRM_AGAIN); the phone says
+   *  to hold the button and say it (kibo-59 11-27). */
+  onConfirmAgain?(): void;
 }
 
 export interface ToolResponse {
@@ -130,6 +134,7 @@ export async function runToolCalls(calls: FunctionCall[], ctx: ToolContext): Pro
     swap.after(name, outcome, cart);
     offers.after(name, args, ctx.utteranceSeq, commandId, outcome);
     ctx.onAction?.(agentAction(name, args, outcome, performance.now() - started, cart));
+    if (name === "confirmCheckout" && !outcome.ok && outcome.error.message === CONFIRM_AGAIN) ctx.onConfirmAgain?.();
     if (outcome.ok) cart = outcome.response.cart;
     out.push({ ...id, name, response: toolResult(ctx.kiosk, ctx.locale, outcome, name) });
   }

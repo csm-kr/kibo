@@ -55,6 +55,12 @@ describe("mic words", () => {
     expect(confirmMicWords("speaking", { finger: false, hearing: "deaf" })).toEqual(["micAfterKibo"]);
     expect(confirmMicWords("thinking", { finger: false, hearing: "deaf" })).toEqual(["micWait"]);
     expect(confirmMicWords("listening", { finger: true, hearing: "hears" })).toEqual(["micRelease"]);
+    // A spoken yes refused as not the customer's (kibo-59 11-27): where "say yes" stood, hold and say it; a press as usual.
+    const again = { finger: false, hearing: "hears" as const, holdToConfirm: true };
+    expect(confirmMicWords("ready", again)).toEqual(["holdSayYes"]);
+    expect(confirmMicWords("listening", again)).toEqual(["holdSayYes"]);
+    expect(confirmMicWords("listening", { ...again, finger: true })).toEqual(["micRelease"]);
+    expect(confirmMicWords("speaking", { ...again, hearing: "deaf" })).toEqual(["micAfterKibo"]);
     // Hold to talk: the hold, and that a spoken yes works, while nothing is under way.
     expect(confirmMicWords("ready")).toEqual(["micHold", "sayYes"]);
     expect(confirmMicWords("speaking")).toEqual(["micHold"]);

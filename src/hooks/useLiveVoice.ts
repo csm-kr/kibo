@@ -98,6 +98,8 @@ export interface LiveVoiceOptions {
   /** Rehearsal only (VOICE_GATE_LOG=1, off by default): each gate turn's levels and verdict go to `window.__kiboGate`,
    *  for scripts/rehearse-open.ts (I-517). Levels only, never audio. */
   gateLog?: boolean;
+  /** Open microphone: a spoken confirm was refused as not the customer's yes (toolRunner.ts onConfirmAgain). */
+  onConfirmAgain?(): void;
 }
 
 /** One closed gate turn, as the rehearsal reads it from `window.__kiboGate`. */
@@ -634,7 +636,7 @@ function createVoice(initial: LiveVoiceOptions, show: (s: VoiceState) => void, s
         session: () => o.getSession?.() ?? null,
         onAction: (action) => o.onAction?.(action),
         offers: r.offers,
-        ...(o.input === "open" ? { heard: () => said.of(utteranceSeq, mic.epoch()) } : {}),
+        ...(o.input === "open" ? { heard: () => said.of(utteranceSeq, mic.epoch()), onConfirmAgain: () => o.onConfirmAgain?.() } : {}),
       });
       // After a reconnect the new instructions already hold the cart, so a lost answer loses nothing.
       if (r.liveSessionId !== id || !r.live) return;

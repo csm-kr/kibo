@@ -208,6 +208,8 @@ export function AssistantPanel(props: Props) {
   /** Open mode: what talking does now (cut KIBO off, wait for it, or just talk), for the words under the mic. */
   const [hearing, setHearing] = useState<Hearing>("hears");
   const openMic = open ? { finger, hearing } : undefined;
+  // A spoken yes refused as not the customer's: the review says to hold and say it, until their next turn.
+  const [confirmAgain, setConfirmAgain] = useState(false);
   /** The open mic's last hint, which the person's next turn answers (any other note stays). */
   const lastHint = useRef<string | null>(null);
   const hint = (key: PhoneTextKey) => {
@@ -242,6 +244,10 @@ export function AssistantPanel(props: Props) {
     onMissed: () => (open ? hint("micOpenAgain") : setVoiceNote(pt("micAgain", locale))),
     onLost: () => hint("micOpenLost"),
     onHearing: setHearing,
+    onConfirmAgain: () => {
+      setConfirmAgain(true);
+      hint("confirmAgain");
+    },
     onBarge: setBarge,
     voiceOutput,
     utterances,
@@ -257,10 +263,18 @@ export function AssistantPanel(props: Props) {
   useEffect(() => {
     if (open && voice.state === "listening" && voiceNote !== null && voiceNote === lastHint.current) setVoiceNote(null);
   }, [open, voice.state, voiceNote]);
+  // The customer's next turn (the mic listens) answers the review's "hold and say yes" (React: adjusting state when a
+  // value changes, during render, not in an effect).
+  const [heardState, setHeardState] = useState(voice.state);
+  if (voice.state !== heardState) {
+    setHeardState(voice.state);
+    if (voice.state === "listening") setConfirmAgain(false);
+  }
   // A new screen (the review, payment) answers a hint about the last one (QA Q8): it must not sit under its buttons.
   const status = session?.status ?? null;
   useEffect(() => {
     setVoiceNote((note) => (note !== null && note === lastHint.current ? null : note));
+    if (status !== "confirming") setConfirmAgain(false);
   }, [status]);
 
   /** Starts voice; call only from a tap (the microphone and iOS audio need a user gesture). */
@@ -737,7 +751,7 @@ export function AssistantPanel(props: Props) {
             onMic={startVoice}
             onMicPress={pressMic}
             onMicRelease={releaseMic}
-            openMic={openMic}
+            openMic={openMic && { ...openMic, holdToConfirm: confirmAgain }}
             iconType={voiceInBar}
             typing={typing}
             onTyping={(open) => (open ? focusText() : setTyping(false))}

@@ -350,7 +350,7 @@ function parts(kiosk: KioskData, opts: OrderOptions): { rules: string[]; order: 
           `If confirmCheckout is refused with "Please confirm on the card.", ask the user to tap "${payNow}" on the phone. Do not retry.`,
           // VOICE_INPUT=open: the server did not take the words as the customer's own confirmation (service.ts).
           ...(opts.voiceInput === "open"
-            ? [`If confirmCheckout is refused with "${CONFIRM_AGAIN}", ask once, in one short sentence in the user's language, whether to pay now: they can say yes or tap "${payNow}". Do not call confirmCheckout again until they answer.`]
+            ? [`If confirmCheckout is refused with "${CONFIRM_AGAIN}", ask once, in one short sentence in the user's language, whether to pay now: they can hold the microphone button and say yes, or tap "${payNow}".`, "Each time the user says yes after that refusal, call confirmCheckout again: the server decides whether it was the customer. Never stop calling it for a yes."]
             : []),
           ...paymentLines(kiosk),
           "You never pay and cannot complete a payment.",

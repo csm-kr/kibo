@@ -72,7 +72,11 @@ describe("buildInstructions", () => {
 
     it("at the review still offers the spoken yes, and a yes the server could not take as the customer's is asked once more", () => {
       expect(open).toContain("always say they can say yes");
-      expect(open).toContain(`If confirmCheckout is refused with "${CONFIRM_AGAIN}", ask once, in one short sentence in the user's language, whether to pay now: they can say yes or tap "Yes, pay now". Do not call confirmCheckout again until they answer.`);
+      // kibo-59 11-27: the refusal names the hold as well as the tap, and a later yes is sent again (Live cannot tell a
+      // held yes; the server decides). On Live in en chat, KIBO stopped calling after two refusals.
+      expect(open).toContain(`If confirmCheckout is refused with "${CONFIRM_AGAIN}", ask once, in one short sentence in the user's language, whether to pay now: they can hold the microphone button and say yes, or tap "Yes, pay now".`);
+      expect(open).toContain("Each time the user says yes after that refusal, call confirmCheckout again: the server decides whether it was the customer. Never stop calling it for a yes.");
+      expect(open).not.toContain("Do not call confirmCheckout again until they answer.");
       expect(text).not.toContain(CONFIRM_AGAIN);
     });
 

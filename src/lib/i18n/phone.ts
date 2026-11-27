@@ -72,6 +72,10 @@ const PHONE_TEXT = {
   sayYes: { ko: "\"네\"라고 말해도 돼요.", en: "You can also say yes." },
   // The review's mic in open mode while the phone listens: one line (QA Q7).
   sayYesNow: { ko: "\"네\"라고 말씀하세요", en: "Just say \"yes\"" },
+  // After a spoken yes the server could not take as the customer's (CONFIRM_AGAIN, kibo-59 11-27): hold and say it.
+  // Short, as sayYesNow fits two lines at 320 px with larger text; the note above it says the whole sentence.
+  holdSayYes: { ko: "누른 채 \"네\"", en: "Hold, say \"yes\"" },
+  confirmAgain: { ko: "한 번 더 확인할게요. 버튼을 누른 채 '네'라고 말씀해 주세요.", en: "Let's confirm once more. Hold the button and say yes." },
   typeButton: { ko: "글자 입력", en: "Type" },
   // It only hides the text field and the on-screen keyboard; the order stays (15-judge-fixes:2). The accessible name;
   // the short word is what shows under the keyboard icon, where a 320px dock has no room for two words.
