@@ -65,6 +65,8 @@ if (LANG !== "en" && LANG !== "ko") throw new Error(`--lang ${LANG}: en or ko`);
 const FAKE_LIVE = process.argv.includes("--fake-live");
 /** The phone's words the harness reads or presses (src/lib/i18n/phone.ts micOpenQuiet, micTurnOn). */
 const HINT = LANG === "ko" ? "잘 안 들려요" : "Can't hear you well";
+// The note after a line lost under KIBO's voice (openMic "lost", I-502): when it shows, and so whether it was true.
+const LOST = LANG === "ko" ? "제 말이 끝나면 다시 말씀해" : "Say it again when I finish";
 const MIC_ON = LANG === "ko" ? "마이크 켜기" : "Turn on the microphone";
 
 const b64 = (name: string) => readFileSync(join(DIR, `${name}.wav`)).toString("base64");
@@ -161,6 +163,8 @@ interface Run {
   customerFirstAt: number | null;
   /** When the under-bar hint to hold ("Can't hear you well") appeared, ms from the tap, each time it appeared. */
   hints: number[];
+  /** When the lost-line note appeared (ms from the start). */
+  lostNotes: number[];
   spokeOver: number;
   /** Each customer line: which clip, when it started and ended (ms from the tap), and the mic's state as it started. */
   lines: { clip: string; at: number; end: number | null; stateAtStart: string }[];
@@ -226,6 +230,7 @@ async function one(condition: string, run: number, ip: string): Promise<Run> {
     clipPlayed: false,
     customerFirstAt: null,
     hints: [],
+    lostNotes: [],
     spokeOver: 0,
     lines: [],
     cuts: [],
@@ -309,6 +314,10 @@ async function one(condition: string, run: number, ip: string): Promise<Run> {
     });
     phone.on("websocket", (ws) => {
       let lastAudio = -Infinity;
+      // KIBO's side of each model turn (QA Q6: is Live's text of KIBO's words early enough to show as it speaks?):
+      // its first audio, each piece of its text with the characters so far, and the audio's length at the turn's end.
+      let kiboAudioMs = 0;
+      let kiboChars = 0;
       ws.on("framesent", (f) => {
         const text = typeof f.payload === "string" ? f.payload : f.payload.toString();
         if (text.includes("Greeting from the phone")) out.greetingAsked = true;
@@ -323,11 +332,34 @@ async function one(condition: string, run: number, ip: string): Promise<Run> {
         try {
           const m = JSON.parse(typeof f.payload === "string" ? f.payload : f.payload.toString()) as {
             usageMetadata?: Usage;
-            serverContent?: { inputTranscription?: { text?: string }; interrupted?: boolean; turnComplete?: boolean };
+            serverContent?: {
+              inputTranscription?: { text?: string };
+              outputTranscription?: { text?: string };
+              modelTurn?: { parts?: { inlineData?: { mimeType?: string; data?: string } }[] };
+              interrupted?: boolean;
+              turnComplete?: boolean;
+            };
             toolCall?: { functionCalls?: { name?: string }[] };
           };
           if (m.usageMetadata) usage.push(m.usageMetadata);
           const now = Date.now() - t0;
+          for (const part of m.serverContent?.modelTurn?.parts ?? []) {
+            const data = part.inlineData?.mimeType?.startsWith("audio/") ? part.inlineData.data : undefined;
+            if (!data) continue;
+            if (kiboAudioMs === 0) out.wire.push(`kiboAudio@${now}`);
+            // 24 kHz 16-bit mono: 48 bytes a millisecond.
+            kiboAudioMs += (data.length * 3) / 4 / 48;
+          }
+          const kiboText = m.serverContent?.outputTranscription?.text;
+          if (kiboText) {
+            kiboChars += kiboText.length;
+            out.wire.push(`kiboText@${now}+${kiboChars}`);
+          }
+          if (m.serverContent?.interrupted || m.serverContent?.turnComplete) {
+            if (kiboAudioMs > 0 || kiboChars > 0) out.wire.push(`kiboTurn:${Math.round(kiboAudioMs)}ms,${kiboChars}ch@${now}`);
+            kiboAudioMs = 0;
+            kiboChars = 0;
+          }
           if (m.serverContent?.interrupted) out.wire.push(`interrupted@${now}`);
           if (m.serverContent?.turnComplete) out.wire.push(`turnComplete@${now}`);
           for (const c of m.toolCall?.functionCalls ?? []) out.wire.push(`tool:${c.name}@${now}`);
@@ -350,26 +382,42 @@ async function one(condition: string, run: number, ip: string): Promise<Run> {
     await phone.goto(created.claimUrl.replace(/^https?:\/\/[^/]+/, BASE));
     // The mic's state, and whether the under-bar hint shows (it is read in the same poll, so it costs no extra call).
     const state = () =>
-      phone.evaluate((hintText) => [
+      phone.evaluate(([hintText, lostText]) => [
         document.querySelector("[data-voice-state]")?.getAttribute("data-voice-state") ?? "none",
         document.body.innerText.includes(hintText) ? "hint" : "",
         document.querySelector("[data-voice-state]")?.getAttribute("data-barge-heard") ?? "0",
-        // The barge-in attributes while the mic is on screen: after paying it is gone (I-501), so the last seen counts.
+        // The barge-in attributes while the dock's mic is on screen (I-501, I-514).
         document.querySelector("[data-voice-state]")
           ? JSON.stringify(
               [...document.querySelector("[data-voice-state]")!.attributes].map((a) => [a.name, a.value]).filter(([n]) => n.startsWith("data-barge-")),
             )
           : "",
-      ], HINT);
+        document.body.innerText.includes(lostText) ? "lost" : "",
+      ], [HINT, LOST]);
     let last = "";
     let hintShown = false;
+    let lostShown = false;
     let keptCuts = 0;
     watch = setInterval(() => {
       void state()
-        .then(([s, hint, kept, attrs]) => {
-          if (attrs) {
-            const a = Object.fromEntries(JSON.parse(attrs) as [string, string][]);
-            out.barge = { heard: Number(a["data-barge-heard"] ?? 0), echo: Number(a["data-barge-echo"] ?? 0), off: "data-barge-off" in a, attrs: Object.keys(a) };
+        .then(([s, hint, kept, attrs, lostNote]) => {
+          if (Boolean(lostNote) !== lostShown) {
+            lostShown = Boolean(lostNote);
+            if (lostShown) out.lostNotes.push(Date.now() - t0);
+          }
+          // Only the dock's mic carries them; P4's mic has none, so a read there must not wipe what was seen (I-501's
+          // fix kept the last read, which after the review was P4's: every paid row came back empty). The counts only
+          // grow in an order, so the highest seen is kept.
+          const seen = attrs ? (JSON.parse(attrs) as [string, string][]) : [];
+          if (seen.length > 0) {
+            const a = Object.fromEntries(seen);
+            const was = out.barge;
+            out.barge = {
+              heard: Math.max(was?.heard ?? 0, Number(a["data-barge-heard"] ?? 0)),
+              echo: Math.max(was?.echo ?? 0, Number(a["data-barge-echo"] ?? 0)),
+              off: (was?.off ?? false) || "data-barge-off" in a,
+              attrs: [...new Set([...(was?.attrs ?? []), ...Object.keys(a)])],
+            };
           }
           // A cut-in went up now: at the cut, or after the check of a held one (the poll's 50 ms resolution).
           if (Number(kept) > keptCuts) {
