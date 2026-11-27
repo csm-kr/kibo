@@ -177,3 +177,9 @@ When an issue class in `docs/ISSUE.md` is seen for the **3rd time**, it becomes 
 - From: `target-size` — I-001 (seen 10-12/session), I-333 (10-15/session), I-476 (11-27/session), I-493 (11-27/session)
 - Why: three times a target the phones need was missed: the prototype's 44px buttons, a 0px gap under the demo's 56px tabs after a rebuild, a hand-made 28px checkbox on `/mic-test` that also missed the focus ring the shared styles carry.
 - Check: a button, link, switch or select a step adds on a phone page uses `PRIMARY`, `SECONDARY` or `FOCUS` with `min-h-15` (or states why not), and the page's QA spec reaches the state where it shows at 320 wide, where the H check (target and focus ring) runs.
+
+### R-038 (proposed): An evidence label says exactly what its record measured: the commit and whether the tree was clean, the device, and the outcome named for what happened (confirmed, not paid; a row's `ok` is its condition's pass)
+- From: `weak-evidence-label` — I-465 (seen 11-27/session), I-518 (11-27/session), I-521 (11-27/session)
+- Why: three times a label read stronger than its record: a result tagged with a commit that measured uncommitted code, a laptop's headless Chrome called "the owner's phone on production", and a reader that printed a row's pass flag as "paid", which on the neighbour-yes rows meant the opposite. Readers act on the label, not the record.
+- Check: before committing evidence or a line that quotes it, read the record and match each word of the label to a field in it (commit and dirty flag, device and network, the outcome field by its definition); a reader script prints outcomes from the field that means them (`paidAt`, not `ok`), and the evidence README defines its outcome words above the table.
+

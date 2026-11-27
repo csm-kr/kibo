@@ -14,6 +14,8 @@ folder mean "confirmed by voice, the card step opened", never a completed paymen
 
 ## Which file gives which number
 
+'Paid' in these rows is the harness's `paidAt`: the spoken confirm was accepted and paying opened; no card step runs. A row's `ok` is its condition's pass (on `neighbour-yes-ko.jsonl` it means paying did not open); `read.py` prints `confirmed` from `paidAt`.
+
 | File | Build | Rows | Numbers |
 |---|---|---|---|
 | `field-build.jsonl` | the branch at `372b6c3` with that hour's working tree, before the anchor rise (first-turn anchor, `REACH_BACK` "run"); 02:25-03:14 KST | 23 | `alone` 6 of 6 paid by voice, last word to paying 1,581-1,743 ms (median 1,610 ms), confirm check 706-882 ms. `chat` and `menu` (neighbour from the tap, customer after the phone settles) 1 of 12 paid (menu, 3,415 ms). `review` (a neighbour as loud as the customer at the review) 3 of 3, 1,594 / 1,621 / 1,658 ms. `slowclip` (greeting clip 4 s late, customer speaks first) 2 of 2, 1,666 / 1,836 ms |

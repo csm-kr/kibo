@@ -2,7 +2,8 @@
 
     python3 -I evidence/open-mic-live/read.py evidence/open-mic-live/<file>.jsonl
 
-Per run: paid, whether the cart is the hero order (two cheeseburger sets, one without pickles, zero cola and cider,
+Per run: confirmed (the harness's `paidAt`, or a later row's `confirmedAt`: the customer's spoken confirm was
+accepted and paying opened; no card step runs, and a row's `ok` is its condition's pass, not this), whether the cart is the hero order (two cheeseburger sets, one without pickles, zero cola and cider,
 nothing else), how often Live spoke before the customer's first line other than the greeting clip (it answered the
 neighbour), the items that reached the cart before and after that line, transcripts after it that carry neighbour
 words, the greeting clip's end (the microphone is deaf while it plays), and when the hint to hold showed before the
@@ -83,6 +84,12 @@ def cart_right_metro(cart):
     return got == {("asakusa", "adult_round"): 2, ("asakusa", "child_round"): 1, ("day_pass", "adult"): 1}
 
 
+def confirmed(r):
+    """The spoken confirm was accepted and paying opened (`paidAt`; rows may carry `confirmedAt` instead). Not `ok`,
+    which is the row's pass for its condition: on neighbour-yes-ko.jsonl ok means paying did NOT open."""
+    return r.get("paidAt") is not None or r.get("confirmedAt") is not None
+
+
 def neighbour_words(text, lang="en"):
     return [w for w in words(text, lang) if not customer_word(w, lang)]
 
@@ -108,7 +115,7 @@ for r in rows:
     first_neighbour = next((t for t, h in heard if t < first and len(neighbour_words(h, lang)) >= 2), None)
     after = [h for t, h in heard if t >= first and len(neighbour_words(h, lang)) >= 2]
     print(
-        f'{r["condition"]:8} run {r["run"]} paid {str(r["ok"]):5} cartRight {str(cart_right(r.get("cart"))):5} '
+        f'{r["condition"]:8} run {r["run"]} confirmed {str(confirmed(r)):5} cartRight {str(cart_right(r.get("cart"))):5} '
         f"clipEnd {clip_end} neighbourHeardFirst {first_neighbour} customerFirst {first if first < float('inf') else 'never'} "
         f"liveSpokeBefore {len(spoke_before)} itemsBefore {[i for a, i in added if a < first]} "
         f"itemsAfter {[i for a, i in added if a >= first]} neighbourWordsAfter {len(after)} "

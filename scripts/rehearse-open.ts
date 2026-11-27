@@ -174,6 +174,8 @@ interface Run {
   lang: string;
   run: number;
   ok: boolean;
+  /** When the spoken confirm was accepted and paying opened (confirmed by voice; no card step runs here). Not "paid":
+   *  readers may also take a later `confirmedAt` (evidence/open-mic-live/read.py `confirmed`). */
   paidAt: number | null;
   yesEnds: number[];
   lastWordToPayingMs: number | null;
