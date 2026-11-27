@@ -27,9 +27,9 @@
   "asrCalls": 10
  },
  "owner-phone-test": {
-  "sessions": 0,
-  "usd": 0,
-  "note": "the owner's phone orders on the open and holdmic tags from 11-27; no usage reaches the bench logs, so count the orders the owner reports at about $0.09 each"
+  "sessions": 3,
+  "usd": 0.27,
+  "note": "the owner's phone orders on the open and holdmic tags from 11-27; no usage reaches the bench logs, so count the orders the owner reports at about $0.09 each; 11-27 21:03 to 21:09 KST: 3 voice starts on the barge tag (kibo-00057-dis) counted from its /api/live-token log lines, all three reached the accepted spoken confirm; the third (order 344) was paid at the kiosk page; $0.09 each is the estimate above, not metered"
  },
  "eval-agent-1127": {
   "calls": 267,
