@@ -96,6 +96,12 @@ A laptop stands in for the kiosk and a real phone orders (USER_JOURNEY J1, J2). 
   the remainder unassigned. The owner is told when the ledger reaches the cap (panes report at ₩90,000); nothing
   is spent past it without a new number. Scoring on text is cheap but not free: about ₩900 to ₩1,200 for one
   candidate over the 960 word trials; a multi-turn Live session costs about ₩145 to ₩162.
+- **Cap raised to ₩150,000 on the ledger** (owner 11-27 about 09:20 KST: "raise it to ₩150,000, and make KIBO
+  understand me when I talk while it is speaking"). The ledger stood at ₩94,818, so ₩55,182 was left. Prepaid
+  credit read at the same time: ₩107,761, automatic top-up still off; with the whole cap spent about ₩52,500
+  remains for production and the finale (about 400 orders at about ₩130). The owner is told at ₩150,000 (panes
+  report at ₩140,000). The owner's own phone orders on the test addresses count in the ledger
+  (`owner-phone-test` in `logs/spend-other.json`).
 - **Why it matters:** experiments use production's API key. Used-up credit answers 402 and a reached cap 429; then
   production voice falls back to the relay (above). An experiment must never be what empties the finale's budget.
 - **Rules:** (1) no Gemini Live session for an experiment without a number from the owner; text-only scoring first.
