@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetLimits } from "@/lib/limits/ip";
+import { getStore } from "@/lib/store";
 import { POST as createSession } from "../session/route";
 import { jsonRequest, read } from "../testing";
 import { POST, TRACE_LINE_MAX, TRACE_PER_MINUTE } from "./route";
@@ -61,6 +62,21 @@ describe("POST /api/trace", () => {
     expect((await read(await trace(s, s.deviceToken, { event: "anything", text: "x" }))).status).toBe(400);
     expect((await read(await trace(s, s.deviceToken, { event: "user", text: "x", token: "y" }))).status).toBe(400);
     expect(lines()).toEqual([]);
+  });
+
+  it("checks the phone in the store once, not for every line (kibo-fd: a transaction per line can hold a command)", async () => {
+    process.env.VOICE_TRACE = "1";
+    const s = await demo();
+    const transact = vi.spyOn(getStore(), "transact");
+    try {
+      for (let i = 0; i < 5; i++) expect((await read(await trace(s, s.deviceToken, { event: "press" }))).status).toBe(200);
+      expect(transact).toHaveBeenCalledTimes(1);
+      // Another token for the same session is still checked, and refused.
+      expect((await read(await trace(s, s.kioskToken, { event: "press" }))).status).toBe(403);
+      expect(transact).toHaveBeenCalledTimes(2);
+    } finally {
+      transact.mockRestore();
+    }
   });
 
   it("is rate-limited per address", async () => {

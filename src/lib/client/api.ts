@@ -112,7 +112,8 @@ export function ping(input: { sessionId: string; token: string; active: boolean;
 
 /** VOICE_TRACE=1 (test tags only): one line for the server's log; failures are ignored. */
 export function traceVoice(input: { sessionId: string; token: string; event: string; text?: string }): void {
-  post("/api/trace", { sessionId: input.sessionId, event: input.event, ...(input.text ? { text: input.text.slice(0, 4000) } : {}) }, input.token).catch(() => {});
+  // 3 s: a hung route must not hold the page's connections (kibo-59).
+  post("/api/trace", { sessionId: input.sessionId, event: input.event, ...(input.text ? { text: input.text.slice(0, 4000) } : {}) }, input.token, 3000).catch(() => {});
 }
 
 export function claim(input: { sessionId: string; claimToken: string }): Promise<{ deviceToken: string; status: SessionStatus }> {
