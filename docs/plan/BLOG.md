@@ -195,7 +195,7 @@ Read these numbers narrowly. The 4 dB was chosen on replays of sessions like the
 
 [[BARGE-IN END]]
 
-**The neighbour says yes.** When we played a neighbour's whole sentence through the phone build's gate, the guard failed. With the review open and the customer silent, a simulated neighbour 10 dB quieter said "네, 결제해 주세요" ("yes, please pay"), and the confirmation was accepted in 4 of 4 sessions: the gate opened on the sentence's louder syllables, and "the customer's" turned out to mean only that the gate had learnt a customer's level earlier, not that this voice was at it. When the customer was saying something else at that moment, or had just finished, no confirmation was tried (4 sessions each, one timing each: too few to call it safe). Nothing is paid until the customer puts the card in, but this is the promise the product rests on, and as we publish it is found, not fixed.
+**The neighbour says yes.** When we played a neighbour's whole sentence through the phone build's gate, the guard failed. With the review open and the customer silent, a simulated neighbour 10 dB quieter said "네, 결제해 주세요" ("yes, please pay"), and the confirmation was accepted in 4 of 4 sessions: the gate opened on the sentence's louder syllables, and "the customer's" turned out to mean only that the gate had learnt a customer's level earlier, not that this voice was at it. When the customer was saying something else at that moment, or had just finished, no confirmation was tried (4 sessions each, one timing each: too few to call it safe). We then wrote down what a fix must do before trying one (refuse the neighbour's yes, accept the customer's own, also when it is said more softly than the order) and searched, in an offline replay with synthetic voices, for a rule that judges each turn by how loud it is. None of 3,630 variants passed: the two lines that would not hold together were a neighbour 8 dB quieter and a customer saying yes 3 dB more softly. Loudness alone will not close this. Nothing is paid until the customer puts the card in, but this is the promise the product rests on, and as we publish it is found, not fixed.
 
 ![The spoken-confirm guard failed on a neighbour's whole "yes": with the customer silent it was accepted in 4 of 4 sessions; in the two other timings no confirmation was tried (4 sessions each); found, not fixed](docs/images/confirm-guard.webp)
 
@@ -203,7 +203,7 @@ Read these numbers narrowly. The 4 dB was chosen on replays of sessions like the
 
 [[FIELD-TEST START]]
 
-**On a real phone.** The loud-place test had not been run when this was written.
+**On a real phone.** The loud-place test had not been run when this was written. It matters more than we thought: every Live run above fed digital silence between words, and when we added a steady room floor of -60 dBFS to the offline replay, the Korean first sentence went up to Live in more than one piece in 526 of 832 sessions, against 11 of 832 in silence. A real room is not silent, so these numbers are a starting point, not a result.
 
 [[FIELD-TEST END]]
 
