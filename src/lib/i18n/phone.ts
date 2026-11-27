@@ -171,6 +171,8 @@ const PHONE_TEXT = {
   micHintPost: { ko: "을 눌러 주세요.", en: " on the next screen." },
   allowPicTitle: { ko: "마이크 사용", en: "Use your microphone" },
   allowPicBlock: { ko: "차단", en: "Block" },
+  // Over the picture, so it does not read as the screen's own buttons (QA Q5).
+  allowPicCaption: { ko: "다음에 이런 창이 떠요", en: "Next, you'll see this" },
   micTurnOn: { ko: "마이크 켜기", en: "Turn on the microphone" },
   typeInstead: { ko: "글자로 입력할게요", en: "Type instead" },
   // P1 in an in-app browser

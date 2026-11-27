@@ -941,25 +941,29 @@ function InAppScreen({ locale, onStay }: { locale: Locale; onStay(): void }) {
   );
 }
 
-/** P1: a browser permission prompt with its Allow button marked, so the real prompt looks familiar. */
+/** P1: a browser permission prompt with its Allow button marked, so the real prompt looks familiar. A picture, not a
+ *  control (QA Q5): a caption over a dashed frame, and no filled button in it; [Turn on the mic] is the only one. */
 function AllowPicture({ locale }: { locale: Locale }) {
   return (
-    <div aria-hidden className={`${CARD} flex flex-col gap-3 self-center`}>
-      <div className="flex items-center gap-2 text-base font-bold">
-        <span className="flex size-10 items-center justify-center rounded-full bg-kibo-tint text-kibo">
-          <Mic {...ICON} />
-        </span>
-        {pt("allowPicTitle", locale)}
+    <figure aria-hidden className="flex flex-col gap-2 self-center">
+      <figcaption className="text-base text-muted">{pt("allowPicCaption", locale)}</figcaption>
+      <div className="flex flex-col gap-3 rounded-sheet border-2 border-dashed border-line bg-white/60 p-4">
+        <div className="flex items-center gap-2 text-base font-bold">
+          <span className="flex size-10 items-center justify-center rounded-full bg-kibo-tint text-kibo">
+            <Mic {...ICON} />
+          </span>
+          {pt("allowPicTitle", locale)}
+        </div>
+        <div className="flex gap-3">
+          <span className="flex min-h-12 flex-1 items-center justify-center rounded-full bg-cream px-4 text-base text-muted">
+            {pt("allowPicBlock", locale)}
+          </span>
+          <span className="flex min-h-12 flex-1 items-center justify-center rounded-full border-2 border-kibo bg-white px-4 text-base font-bold text-kibo outline-[3px] outline-offset-4 outline-kibo outline-dashed">
+            {pt("micHintAllow", locale)}
+          </span>
+        </div>
       </div>
-      <div className="flex gap-3">
-        <span className="flex min-h-12 flex-1 items-center justify-center rounded-full bg-cream px-4 text-base text-muted">
-          {pt("allowPicBlock", locale)}
-        </span>
-        <span className="flex min-h-12 flex-1 items-center justify-center rounded-full bg-kibo px-4 text-base font-bold text-white outline-[3px] outline-offset-4 outline-kibo outline-dashed">
-          {pt("micHintAllow", locale)}
-        </span>
-      </div>
-    </div>
+    </figure>
   );
 }
 

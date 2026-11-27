@@ -27,6 +27,7 @@ import { DemoFrame } from "./DemoFrame";
 import { DemoIntro } from "./DemoIntro";
 import { demoHref, environmentOf, offeredPlaces } from "./environments";
 import { ScenarioGuide, type SideTab } from "./ScenarioGuide";
+import { WaitingQr } from "./WaitingQr";
 
 // /demo (docs/UX.md Flow C, screen map D1–D3): the real KioskScreen (or a learned kiosk page with the bridge) and
 // AssistantPanel on one real session. Nothing is recorded or simulated beyond the card reader, and the stand-in goes
@@ -68,6 +69,8 @@ export function DemoApp({ kiosk }: { kiosk: KioskData }) {
   const [cardTap] = useState(() => new EventTarget());
   // The phone half's larger text, for this page only (the judge's laptop is not the user's phone).
   const [largeText, setLargeText] = useState(false);
+  /** The session whose large waiting QR the judge put away ([Show the kiosk]). */
+  const [qrHiddenFor, setQrHiddenFor] = useState<string | null>(null);
   // The phone half's own send, for the scenario guide's sentences.
   const sayRef = useRef<SayFn | null>(null);
   const onSay = useCallback((say: SayFn | null) => {
@@ -119,6 +122,7 @@ export function DemoApp({ kiosk }: { kiosk: KioskData }) {
   const { tokens, session } = demo;
   // [Start]: the page is only the kiosk; the judge's own phone holds the device token.
   const ownPhone = tokens.deviceToken === undefined;
+  const waitingQr = ownPhone && session?.status === "idle" && qrHiddenFor !== tokens.sessionId;
   const tryAgain = () => startOrder(ownPhone);
   if (run && run.forId === null && run.after !== tokens.sessionId) setRun({ ...run, forId: tokens.sessionId });
   const thisRun = run?.forId === tokens.sessionId ? run : null;
@@ -193,12 +197,22 @@ export function DemoApp({ kiosk }: { kiosk: KioskData }) {
                 </p>
               )}
             </div>
-            <div className="flex min-h-0 flex-1 flex-col items-center">
+            <div className="relative flex min-h-0 flex-1 flex-col items-center">
+              {waitingQr && (
+                <WaitingQr
+                  claimUrl={tokens.claimUrl}
+                  pairCode={tokens.pairCode}
+                  pairUrl={tokens.pairUrl}
+                  onHide={() => setQrHiddenFor(tokens.sessionId)}
+                />
+              )}
               {/* The kiosk's frame keeps 9:16, so nothing is left beside the canvas; its dark fill is cleared because the
                   centred frame starts on a fraction of a pixel, where the fill showed as a dark hairline (#1 E). */}
               <div
                 className={`min-h-0 flex-1 overflow-hidden ${learned ? "w-full" : "aspect-[9/16] max-w-full *:bg-transparent"}`}
                 onPointerDownCapture={countTap("kioskTaps")}
+                // Under the large QR the kiosk is only seen: no focus or tap reaches it.
+                inert={waitingQr}
               >
                 {learned ? (
                   // Keyed by session: [Try again] reloads the kiosk page, so the new order never starts on the old cart.
