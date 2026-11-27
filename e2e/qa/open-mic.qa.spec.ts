@@ -189,7 +189,7 @@ test.describe("open microphone (VOICE_INPUT=open)", () => {
     await mic(page).dispatchEvent("focusout");
     await page.waitForTimeout(300);
     expect(live.sent()).toEqual(["audio"]);
-    await expect(page.getByText("버튼을 누르고 있는 동안 말해 주세요.")).toHaveCount(0);
+    await expect(page.getByText("버튼을 누르고 있는 동안 말씀해 주세요.")).toHaveCount(0);
     await check(page, info, "P2-open-heard-ko-large");
     await expect(page.getByText("말씀 듣고 있어요…", { exact: true })).toBeVisible();
     await said;
@@ -204,7 +204,7 @@ test.describe("open microphone (VOICE_INPUT=open)", () => {
     await expect(mic(page)).toHaveAttribute("data-voice-state", "ready");
     await mic(page).click();
     await expect(page.getByText("누르지 않아도 돼요. 바로 말씀하세요.")).toBeVisible();
-    await expect(page.getByText("버튼을 누르고 있는 동안 말해 주세요.")).toHaveCount(0);
+    await expect(page.getByText("버튼을 누르고 있는 동안 말씀해 주세요.")).toHaveCount(0);
     await check(page, info, "P2-open-short-tap-ko-large");
     // The next turn answers it, as for the other hints (QA Q1).
     await say(page, "enrol-ko");
@@ -396,7 +396,7 @@ test.describe("open microphone (VOICE_INPUT=open)", () => {
     // The pill says what voice does, as on P3 (QA Q3); the mic says it in one line (QA Q7).
     await expect(page.getByRole("status").filter({ hasText: "듣고 있어요…" })).toBeVisible();
     await expect(page.getByText("\"네\"라고 말씀하세요", { exact: true })).toBeVisible();
-    await expect(page.getByText("\"네\"라고 말해도 돼요.")).toHaveCount(0);
+    await expect(page.getByText("\"네\"라고 말씀하셔도 돼요.")).toHaveCount(0);
     await check(page, info, "P4-open-confirm-ko-large");
     // The order is on screen first at the smallest size with larger text, not pushed down by KIBO's reply (QA Q7).
     await page.setViewportSize({ width: 320, height: 700 });

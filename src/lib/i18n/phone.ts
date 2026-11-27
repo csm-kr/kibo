@@ -4,7 +4,7 @@ import { kt } from "./kiosk";
 // Every phone string (docs/UX.md "Copy"): plain, polite, one idea per sentence; buttons are verbs.
 // Words like session, token or agent never appear (heuristic 2).
 
-const PHONE_TEXT = {
+export const PHONE_TEXT = {
   // Header
   langKo: { ko: "한국어", en: "한국어" },
   langEn: { ko: "English", en: "English" },
@@ -39,7 +39,7 @@ const PHONE_TEXT = {
   greetingHold: { ko: "마이크 버튼을 누른 채로 말씀해 주세요.", en: "Hold the mic button while you talk." },
   // Dine
   dineQuestion: { ko: "드시고 가세요, 포장하세요?", en: "Eat here or take out?" },
-  dineOrTalk: { ko: "아니면 바로 주문을 말해 주세요.", en: "Or just tell me your order." },
+  dineOrTalk: { ko: "아니면 바로 주문을 말씀해 주세요.", en: "Or just tell me your order." },
   // Talk
   earlier: { ko: "이전 대화 보기", en: "Earlier messages" },
   you: { ko: "나", en: "You" },
@@ -51,7 +51,7 @@ const PHONE_TEXT = {
   cartEmpty: { ko: "아직 담은 것이 없어요.", en: "Nothing in your order yet." },
   total: { ko: "합계", en: "Total" },
   undo: { ko: "되돌리기", en: "Undo" },
-  examples: { ko: "이렇게 말해 보세요", en: "Try saying" },
+  examples: { ko: "이렇게 말씀해 보세요", en: "Try saying" },
   inputLabel: { ko: "주문을 글자로 입력", en: "Type your order" },
   // Short enough for the field beside [Send]: English and Korean at 320px with larger text, and /demo at 1280px
   // (I-133, R-019, #1 8, #1 30; measured in e2e/qa/assistant.qa.spec.ts and demo.qa.spec.ts).
@@ -69,7 +69,7 @@ const PHONE_TEXT = {
   confirmTitle: { ko: "주문 내용을 확인해 주세요", en: "Please check your order" },
   payNow: { ko: "네, 결제할게요", en: "Yes, pay now" },
   pickMore: { ko: "더 고를게요", en: "Pick more" },
-  sayYes: { ko: "\"네\"라고 말해도 돼요.", en: "You can also say yes." },
+  sayYes: { ko: "\"네\"라고 말씀하셔도 돼요.", en: "You can also say yes." },
   // The review's mic in open mode while the phone listens: one line (QA Q7).
   sayYesNow: { ko: "\"네\"라고 말씀하세요", en: "Just say \"yes\"" },
   // After a spoken yes the server could not take as the customer's (CONFIRM_AGAIN, kibo-59 11-27): hold and say it.
@@ -125,14 +125,14 @@ const PHONE_TEXT = {
     en: "Each one starts a fresh order. Nothing is paid for you.",
   },
   scenariosLeadOwnPhone: {
-    ko: "골라서 휴대폰에 그 문장을 말해 보세요. 결제는 대신하지 않아요.",
+    ko: "골라서 휴대폰에 그 문장을 말씀해 보세요. 결제는 대신하지 않아요.",
     en: "Pick one and say its sentences on your phone. Nothing is paid for you.",
   },
   allScenarios: { ko: "시나리오 목록", en: "All scenarios" },
   scenarioStarting: { ko: "새 주문을 시작하고 있어요…", en: "Starting a fresh order…" },
   scenarioStartFailed: { ko: "새 주문을 시작하지 못했어요. 다시 골라 주세요.", en: "Couldn't start a fresh order. Please choose again." },
-  scenarioSayHint: { ko: "문장을 누르면 보내져요. 직접 말하거나 입력해도 돼요.", en: "Tap a sentence to send it, or say or type it yourself." },
-  scenarioOwnPhoneHint: { ko: "휴대폰에 이렇게 말하거나 입력해 보세요.", en: "Say or type these on your phone." },
+  scenarioSayHint: { ko: "문장을 누르면 보내져요. 직접 말씀하시거나 입력하셔도 돼요.", en: "Tap a sentence to send it, or say or type it yourself." },
+  scenarioOwnPhoneHint: { ko: "휴대폰에 이렇게 말씀하시거나 입력해 보세요.", en: "Say or type these on your phone." },
   scenarioDineFirst: { ko: "먼저 휴대폰에서 먹고 갈지, 포장할지 골라 주세요.", en: "First choose eat here or take out on the phone." },
   playForMe: { ko: "대신 해 보기", en: "Play it for me" },
   stopPlaying: { ko: "멈추기", en: "Stop" },
@@ -164,12 +164,12 @@ const PHONE_TEXT = {
     ko: "Gemini가 정하고, 키오스크가 움직이기 전에 KIBO 서버가 모든 동작을 키오스크 데이터와 규칙으로 확인해요.",
     en: "Gemini decides; the KIBO server checks every action against the kiosk's data and rules before the kiosk moves.",
   },
-  aiActionsEmpty: { ko: "아직 없어요. 휴대폰에서 말하거나 입력해 보세요.", en: "Nothing yet. Say or type an order on the phone." },
+  aiActionsEmpty: { ko: "아직 없어요. 휴대폰에서 말씀하시거나 입력해 보세요.", en: "Nothing yet. Say or type an order on the phone." },
   aiActionsList: { ko: "AI 동작, 최근 것부터", en: "AI actions, newest first" },
   // P1 microphone hint, before the browser asks
   micHintTitle: { ko: "말로 주문하려면 마이크를 켜 주세요", en: "Turn on the microphone to talk" },
   // The intro screen's 3 steps, in two short sentences: the claim link lands here now (owner 10-17).
-  micHintSteps: { ko: "말하거나 글자로 주문하면 키오스크가 저절로 채워져요. 결제는 키오스크에서 해요.", en: "Talk or type your order, and the kiosk fills itself in. You pay at the kiosk." },
+  micHintSteps: { ko: "말씀하시거나 글자로 주문하시면 키오스크가 저절로 채워져요. 결제는 키오스크에서 해요.", en: "Talk or type your order, and the kiosk fills itself in. You pay at the kiosk." },
   micHintPre: { ko: "다음 화면에서 ", en: "Tap " },
   micHintAllow: { ko: "허용", en: "Allow" },
   micHintPost: { ko: "을 눌러 주세요.", en: " on the next screen." },
@@ -211,13 +211,13 @@ const PHONE_TEXT = {
   // VOICE_INPUT=open while KIBO speaks and the phone cannot hear (barge-in off, or the order review's reply).
   micAfterKibo: { ko: "끝나면 말씀하세요", en: "Talk when I finish" },
   // In the dock after a tap on the connected mic.
-  micHoldHint: { ko: "버튼을 누르고 있는 동안 말해 주세요.", en: "Keep holding the button while you talk." },
+  micHoldHint: { ko: "버튼을 누르고 있는 동안 말씀해 주세요.", en: "Keep holding the button while you talk." },
   // VOICE_INPUT=open: the same short tap, where no press is needed.
   micOpenTap: { ko: "누르지 않아도 돼요. 바로 말씀하세요.", en: "No need to press. Just talk." },
   // VOICE_INPUT=open: about 3 s of speech under the gate's bar (a quiet voice, or a neighbour), never while KIBO
   // speaks or thinks: closer, not a press, in the flow that needs none (I-480; a press still works there).
   micOpenQuiet: { ko: "잘 안 들려요. 휴대폰 가까이에서 말씀해 주세요.", en: "Can't hear you well. Talk closer to the phone." },
-  micAgain: { ko: "방금 말을 못 들었어요. 다시 누르고 말해 주세요.", en: "I missed that. Hold the button and say it again." },
+  micAgain: { ko: "방금 말씀을 못 들었어요. 다시 누르고 말씀해 주세요.", en: "I missed that. Hold the button and say it again." },
   micOpenAgain: { ko: "방금 말을 못 들었어요. 다시 말씀해 주세요.", en: "I missed that. Please say it again." },
   // VOICE_INPUT=open: something said while KIBO spoke neither cut in nor went up (I-485), shown about 0.5 s after it.
   micOpenLost: { ko: "방금 말을 못 들었어요. 제 말이 끝나면 다시 말씀해 주세요.", en: "I missed that. Say it again when I finish." },
@@ -300,7 +300,7 @@ const PHONE_TICKET_TEXT: Partial<Record<PhoneTextKey, Record<Locale, string>>> =
   scenarioStartFailed: { ko: "새로 시작하지 못했어요. 다시 골라 주세요.", en: "Couldn't start again. Please choose again." },
   tagOrdering: { ko: "구매", en: "Buying" },
   micHintTitle: { ko: "말로 구매하려면 마이크를 켜 주세요", en: "Turn on the microphone to talk" },
-  micHintSteps: { ko: "말하거나 글자로 승차권을 고르면 발권기가 저절로 채워져요. 결제는 발권기에서 해요.", en: "Say or type the tickets you want, and the machine fills itself in. You pay at the machine." },
+  micHintSteps: { ko: "말씀하시거나 글자로 승차권을 고르시면 발권기가 저절로 채워져요. 결제는 발권기에서 해요.", en: "Say or type the tickets you want, and the machine fills itself in. You pay at the machine." },
 };
 
 export function pt(key: PhoneTextKey, locale: Locale, domain?: KioskDomain): string {

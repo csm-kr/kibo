@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getKiosk } from "@/lib/adapters/catalog";
-import { cartAnnouncement, countAfterTitle, itemCount, learnedPayHint, payMethodHint, phonePrice, pt, qtyText } from "./phone";
+import { cartAnnouncement, countAfterTitle, itemCount, learnedPayHint, PHONE_TEXT, payMethodHint, phonePrice, pt, qtyText, type PhoneTextKey } from "./phone";
 
 const checkout = getKiosk("doughhouse").learned!.checkout;
 
@@ -126,3 +126,15 @@ describe("prices for screen readers follow the kiosk's currency", () => {
     expect(pt("tagOrdering", "en")).toBe("Ordering");
   });
 });
+
+// kibo-fd's tidy table row 16 (owner 11-27): one register for the Korean phone. What asks the customer to speak uses
+// the honorific 말씀 (as the greeting and "말씀만 하세요" do), never 말해 주세요, 말해 보세요, 말해도 돼요 or 말하거나.
+describe("Korean phone register", () => {
+  it("asks the customer to speak with 말씀, on every kind of kiosk", () => {
+    const plain = /말해 (주세요|보세요)|말해도 돼요|말하거나/;
+    for (const key of Object.keys(PHONE_TEXT) as PhoneTextKey[]) {
+      for (const domain of [undefined, "ticket"] as const) expect(pt(key, "ko", domain), key).not.toMatch(plain);
+    }
+  });
+});
+
