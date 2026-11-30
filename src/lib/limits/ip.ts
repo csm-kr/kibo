@@ -51,6 +51,18 @@ export function checkIpLimit(ip: string, kind: keyof typeof LIMITS, now = Date.n
  * voice and chat budgets. Per instance, like the windows above: one address gets at most 3x these across instances.
  */
 const DAILY = { voice: 24, chat: 300 } as const;
+
+/**
+ * `VOICE_DAILY_PER_ADDRESS` raises the voice budget for a day when a room shares one address (I-442: at the finale the
+ * owner's phone, the kiosk laptop and every judge on the venue Wi-Fi are one address). Anything but a positive whole
+ * number keeps 24. The global 200 a day (`live.ts`) still bounds the spend.
+ */
+function dailyCap(kind: keyof typeof DAILY): number {
+  if (kind !== "voice") return DAILY[kind];
+  const n = Number(process.env.VOICE_DAILY_PER_ADDRESS);
+  return Number.isInteger(n) && n > 0 ? n : DAILY.voice;
+}
+
 const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const daily = new Map<string, number>();
@@ -67,7 +79,7 @@ export function takeDailyBudget(ip: string, kind: keyof typeof DAILY, now = Date
   }
   const key = dailyKey(ip, kind, now);
   const n = daily.get(key) ?? 0;
-  if (n >= DAILY[kind]) return false;
+  if (n >= dailyCap(kind)) return false;
   daily.set(key, n + 1);
   return true;
 }

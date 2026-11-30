@@ -68,6 +68,20 @@ describe("takeDailyBudget (I-148)", () => {
     expect(takeDailyBudget("1.1.1.1", "voice", NIGHT + 60_000)).toBe(true);
   });
 
+  it("takes the voice budget from VOICE_DAILY_PER_ADDRESS when it is a positive whole number (I-442)", () => {
+    process.env.VOICE_DAILY_PER_ADDRESS = "100";
+    try {
+      for (let i = 0; i < 100; i++) expect(takeDailyBudget("1.1.1.1", "voice", NIGHT)).toBe(true);
+      expect(takeDailyBudget("1.1.1.1", "voice", NIGHT)).toBe(false);
+      resetLimits();
+      process.env.VOICE_DAILY_PER_ADDRESS = "lots";
+      for (let i = 0; i < 24; i++) expect(takeDailyBudget("1.1.1.1", "voice", NIGHT)).toBe(true);
+      expect(takeDailyBudget("1.1.1.1", "voice", NIGHT)).toBe(false);
+    } finally {
+      delete process.env.VOICE_DAILY_PER_ADDRESS;
+    }
+  });
+
   it("counts a /64 as one address", () => {
     for (let i = 0; i < 24; i++) takeDailyBudget(`2001:db8:1:2::${i + 1}`, "voice", NIGHT);
     expect(takeDailyBudget("2001:db8:1:2::ff", "voice", NIGHT)).toBe(false);
