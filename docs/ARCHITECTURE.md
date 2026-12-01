@@ -560,7 +560,7 @@ Written 15-judge-fixes:5 for the tech judge's "hard ceiling" point. The numbers 
 | Name | Where | Value |
 |---|---|---|
 | `GEMINI_API_KEY` | `.env` locally; Secret Manager `gemini-api-key` on Cloud Run | server only, never sent to a browser. Voice (ephemeral tokens), the deep health's key checks, and the text agent with `auto` or `api` |
-| `GEMINI_TEXT_BACKEND` | env | `auto` (default: the Gemini API key, falling back once per call to Vertex AI on 402, 429 or 5xx/network errors; see "Region and secrets"), `api` (the key only) or `vertex` (Vertex AI only, with application default credentials: the runtime service account on Cloud Run, `gcloud auth application-default login` locally) |
+| `GEMINI_TEXT_BACKEND` | env | `auto` (default: the Gemini API key, falling back once per call to Vertex AI on 402, 429 or 5xx/network errors; see "Region and secrets"), `vertex-first` (12-02: Vertex AI first, falling back once per call to the key on 429 or 5xx/network errors; the key's circuit is not used), `api` (the key only) or `vertex` (Vertex AI only, with application default credentials: the runtime service account on Cloud Run, `gcloud auth application-default login` locally) |
 | `GEMINI_VERTEX_LOCATION` | env | Vertex AI location for the text agent, default `global` |
 | `GEMINI_TEXT_MODEL`, `GEMINI_LIVE_MODEL` | env | ADR-011 |
 | `GEMINI_LIVE_BACKEND` | env | `auto` (default: direct Gemini Live tokens on the API key, the Vertex relay while the key cannot generate), `api` (direct only) or `vertex` (relay only); ADR-012, "Voice" |

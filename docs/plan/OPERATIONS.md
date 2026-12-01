@@ -66,9 +66,51 @@ A laptop stands in for the kiosk and a real phone orders (USER_JOURNEY J1, J2). 
 - 10/1–10/11: about KRW 10k net on Gemini, almost all from KIBO Learn experiments that resent the whole conversation every turn.
 - Fixes: memory tool, last 4 screens only, per-run token cap, finish gate. Experiments now run on OpenAI development credits; published numbers are re-measured with Gemini.
 
+## Production state (12-02 07:32 KST)
+
+- **Serving 100%: `kibo-00077-dac` (tag `cand`)**, on the owner's word ("올려", 12-02) = the image measured overnight
+  on the `transfer` tag (`kibo@sha256:216eda92…`, `feat/jp-transfer-ticket` `cd0d163`, not rebuilt) with production's
+  variables. It adds to `kibo-00069-jev`: the connecting-ticket machine `jp_transfer` (direct link
+  `/demo?k=jp_transfer` only), the burger and the ticket machines answering more from their data (I-551, I-558,
+  I-567), the output limit (I-472), the reply after a booked route (I-562), the recommendation order (I-563), the
+  review's sign tile (I-566). Diffed against `kibo-00069-jev` before traffic moved: the image and `VOICE_RELAY_URL`
+  (`wss://transfer---kibo-voice-407514467119.asia-northeast3.run.app/ws` = `kibo-voice-00017-tew`, built from the same
+  commit; the relay's `final` tag still points at `kibo-voice-00014-p9h`).
+- **Checked on the public address after the move (07:33 to 07:38):** `/api/health` reports `kibo-00077-dac`; `/`,
+  `/demo`, `/demo?k=jp_transfer`, `/demo?k=bunsik`, `/assistant`, `/learn/bunsik`, `/kiosk` 200; the short address
+  redirects to it; `/api/trace` 404 on POST. `rehearse-open` alone, paid by voice with the right cart, 3 of 3
+  (connecting tickets ko 2,440 yen, burger ko, burger en; 1.5 to 1.7 s from the last word to the card prompt; the
+  Korean burger's first yes was heard as "내일 결제해 주세요." and refused, the second went through, I-565);
+  `npm run rehearse` 8 of 8. Deep health is not ok: `textGenerate` and `keyGenerate` time out at 5 s (the API key's
+  generation is slow, below). Not checked: a person's voice on a phone.
+- **Step back:** `gcloud run services update-traffic kibo --to-revisions kibo-00069-jev=100 --project kibo-2026
+  --region asia-northeast3` (its relay is the `final` tag, untouched), then `kibo-00067-mat`, then `kibo-00041-gow`.
+- **Text model latency this morning (12-02).** Cloud Monitoring, GenerateContent on the API key, p50/p95 per half
+  hour (kibo-0b): 7.9/30.8 s to 06:19 KST, 14.8/61.7 s to 06:49, 5.0/16.1 s to 07:19 (11-30: about 2/4 s); the key's
+  request count stayed flat and there were no 429. Whole typed turns of the real agent (`runChat`, full instructions
+  and tools, `gemini-3.8-flash`, thinking low), the two backends interleaved, 5 turns each, median: at 07:41 the
+  burger hero order 17.5 s on the key and 10.0 s on Vertex AI, the Narita route request 16.8 s and 4.0 s; at 08:07
+  21.2 and 9.0 s, 14.3 and 4.2 s. One model call: about 11 to 15 s on the key, 2 to 3 s on Vertex. The key answers
+  the burger order in one call and the server writes the reply; Vertex takes three calls (two adds, the dine
+  question, its own sentence) and is still faster. Three typed orders on the deployed revisions at 08:05, too few
+  to rank: 13.7 to 22.1 s on Vertex (`kibo-00080-piq`, just deployed), 10.2 to 19.1 s on production. The spoken-yes
+  check (`gemini-3.5-flash-lite`): 0.5 s on the key, 0.8 s on Vertex (kibo-0b, 2 calls each). **Voice does not use
+  this backend:** orders by voice took 1.5 to 2.2 s from the last word to the card prompt all morning. Both paths
+  stall at times: the two 40 s no-answer cases at 01:35 (above) were on Vertex.
+- **Prepared at 0% from `d89d298` (the D1 fix I-568, image `kibo@sha256:135a7061…`), waiting for the owner's choice:**
+  `kibo-00081-qup` (tag `fixvertex`, `GEMINI_TEXT_BACKEND=vertex`; against `kibo-00077-dac`: the image and that
+  variable) and `kibo-00082-fem` (tag `fixauto`; the image only). With `vertex` pinned there is no fall-over (only
+  `auto` falls from the key to Vertex), the spoken-yes check moves to Vertex too, and typed orders bill to the
+  project, not the prepaid key. The same image with its own tag as origin, `kibo-00080-piq` (tag `transfer`,
+  `vertex`): `/demo` four cards with the KIBO Learn card, `/demo?k=jp_transfer` and `/demo?k=bunsik` four place
+  cards and "Pick a place…"; `rehearse-open` alone 3 of 3 paid by voice at the first yes (so the confirm check
+  answered on Vertex), 1.9 to 2.2 s. The relay stays `kibo-voice-00017-tew`: since `cd0d163` only
+  `src/components/demo/DemoIntro.tsx` changed among the files an image is built from. The service template ends on
+  `kibo-00082-fem`'s values (production's, `auto`).
+
 ## Production state (12-01 22:18 KST)
 
-- **Serving 100%: `kibo-00069-jev` (tag `learncard`)** = `kibo-00067-mat`'s configuration with a new image from
+- **Served 100% until 12-02 07:32: `kibo-00069-jev` (tag `learncard`)** = `kibo-00067-mat`'s configuration with a new image from
   `feat/field-open` `4fd9914`: D1 shows a fourth card, KIBO Learn, that opens the recorded bunsik run `/learn/bunsik`
   (I-556, I-557), on the owner's word ("리뷰해 주고, 그다음에 업데이트를 해 보자", 12-01). Deployed with
   `gcloud run deploy kibo --source . --no-traffic --tag learncard` and no env flags, so the service template's
@@ -107,7 +149,7 @@ A laptop stands in for the kiosk and a real phone orders (USER_JOURNEY J1, J2). 
   measured as questions only on the text model. **Before this build takes traffic it still needs a person's voice
   on a phone, the relay rebuild and the owner's word.** The burger rules (`56f8ce1`, `85e7872`, `cd0d163`) and the
   output limit (`3bcc373`) do not depend on the connecting-ticket machine and can go out without it.
-- **Candidate for production, at 0% (12-02 07:26 KST, prepared without the owner's word to move traffic):**
+- **Candidate for production (12-02 07:26 KST; it took traffic at 07:32, see the section above):**
   `kibo-00077-dac` (tag `cand`) = `kibo-00075-hec`'s image (`kibo@sha256:216eda92…`, `cd0d163`, not rebuilt) with
   production's variables. Diffed against `kibo-00069-jev`: the image and `VOICE_RELAY_URL` only
   (`wss://transfer---kibo-voice-407514467119.asia-northeast3.run.app/ws`). That relay is `kibo-voice-00017-tew` (tag

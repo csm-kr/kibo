@@ -29,6 +29,8 @@ describe("textBackendSetting", () => {
       expect(textBackendSetting()).toBe("api");
       vi.stubEnv("GEMINI_TEXT_BACKEND", "vertex");
       expect(textBackendSetting()).toBe("vertex");
+      vi.stubEnv("GEMINI_TEXT_BACKEND", "vertex-first");
+      expect(textBackendSetting()).toBe("vertex-first");
       vi.stubEnv("GEMINI_TEXT_BACKEND", "other");
       expect(textBackendSetting()).toBe("auto");
     } finally {
@@ -314,6 +316,75 @@ describe("geminiClient, GEMINI_TEXT_BACKEND=auto", () => {
     const out = await geminiClient({ ...t.deps, backend: "vertex" }).generate(REQ);
     expect(out.backend).toBe("vertex");
     expect(t.apiGen).not.toHaveBeenCalled();
+  });
+});
+
+// 12-02 (owner): Vertex AI answered two to three times faster than the API key that morning, but pinning `vertex`
+// would leave no safety net, so the order is turned round: Vertex first, the API key when Vertex fails.
+describe("geminiClient, GEMINI_TEXT_BACKEND=vertex-first", () => {
+  const vertexFirst = (...args: Parameters<typeof auto>) => {
+    const t = auto(...args);
+    const deps: Partial<TextDeps> = { ...t.deps, backend: "vertex-first" };
+    return { ...t, deps, client: () => geminiClient(deps) };
+  };
+
+  it("Vertex ok → no call on the API key", async () => {
+    const t = vertexFirst(async () => OK);
+    const out = await t.client().generate(REQ);
+    expect(out.backend).toBe("vertex");
+    expect(t.vertexGen).toHaveBeenCalledTimes(1);
+    expect(t.apiGen).not.toHaveBeenCalled();
+  });
+
+  it("Vertex 429, 5xx and network errors → the same request once on the API key, logged with the status only", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    for (const [e, status] of [[apiError(429), "429"], [apiError(503), "503"], [new TypeError("fetch failed"), "network"]] as const) {
+      const t = vertexFirst(async () => OK);
+      t.vertexGen.mockRejectedValue(e);
+      const out = await t.client().generate(REQ);
+      expect(out.backend).toBe("api");
+      expect(t.vertexGen).toHaveBeenCalledTimes(1);
+      expect(t.apiGen).toHaveBeenCalledTimes(1);
+      expect(log).toHaveBeenCalledWith(`gemini text fallback vertex->api (${status})`);
+    }
+  });
+
+  it("Vertex 400 (bad request) → no fallback, the error surfaces", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const t = vertexFirst(async () => OK);
+    t.vertexGen.mockRejectedValue(apiError(400));
+    expect(await t.client().generate(REQ).catch((e) => e)).toMatchObject({ code: "UPSTREAM" });
+    expect(t.apiGen).not.toHaveBeenCalled();
+  });
+
+  it("retries once only: when the API key fails too, its error surfaces, and a key's 402 does not open the circuit", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const circuit = createCircuit();
+    const t = vertexFirst(async () => Promise.reject(apiError(402)), { circuit });
+    t.vertexGen.mockRejectedValue(apiError(503));
+    for (let i = 0; i < 4; i++) await t.client().generate(REQ).catch(() => {});
+    // Vertex stays first every time: the circuit is for skipping a key that cannot pay, and here the key is the net.
+    expect(t.vertexGen).toHaveBeenCalledTimes(4);
+    expect(t.apiGen).toHaveBeenCalledTimes(4);
+  });
+
+  it("one request stays on one backend after its first call answered", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const t = vertexFirst(async () => OK);
+    const client = t.client();
+    await client.generate(REQ);
+    t.vertexGen.mockRejectedValueOnce(apiError(503));
+    expect(await client.generate(REQ).catch((e) => e)).toMatchObject({ code: "UPSTREAM" });
+    expect(t.apiGen).not.toHaveBeenCalled();
+
+    // The first call fell over to the API key; the request's later calls go there directly.
+    const f = vertexFirst(async () => OK);
+    f.vertexGen.mockRejectedValueOnce(apiError(503));
+    const c2 = f.client();
+    await c2.generate(REQ);
+    await c2.generate(REQ);
+    expect(f.vertexGen).toHaveBeenCalledTimes(1);
+    expect(f.apiGen).toHaveBeenCalledTimes(2);
   });
 });
 

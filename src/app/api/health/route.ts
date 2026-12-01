@@ -23,7 +23,8 @@ function apiKey(): string {
 const deepHealth = createDeepHealth({
   store: getStore,
   api: () => (keyAi ??= new GoogleGenAI({ apiKey: apiKey() })).models,
-  // The text agent's path (GEMINI_TEXT_BACKEND): with auto, the API key with Vertex AI as the fallback.
+  // The text agent's path (GEMINI_TEXT_BACKEND): with auto, the API key with Vertex AI as the fallback; with
+  // vertex-first, the other way round.
   text: textModels,
   // Ephemeral tokens exist only in v1alpha, as in src/lib/agent/live.ts.
   liveTokens: () => (tokenAi ??= new GoogleGenAI({ apiKey: apiKey(), httpOptions: { apiVersion: "v1alpha" } })).authTokens,

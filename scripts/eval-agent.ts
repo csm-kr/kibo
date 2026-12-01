@@ -105,6 +105,7 @@ const BACKEND_NAMES = {
   api: "the Gemini API",
   vertex: "Vertex AI",
   auto: "auto (the Gemini API, Vertex AI on billing, quota or server errors)",
+  "vertex-first": "vertex-first (Vertex AI, the Gemini API on quota or server errors)",
 };
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));

@@ -14,7 +14,8 @@ import { createPromptCache, type PromptCache } from "./cache";
 // GEMINI_TEXT_BACKEND=auto (default): the Gemini API key first, because it was faster (I-105), and Vertex AI
 // (billed to the GCP account, runtime service account or gcloud ADC) as the safety net when the key's
 // prepaid credits run out (402, I-104), it is rate limited (429) or Gemini is down (5xx, network).
-// `api` and `vertex` pin one backend.
+// `api` and `vertex` pin one backend. `vertex-first` (12-02, when the key answered in 11 to 15 s and Vertex in 2 to
+// 3 s) turns auto round: Vertex AI first, and the API key as the safety net for the same errors.
 
 export interface ModelTurn {
   role: "user" | "model";
@@ -85,9 +86,11 @@ function thinkingLevel(): ThinkingLevel {
   return v !== undefined && Object.hasOwn(THINKING, v) ? THINKING[v] : ThinkingLevel.LOW;
 }
 
-export function textBackendSetting(): TextBackend | "auto" {
+export type TextBackendSetting = TextBackend | "auto" | "vertex-first";
+
+export function textBackendSetting(): TextBackendSetting {
   const v = process.env.GEMINI_TEXT_BACKEND;
-  return v === "api" || v === "vertex" ? v : "auto";
+  return v === "api" || v === "vertex" || v === "vertex-first" ? v : "auto";
 }
 
 export function textClientOptions(backend: TextBackend): GoogleGenAIOptions {
@@ -146,7 +149,7 @@ export function createCircuit(): Circuit {
 const circuit = createCircuit();
 
 export interface TextDeps {
-  backend: TextBackend | "auto";
+  backend: TextBackendSetting;
   models: (backend: TextBackend) => Models;
   circuit: Circuit;
   now: () => number;
@@ -186,28 +189,40 @@ async function withDeadline<T>(ms: number, call: (signal: AbortSignal) => Promis
   }
 }
 
-/** The status worth a retry on Vertex, or null: billing, quota, server and network errors only, never a bad request. */
+/** The status worth a retry on the other backend, or null: billing, quota, server and network errors only, never a bad request. */
 function fallbackStatus(e: unknown): string | null {
   if (!(e instanceof ApiError)) return "network";
   return e.status === 402 || e.status === 429 || e.status >= 500 ? String(e.status) : null;
 }
 
-/** One generateContent through `call`. With `pinned`, only that backend; otherwise auto may retry once on Vertex. */
+/** One generateContent through `call`. With `pinned`, only that backend; otherwise auto may retry once on Vertex,
+ *  and vertex-first once on the API key. */
 async function generateOn(
   deps: TextDeps,
   call: (backend: TextBackend) => Promise<GenerateResponse>,
   pinned?: TextBackend,
 ): Promise<{ res: GenerateResponse; backend: TextBackend }> {
-  const auto = deps.backend === "auto" && pinned === undefined;
-  const first = pinned ?? (deps.backend !== "auto" ? deps.backend : deps.circuit.open(deps.now()) ? "vertex" : "api");
+  // The backend tried first and the one behind it; a pinned setting or a request already under way has no second.
+  const order: [TextBackend, TextBackend?] =
+    pinned !== undefined
+      ? [pinned]
+      : deps.backend === "vertex-first"
+        ? ["vertex", "api"]
+        : deps.backend !== "auto"
+          ? [deps.backend]
+          : deps.circuit.open(deps.now())
+            ? ["vertex"]
+            : ["api", "vertex"];
+  const [first, second] = order;
   try {
     return { res: await call(first), backend: first };
   } catch (e) {
-    const status = auto && first === "api" ? fallbackStatus(e) : null;
-    if (status === null) throw e;
-    if (status === "402") deps.circuit.billingFailure(deps.now());
-    console.error(`gemini text fallback api->vertex (${status})`);
-    return { res: await call("vertex"), backend: "vertex" };
+    const status = second ? fallbackStatus(e) : null;
+    if (status === null || second === undefined) throw e;
+    // The circuit skips a key that cannot pay; it counts only when the key is the first choice.
+    if (status === "402" && first === "api") deps.circuit.billingFailure(deps.now());
+    console.error(`gemini text fallback ${first}->${second} (${status})`);
+    return { res: await call(second), backend: second };
   }
 }
 
