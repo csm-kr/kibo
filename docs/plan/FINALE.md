@@ -62,8 +62,8 @@ the short one lands on the same build).
 8. **Laptop.** Tab 1 `/demo?k=malo` with [Start] pressed (kiosk alone with its QR and 6-digit code). Tab 2 the deck
    on its architecture page. Tab 3 `/demo?k=jp_metro` **[finale build]** or `/demo?k=airport_rail` (round-1; the
    kiosk alone is `/kiosk?k=airport_rail`), not started yet. Close every other KIBO tab (each holds a stream). The
-   KIBO Learn clip `~/Downloads/kibo-finale/kibo-learn-transfer.mp4` (38.2 s, no sound, either build) open in
-   QuickTime, paused at 0:00.
+   KIBO Learn clip `~/Downloads/kibo-finale/kibo-learn-transfer.mp4` (38.2 s, no sound, either build) open in its
+   own QuickTime window, paused at 0:00, in front of the offline video's window (item 3).
 9. **Sentence card** for the judge, printed: the four burger lines of 1b in large type.
 10. **Loud-room line.** **[finale build]** "Hold the mic button while you speak." A press stops the gate and the held
     speech sets the customer's level (`src/lib/voice/openMic.ts`). Round-1 build: no hold; "Tap Type instead."
@@ -270,18 +270,20 @@ If it fails: as in order 1; or narrate the deck's ticket-machine picture.
   had never seen, KIBO handled all 20 test orders safely: 16 finished hands-free, 4 stopped safely (2 handed to staff,
   2 refused), and none was wrong (round 4, synthetic kiosks)." (`spikes/blind-kiosks/ROUND4.md`; the 2 handed to
   staff are the orders where the learned total differed from the kiosk's, R-014.)
-- **The KIBO Learn clip.** **Y** switches to QuickTime and plays it on **S**'s first words; **S** talks over it (66
-  words, about 33 s of the clip's 38 s): "Here is one run, on another practice machine of ours: a connecting-ticket
-  machine, in Japanese only. Gemini looks at the screen four times and saves twelve steps, with blanks for the
-  station, the passengers and the route. Then it replays three different trips, with zero model calls. The orders you
-  saw today went to kiosks we connected directly; this recipe runs only in our offline learner."
+- **The KIBO Learn clip.** **Y** switches to QuickTime and plays it on **S**'s first words; **S** talks over it (68
+  words, about 34 s of the clip's 38 s): "Here is one run, on another practice machine of ours: a connecting-ticket
+  machine, in Japanese only. Gemini reads the screen four times and works out twelve steps. They are saved with blanks
+  for the station, the passengers and the route. Then three different trips replay, with zero model calls. The orders
+  you saw today went to kiosks we connected directly; this recipe runs only in our offline learner."
   (`spikes/kibo-learn/results/jp-transfer.json` on `feat/jp-transfer-ticket`, written by `learn-rail.mjs` on Vertex
   AI, `gemini-3.8-flash`: `usage.turns` 4, 5,340 input tokens, `recipe` 12 steps, `runs` 3 trips at 3,140, 490 and
   2,250 yen. Recorded 12-01 on a local build of our own kiosk; operator and lines are fictional, the station names are
-  real districts. Do not give its numbers to the round-4 claims ("never seen", 20 orders) or the round-4 numbers to
-  it. Its example is Narita, never Asakusa: on this network Asakusa costs more than on the Ueno machine, I-563.
-  If asked how long it took: this run's time was not recorded, and the clip is cut and slowed for reading; the
-  recorded bunsik run took 9.6 minutes, `public/learn/bunsik/run.json`.)
+  real districts. If asked whether it was blind: no; Gemini saw only the screen's text and buttons, no code or manual,
+  but our prompt named the fields to fill and the order (compare, pick a result, add tickets), `learn-rail.mjs`
+  `system`; the blind test is round 4, kiosks a separate agent built. Do not give its numbers to the round-4 claims
+  ("never seen", 20 orders) or the round-4 numbers to it. Its example is Narita, never Asakusa: on this network
+  Asakusa costs more than on the Ueno machine, I-563. If asked how long it took: this run's time was not recorded, and
+  the clip is cut and slowed for reading; the recorded bunsik run took 9.6 minutes, `public/learn/bunsik/run.json`.)
 - *(if on time)* "Firebase Hosting gives the short address, Secret Manager holds the key."
 
 ### 07:15 to 08:30 · Noise, honestly (innovation in GenAI 10, technical merit)
