@@ -414,6 +414,9 @@ describe("buildInstructions", () => {
       expect(x).toContain("The user says a station name in any language, often misheard by a sound or two or only in part: take the station in the list it clearly is, and pass planRailTrip that station's English name. If it could be two or more stations, name up to 4 of them and ask which. If the user cannot recall the name, ask how it starts or name the major stations. Never guess a station.");
       expect(x).toContain("## What places are known for");
       expect(x).toContain("Asakusa: old-town streets, traditional snacks and crafts");
+      // 12-01: the model named Asakusa first 5 of 5, which is a transfer away on this network.
+      expect(x).toContain("The notes are in order: the earlier a place is listed, the easier it is to reach from this station, so when several fit, name the earlier ones.");
+      expect(x.indexOf("Akihabara: ")).toBeLessThan(x.indexOf("Asakusa: old-town"));
       expect(x).toMatch(/If the user asks where to go, for a recommendation, or what a place is known for, answer only from these notes[^\n]*never call callStaff for it\./);
       expect(x).toMatch(/Never name a building, temple, shrine, shop, restaurant, brand, event or attraction/);
       expect(x).toMatch(/If the user asks where they can go from here, name up to 6 of the major stations[^\n]*Never call callStaff for that\./);

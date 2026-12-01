@@ -92,6 +92,13 @@ describe("the notes on what a place is known for", () => {
     }
     expect(Object.keys(railNotes).length).toBeGreaterThanOrEqual(12);
   });
+
+  // The assistant names the first notes first. A visitor who takes its word should not need a transfer (12-01: it
+  // named Asakusa first, which is 34 minutes and one transfer away on this network).
+  it("start with ten places on a line through the machine's own station", () => {
+    const direct = new Set(railLines.filter((line) => line.stops.some((stop) => stop.id === ORIGIN_ID)).flatMap((line) => line.stops.map((stop) => stop.name.en)));
+    for (const name of Object.keys(railNotes).slice(0, 10)) expect(direct.has(name), name).toBe(true);
+  });
 });
 
 // The same list of real operators, lines, services and passes the Ueno machine is held to (R-015).

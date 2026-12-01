@@ -4,21 +4,22 @@
 // lines only; a station without one has no note.
 
 export const railNotes: Record<string, string> = {
-  Asakusa: "old-town streets, traditional snacks and crafts",
+  // In the order the assistant tends to name them: the first ten are on a line through Ueno (no transfer).
   Akihabara: "electronics, anime and game shops",
+  Yanaka: "quiet old streets and small shops",
   Shibuya: "shopping, youth fashion and nightlife",
   Shinjuku: "big shops, food alleys and nightlife",
+  Nihonbashi: "the old merchant quarter and long-standing shops",
+  Tsukiji: "seafood and a sushi breakfast",
+  Roppongi: "art galleries and nightlife",
+  Ryogoku: "the sumo district",
+  Kuramae: "craft workshops and cafes",
+  Shimokitazawa: "second-hand clothes and live music",
+  Asakusa: "old-town streets, traditional snacks and crafts",
   Harajuku: "street fashion and sweets",
   Ikebukuro: "shopping and anime shops",
-  Roppongi: "art galleries and nightlife",
-  Tsukiji: "seafood and a sushi breakfast",
-  Nihonbashi: "the old merchant quarter and long-standing shops",
-  Daiba: "seaside walks and views of the bay",
-  Yanaka: "quiet old streets and small shops",
   Kagurazaka: "stone-paved lanes and restaurants",
-  Shimokitazawa: "second-hand clothes and live music",
-  Ryogoku: "the sumo district",
   Jinbocho: "second-hand bookshops and curry",
-  Kuramae: "craft workshops and cafes",
+  Daiba: "seaside walks and views of the bay",
   Narita: "where the airport is",
 };
