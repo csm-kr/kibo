@@ -333,7 +333,8 @@ describe("geminiClient with the prompt cache", () => {
     expect(sent.config.cachedContent).toBe("cachedContents/a1");
     expect(sent.config).not.toHaveProperty("systemInstruction");
     expect(sent.config).not.toHaveProperty("tools");
-    expect(sent.config.maxOutputTokens).toBe(1024);
+    // Thinking counts against it: at 1,024 a question that needs working out came back empty or cut (I-472).
+    expect(sent.config.maxOutputTokens).toBe(2048);
     expect(sent.config).toHaveProperty("thinkingConfig");
   });
 

@@ -68,7 +68,9 @@ export interface ModelClient {
   }>;
 }
 
-const MAX_OUTPUT_TOKENS = 1024;
+// Thinking tokens count against this. At 1,024, thinking alone reached about 980 on questions that need working out
+// ("which has the fewest calories?") and the reply came back empty or cut mid-sentence (I-472).
+const MAX_OUTPUT_TOKENS = 2048;
 
 // "low" took 3.5–5.1 s per round against about 7.1 s for the default with the same tool calls (I-059);
 // gemini-3.8-flash rejects "minimal", so it is not offered.
