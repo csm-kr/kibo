@@ -79,6 +79,28 @@ A laptop stands in for the kiosk and a real phone orders (USER_JOURNEY J1, J2). 
   1440×900 shows the four cards whole, the card opens `/learn/bunsik` and Back returns; `/demo?k=bunsik` keeps four
   places and the old heading; `/kiosk` (malo, jp_metro), `/assistant`, `/learn/bunsik` 200; the short address
   redirects. No order was placed on it. One step back: `--to-revisions kibo-00067-mat=100`.
+- **At 0%: `kibo-00072-yuc` (tag `transfer`, 12-01 23:15 KST; `kibo-00071-tuw` held the tag from 22:56)** =
+  `feat/jp-transfer-ticket` at `e27e0f1` (the serving build's `4fd9914` by merge, plus the connecting-ticket machine
+  `jp_transfer`, shown only by the direct link `/demo?k=jp_transfer`; 220 stations with real district names; the
+  ticket machines and the burger answer more questions from their data, I-551, I-558; the text agent's output limit
+  2,048, I-472; the server's own reply after a booked route, I-562; recommendations start with places that need no
+  transfer, I-563). Address: `https://transfer---kibo-407514467119.asia-northeast3.run.app`. Diffed against
+  `kibo-00069-jev`: the image, `PUBLIC_ORIGIN` (the tag's address, so a scanned QR stays on the tag) and no
+  `SHORT_APP_URL`; everything else equal. **The service template now carries those two values:** a production
+  revision passes
+  `--update-env-vars PUBLIC_ORIGIN=https://kibo-407514467119.asia-northeast3.run.app,SHORT_APP_URL=kibo-2026.web.app`
+  and is diffed before traffic moves. Its relay is still the `final` tag's (`kibo-voice`, built before this branch):
+  rebuild the relay from the same commit before this build takes traffic, or voice that falls over to Vertex gets
+  the old instructions and no `planRailTrip`. Checked on the tag: `/api/health` reports the revision; `/demo`,
+  `/demo?k=jp_transfer`, `/kiosk` (burger, `jp_metro`, `jp_transfer`), `/assistant`, `/learn/bunsik` 200; the saved
+  KIBO Learn recipe replayed against `kibo-00071-tuw` with 0 model calls and the artifact's three fares.
+- **Voice on the tag (12-01, `rehearse-open`, Korean, synthetic voice, nobody else talking):** the connecting-ticket
+  order reached the right cart and review 5 of 5 and the spoken yes was accepted 4 of 5 (I-565: the one refusal was on
+  `kibo-00071-tuw` with the laptop under load; 3 of 3 on `kibo-00072-yuc` idle, about 1.9 s from the last word to the
+  card prompt). The burger on production the same night: 3 of 3. Before this build takes traffic it still needs one
+  full eval run alone (the 22:13 run was 85 of 98 with the model slow and other calls running; the 13 rerun alone
+  were 10 of 13), a person's voice on a phone, and the owner's word. The burger rule (`56f8ce1`) and the output limit
+  (`3bcc373`) do not depend on the connecting-ticket machine and can go out without it.
 - **Deep health fails on both revisions (not from this change):** `textGenerate` and `keyGenerate` time out at 5 s
   (`src/lib/health.ts`), on `kibo-00067-mat` too; Cloud Logging counts per hour (UTC) rose from 1 to 3 (02 to 08) to
   13 to 18 (11 to 12). Store, model lookups, live token and relay answer. Not investigated further.
