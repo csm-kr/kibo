@@ -22,12 +22,12 @@ test("K3 shows the wide network; K4 shows a route and its transfer legs", async 
   } });
   await expect(page.getByRole("heading", { name: "目的地 · 錦糸町" })).toBeVisible();
 
-  await page.getByRole("searchbox").fill("成田空港");
-  await page.getByRole("button", { name: "成田空港", exact: true }).click();
+  await page.getByRole("searchbox").fill("成田");
+  await page.getByRole("button", { name: "成田", exact: true }).click();
   await page.getByRole("combobox", { name: "乗換 ≤", exact: true }).selectOption("1");
   await page.getByRole("checkbox", { name: "特急を含む" }).uncheck();
   await page.getByRole("button", { name: "経路と運賃を比較" }).click();
-  await expect(page.getByRole("heading", { name: "成田空港" })).toBeFocused();
+  await expect(page.getByRole("heading", { name: "成田" })).toBeFocused();
   await page.locator("[data-route-option]").first().click();
   await expect(map).toHaveAttribute("data-highlight-route", /^rail_/);
   const results = await qaState(page, info, KIOSK, "K4-rail-transfer-ja");
@@ -45,8 +45,8 @@ test("rail controls share a center line and all three quote rows are readable in
   expect.soft(Math.abs(limitBox.height - expressBox.height)).toBeLessThanOrEqual(1);
   expect.soft(Math.abs(limitBox.y - expressBox.y)).toBeLessThanOrEqual(1);
 
-  await page.getByRole("searchbox").fill("成田空港");
-  await page.getByRole("button", { name: "成田空港", exact: true }).click();
+  await page.getByRole("searchbox").fill("成田");
+  await page.getByRole("button", { name: "成田", exact: true }).click();
   await page.getByRole("combobox", { name: "乗換 ≤", exact: true }).selectOption("1");
   await page.getByRole("checkbox", { name: "特急を含む" }).uncheck();
   await page.getByRole("button", { name: "経路と運賃を比較" }).click();

@@ -1,4 +1,5 @@
 import { ORIGIN_ID, railHubs, railLines, stationCount } from "@/lib/kiosk/railNetwork";
+import { railNotes } from "@/lib/kiosk/railNotes";
 import { MAX_TRANSFER_PASSENGERS, TRANSFER_KIOSK_ID } from "@/lib/kiosk/transfer";
 import { LANGUAGES, lt, type SpeechLanguage } from "@/lib/i18n/languages";
 import { takesCardOnly } from "@/lib/kiosk/payment";
@@ -329,6 +330,13 @@ function parts(kiosk: KioskData, opts: OrderOptions): { rules: string[]; order: 
           `Major stations: ${railHubs.filter((h) => h.id !== ORIGIN_ID).map((h) => `${h.name.en} (${h.name.ko}, ${h.name.ja})`).join("; ")}.`,
           "If the user asks where they can go from here, name up to 6 of the major stations, say any other station can be found by its name, and ask where they are going. Never call callStaff for that.",
           "Any question about a ride between stations (route, line, transfer station, minutes, fare) is answered with planRailTrip and its result: never say the machine does not have it, and never call callStaff for it.",
+          `## Stations (${stationCount} on ${railLines.length} lines; English, Korean, Japanese)`,
+          ...railLines.map((line) => `${line.name.en} (${line.operator.en}): ${line.stops.map((stop) => `${stop.name.en} (${stop.name.ko}, ${stop.name.ja})`).join(", ")}`),
+          "The user says a station name in any language, often misheard by a sound or two or only in part: take the station in the list it clearly is, and pass planRailTrip that station's English name. If it could be two or more stations, name up to 4 of them and ask which. If the user cannot recall the name, ask how it starts or name the major stations. Never guess a station.",
+          "## What places are known for",
+          ...Object.entries(railNotes).map(([name, note]) => `${name}: ${note}`),
+          "If the user asks where to go, for a recommendation, or what a place is known for, answer only from these notes: name one to three places with their note, in the user's language, and ask where they would like tickets to. A station without a note: say this machine has no note about it. This is not a reason for staff: never call callStaff for it.",
+          "Never name a building, temple, shrine, shop, restaurant, brand, event or attraction, and never add to a note from what you know about a place.",
           "For any destination or fare request use planRailTrip. Its result, not the catalog excerpt below, is the authority on routes, times, transfers, prices and whether a station is sold.",
           "Send the two passenger counts separately (zero when none, one adult by default). Use round_trip for a return. Translate 'at most one transfer' to maxTransfers: 1 and 'no express' to allowExpress: false; put a requested transfer station in via; keep the constraints in a changed search unless the person changes them.",
           "planRailTrip shows the available routes on the phone and the kiosk. Read back the choice briefly by time, fare and transfer station. If the person specified fastest, cheapest or a route unambiguously and asked to buy, bookRailRoute may select that option; otherwise ask which one and wait before booking. Do not call offerChoices for routes already displayed by planRailTrip.",

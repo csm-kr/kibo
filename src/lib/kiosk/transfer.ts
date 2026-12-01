@@ -8,12 +8,12 @@ export const TRANSFER_TRIPS = ["one_way", "round_trip"] as const;
 export type TransferTrip = (typeof TRANSFER_TRIPS)[number];
 
 export const TRANSFER_UNSPECIFIED = {
-  ko: "나리타 공항까지 어른 두 명, 어린이 한 명 왕복이요. 특급은 빼고 환승은 한 번까지만요.",
-  en: "Round trip to Narita Airport for two adults and a child, at most one transfer, no express.",
+  ko: "나리타까지 어른 두 명, 어린이 한 명 왕복이요. 특급은 빼고 환승은 한 번까지만요.",
+  en: "Round trip to Narita for two adults and a child, at most one transfer, no express.",
 };
 export const TRANSFER_COMPLETE = {
-  ko: "나리타 공항까지 어른 두 명, 어린이 한 명 왕복이요. 특급 빼고 가장 빠른 길로 주세요.",
-  en: "Round trip to Narita Airport for two adults and one child. Book the fastest route without express.",
+  ko: "나리타까지 어른 두 명, 어린이 한 명 왕복이요. 특급 빼고 가장 빠른 길로 주세요.",
+  en: "Round trip to Narita for two adults and one child. Book the fastest route without express.",
 };
 
 export const TRANSFER_STATION = {
@@ -123,7 +123,7 @@ export function transferKiosk(base: KioskData): KioskData {
     ...base,
     kioskId: TRANSFER_KIOSK_ID,
     hero: "/kiosks/jp_transfer/station.webp",
-    about: "Fictional operators and lines. The twelve major stations carry real place names in and around Tokyo, placed roughly by compass direction from Ueno; the stations between them, the times and the fares are illustrative, not any operator's. Connecting tickets use the selected transfer station.",
+    about: "Fictional operators and lines. Every station carries the name of a real district in or around Tokyo, placed roughly by compass direction from Ueno; the lines follow no real line, and the times and fares are illustrative, not any operator's. Connecting tickets use the selected transfer station.",
     brand: {
       ...base.brand,
       tagline: { ja: "上野から 連絡きっぷ", ko: "우에노 출발 연결 승차권", en: "Connecting tickets from Ueno" },

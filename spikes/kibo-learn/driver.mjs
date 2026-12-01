@@ -20,7 +20,9 @@ export async function openKiosk() {
     executablePath: process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
     headless: true,
   });
-  const page = await browser.newPage({ viewport: kioskViewport() });
+  // KIOSK_VIDEO_DIR records the kiosk screen of this browser to a .webm there (written when the browser closes).
+  const video = process.env.KIOSK_VIDEO_DIR;
+  const page = await browser.newPage({ viewport: kioskViewport(), ...(video ? { recordVideo: { dir: video, size: kioskViewport() } } : {}) });
   const alerts = [];
   // Kiosks often use native alert() for errors; capture the text so the agent can read it.
   page.on('dialog', (d) => { alerts.push(d.message()); d.dismiss(); });

@@ -13,7 +13,7 @@ const bindings = {
   maxTransfers: 'value', expressOp: 'op', via: 'value', rank: 'name',
 };
 const sample = {
-  query: '成田空港', destination: '成田空港', adults: '2', children: '1', trip: '往復',
+  query: '成田', destination: '成田', adults: '2', children: '1', trip: '往復',
   maxTransfers: '1', expressOp: 'uncheck', via: '乗換駅を指定しない', rank: '最速',
 };
 const cases = [

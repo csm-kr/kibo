@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { AIRPORT_ID, ORIGIN_ID, railLines, railStations, resolveRailRoute, routesTo, stationByName, transferStations } from "./railNetwork";
+import { railNotes } from "./railNotes";
+import { railStops, STOPS_PER_LINE } from "./railStops";
 
 describe("the Kohaku rail network", () => {
   it("connects every published destination to the station where the machine stands", () => {
@@ -12,7 +14,7 @@ describe("the Kohaku rail network", () => {
   });
 
   it("resolves the airport name across the kiosk's languages", () => {
-    for (const text of ["成田空港", "Narita Airport", "나리타 공항", "공항"]) {
+    for (const text of ["成田", "成田空港", "Narita", "Narita Airport", "나리타", "나리타 공항", "공항", "airport"]) {
       expect(stationByName(text)?.id).toBe(AIRPORT_ID);
     }
     expect(stationByName("unserved random station")).toBeUndefined();
@@ -32,4 +34,59 @@ it("offers a named transfer only when each route changes there", () => {
   const routes = routesTo(AIRPORT_ID, { maxTransfers: 1, allowExpress: false, viaId: "yuzukawa" });
   expect(routes.length).toBeGreaterThan(0);
   expect(routes.every((route) => transferStations(route)[0]?.id === "yuzukawa")).toBe(true);
+});
+
+// Owner 12-01: real places, no one's marks. The same limits as the Ueno machine's names (catalog.test.ts).
+describe("the network's station names", () => {
+  it("gives every line its 16 stations and every station one name of its own in each language", () => {
+    expect(Object.keys(railStops).sort()).toEqual(railLines.map((line) => line.id).sort());
+    for (const [line, stops] of Object.entries(railStops)) expect(stops, line).toHaveLength(STOPS_PER_LINE);
+    for (const key of ["ja", "ko", "en"] as const) {
+      const names = railStations.map((station) => station.name[key]);
+      expect(names.filter((name, i) => names.indexOf(name) !== i), key).toEqual([]);
+    }
+    const kana = railStations.map((station) => station.kana);
+    expect(kana.filter((name, i) => kana.indexOf(name) !== i)).toEqual([]);
+  });
+
+  it("finds every station by its name in Japanese, kana, Korean and English", () => {
+    for (const station of railStations) {
+      for (const text of [station.name.ja ?? "", station.kana, station.name.ko, station.name.en, station.name.en.toLowerCase().replaceAll("-", " ")]) {
+        expect(stationByName(text)?.id, text).toBe(station.id);
+      }
+    }
+  });
+
+  it("names places only: no Tokyo, no station, landmark or facility word, no Japanese in the Korean or Korean in the Japanese", () => {
+    const facility = [
+      "tokyo", "station", "tower", "dome", "hills", "midtown", "airport", "disney", "museum", "stadium", "temple", "shrine", "market", "park", "castle",
+      "東京", "駅", "タワー", "ドーム", "ヒルズ", "空港", "美術館", "博物館", "寺", "神社", "市場", "公園", "城",
+      "도쿄", "타워", "돔", "공항", "박물관", "미술관", "신사", "시장", "공원",
+    ];
+    for (const station of railStations) {
+      const text = [station.name.ja, station.name.ko, station.kana].join(" ");
+      const words = station.name.en.toLowerCase().split(/[\s-]/);
+      // A whole English word (Shiodome holds "dome" and is a district), any part of a Japanese or Korean name.
+      for (const word of facility) expect(/^[a-z]+$/.test(word) ? words.includes(word) : text.includes(word), `${station.id} ${word}`).toBe(false);
+      expect(station.name.ja, station.id).toMatch(/^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}々ヶケノ]+$/u);
+      expect(station.kana, station.id).toMatch(/^[\p{Script=Hiragana}ー]+$/u);
+      expect(station.name.ko, station.id).toMatch(/^[가-힣]+$/);
+      expect(station.name.en, station.id).toMatch(/^[A-Z][A-Za-z-]+$/);
+      expect(station.name.ko, station.id).not.toMatch(/역$/);
+    }
+  });
+});
+
+describe("the notes on what a place is known for", () => {
+  it("belong to stations of the network, never to the machine's own station, and name no building, brand or attraction", () => {
+    const names = new Map(railStations.map((station) => [station.name.en, station.id]));
+    for (const [name, note] of Object.entries(railNotes)) {
+      expect(names.has(name), name).toBe(true);
+      expect(names.get(name), name).not.toBe(ORIGIN_ID);
+      // Lower case, plain words: a capital would be a proper name.
+      expect(note, name).toMatch(/^[a-z ,-]+$/);
+      for (const word of ["tower", "temple", "shrine", "market", "museum", "park", "dome", "castle", "crossing", "station"]) expect(note.split(/[\s,]+/), `${name} ${word}`).not.toContain(word);
+    }
+    expect(Object.keys(railNotes).length).toBeGreaterThanOrEqual(12);
+  });
 });

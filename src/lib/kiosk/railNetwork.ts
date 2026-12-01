@@ -1,4 +1,5 @@
 import type { LocalizedName } from "@/types/menu";
+import { railStops, STOPS_PER_LINE } from "./railStops";
 
 export const ORIGIN_ID = "central";
 export const AIRPORT_ID = "airport";
@@ -18,7 +19,7 @@ const hubs: RailStation[] = [
   { id: ORIGIN_ID, name: { ja: "上野", ko: "우에노", en: "Ueno" }, kana: "うえの", x: 440, y: 247 },
   { id: "north", name: { ja: "赤羽", ko: "아카바네", en: "Akabane" }, kana: "あかばね", x: 475, y: 83 },
   { id: "east", name: { ja: "浅草", ko: "아사쿠사", en: "Asakusa" }, kana: "あさくさ", x: 738, y: 103 },
-  { id: AIRPORT_ID, name: { ja: "成田空港", ko: "나리타 공항", en: "Narita Airport" }, kana: "なりたくうこう", x: 926, y: 188 },
+  { id: AIRPORT_ID, name: { ja: "成田", ko: "나리타", en: "Narita" }, kana: "なりた", x: 926, y: 188 },
   { id: "west", name: { ja: "新宿", ko: "신주쿠", en: "Shinjuku" }, kana: "しんじゅく", x: 135, y: 201 },
   { id: "river", name: { ja: "池袋", ko: "이케부쿠로", en: "Ikebukuro" }, kana: "いけぶくろ", x: 241, y: 91 },
   { id: "yuzukawa", name: { ja: "飯田橋", ko: "이다바시", en: "Iidabashi" }, kana: "いいだばし", x: 320, y: 226 },
@@ -107,25 +108,6 @@ function trackBetweenHubs(points: MapPoint[], count: number) {
   return { stations: stations.map((station) => station.point), tracks };
 }
 
-const areas = [
-  { ja: "緑町", ko: "미도리마치", en: "Midorimachi", kana: "みどりまち" },
-  { ja: "一本松", ko: "잇폰마쓰", en: "Ipponmatsu", kana: "いっぽんまつ" },
-  { ja: "小径", ko: "고미치", en: "Komichi", kana: "こみち" },
-  { ja: "上町", ko: "우에마치", en: "Uemachi", kana: "うえまち" },
-  { ja: "桜園", ko: "사쿠라엔", en: "Sakura Park", kana: "さくらえん" },
-  { ja: "中原", ko: "나카하라", en: "Nakahara", kana: "なかはら" },
-  { ja: "学園前", ko: "가쿠엔마에", en: "Campus Front", kana: "がくえんまえ" },
-  { ja: "谷口", ko: "다니구치", en: "Taniguchi", kana: "たにぐち" },
-  { ja: "泉町", ko: "이즈미초", en: "Izumicho", kana: "いずみちょう" },
-  { ja: "みずき", ko: "미즈키", en: "Mizuki", kana: "みずき" },
-  { ja: "水門", ko: "스이몬", en: "Suimon", kana: "すいもん" },
-  { ja: "市場前", ko: "이치바마에", en: "Market Front", kana: "いちばまえ" },
-  { ja: "並木", ko: "나미키", en: "Namiki", kana: "なみき" },
-  { ja: "新道", ko: "신도", en: "Shindo", kana: "しんどう" },
-  { ja: "千草", ko: "치구사", en: "Chigusa", kana: "ちぐさ" },
-  { ja: "野原", ko: "노하라", en: "Nohara", kana: "のはら" },
-];
-
 export interface RailLine {
   id: string;
   name: LocalizedName;
@@ -147,16 +129,16 @@ export const railLines: RailLine[] = seeds.map((seed) => {
     const end = hubsById.get(seed.hubs[segment + 1]);
     if (!start) throw new Error(`Missing rail hub ${id}`);
     if (!end) return [start];
-    const count = Math.floor(areas.length * (segment + 1) / (seed.hubs.length - 1)) - n;
+    const count = Math.floor(STOPS_PER_LINE * (segment + 1) / (seed.hubs.length - 1)) - n;
     const bends = schematicBends[seed.id][segment].map(([x, y]) => ({ x, y }));
     const path = trackBetweenHubs([start, ...bends, end], count);
     tracks.push(...path.tracks);
     const intermediate = path.stations.map((point) => {
-      const area = areas[n];
+      const [ja, ko, en, kana] = railStops[seed.id][n];
       const station = {
         id: `${seed.id}_${++n}`,
-        name: { ja: seed.district.ja + area.ja, ko: `${seed.district.ko} ${area.ko}`, en: `${seed.district.en} ${area.en}` },
-        kana: seed.district.kana + area.kana,
+        name: { ja, ko, en },
+        kana,
         ...point,
       };
       stationsById.set(station.id, station);
@@ -181,7 +163,8 @@ export const stationCount = railStations.length;
 export const stationById = (id: string) => stationsById.get(id);
 
 const normalize = (value: string) => value.normalize("NFKC").toLocaleLowerCase().replace(/[\s_-]/g, "");
-const airportAliases = new Set(["airport", "空港", "くうこう", "공항"].map(normalize));
+// The airport is reached at Narita: these sayings mean that station. Its name on screen stays the place.
+const airportAliases = new Set(["airport", "空港", "くうこう", "공항", "成田空港", "なりたくうこう", "나리타 공항", "나리타공항", "Narita Airport"].map(normalize));
 
 export function stationByName(query: string) {
   const key = normalize(query);

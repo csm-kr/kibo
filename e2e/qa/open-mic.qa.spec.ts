@@ -688,7 +688,7 @@ for (const room of ["quiet", "nearby chatter"] as const) {
 
     // The real audio drives the microphone and gate. The fake Live supplies the transcript and tools.
     const quote = await turn("rail-order-ko", TRANSFER_UNSPECIFIED.ko, "planRailTrip", {
-      destination: "나리타 공항", adults: 2, children: 1, trip: "round_trip", maxTransfers: 1, allowExpress: false,
+      destination: "나리타", adults: 2, children: 1, trip: "round_trip", maxTransfers: 1, allowExpress: false,
     });
     expect(quote.cart).toEqual([]);
     expect(quote.result.railTrip.routeIds).toHaveLength(3);

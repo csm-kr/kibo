@@ -7,7 +7,7 @@ test.use({ viewport: { width: 1080, height: 1920 }, locale: "en-US", extraHTTPHe
 
 const party = { adults: 2, children: 1, trip: "round_trip" } as const;
 const filters = { maxTransfers: 1, allowExpress: false };
-const airport = { ...party, ...filters, destination: "Narita Airport" };
+const airport = { ...party, ...filters, destination: "Narita" };
 const route = routesTo(AIRPORT_ID, filters)[0];
 const total = railPartyFare(route, party).toLocaleString("en-US");
 
@@ -22,8 +22,8 @@ test("Japanese connecting tickets reach both screens and the card step", async (
   await phone.getByRole("button", { name: "Type instead" }).click();
 
   await expect(kiosk.locator("canvas[data-station-count]")).toHaveAttribute("data-station-count", "220");
-  await kiosk.getByRole("searchbox").fill("成田空港");
-  await kiosk.getByRole("button", { name: "成田空港", exact: true }).click();
+  await kiosk.getByRole("searchbox").fill("成田");
+  await kiosk.getByRole("button", { name: "成田", exact: true }).click();
   await kiosk.getByRole("combobox", { name: "大人", exact: true }).selectOption("2");
   await kiosk.getByRole("combobox", { name: "こども", exact: true }).selectOption("1");
   await kiosk.getByRole("combobox", { name: "片道・往復" }).selectOption("round_trip");
@@ -50,7 +50,7 @@ test("Japanese connecting tickets reach both screens and the card step", async (
   await kiosk.getByRole("button", { name: /この経路のきっぷを追加/ }).click();
 
   const phoneCart = phone.getByRole("region", { name: /your tickets/i });
-  await expect(phoneCart).toContainText("Narita Airport");
+  await expect(phoneCart).toContainText("Narita");
   await expect(phoneCart).toContainText(`¥${total}`);
   const lineIds = await phoneCart.locator("[data-line-id]").evaluateAll((lines) => lines.map((line) => line.getAttribute("data-line-id")));
   expect(lineIds).toHaveLength(2);

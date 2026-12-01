@@ -394,7 +394,16 @@ describe("buildInstructions", () => {
     it("the connecting-ticket machine (jp_transfer) answers its station, its major stations and rides between stations itself", () => {
       const x = buildInstructions(getKiosk("jp_transfer"), { locale: "en" });
       expect(x).toContain('If the user asks where this machine is, which station this is or where they are, say "This is Ueno station." in their language. Never call callStaff for that.');
-      expect(x).toMatch(/Major stations: [^\n]*Narita Airport \(나리타 공항, 成田空港\)/);
+      expect(x).toMatch(/Major stations: [^\n]*Narita \(나리타, 成田\)/);
+      // Owner 12-01: every station can be asked for by voice, a name half remembered is helped, and a visitor gets a
+      // recommendation from the notes in the data, never from what the model knows about a place.
+      expect(x).toContain("## Stations (220 on 13 lines; English, Korean, Japanese)");
+      expect(x).toMatch(/Momiji Line \(Kohaku Railway\): Sangenjaya \(산겐자야, 三軒茶屋\), Ikejiri \(이케지리, 池尻\)/);
+      expect(x).toContain("The user says a station name in any language, often misheard by a sound or two or only in part: take the station in the list it clearly is, and pass planRailTrip that station's English name. If it could be two or more stations, name up to 4 of them and ask which. If the user cannot recall the name, ask how it starts or name the major stations. Never guess a station.");
+      expect(x).toContain("## What places are known for");
+      expect(x).toContain("Asakusa: old-town streets, traditional snacks and crafts");
+      expect(x).toMatch(/If the user asks where to go, for a recommendation, or what a place is known for, answer only from these notes[^\n]*never call callStaff for it\./);
+      expect(x).toMatch(/Never name a building, temple, shrine, shop, restaurant, brand, event or attraction/);
       expect(x).toMatch(/If the user asks where they can go from here, name up to 6 of the major stations[^\n]*Never call callStaff for that\./);
       expect(x).toMatch(/Any question about a ride between stations \(route, line, transfer station, minutes, fare\) is answered with planRailTrip[^\n]*never call callStaff/);
       // Routes are this machine's job, so "connections" is not on its list of things to hand to staff.
