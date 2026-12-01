@@ -65,3 +65,33 @@ test("rail controls share a center line and all three quote rows are readable in
   expect.soft(layout.map((row) => row.cut)).toEqual([0, 0, 0]);
   expect.soft(layout.every((row) => row.timeX === layout[0]?.timeX)).toBe(true);
 });
+
+// 12-01: the review's sign tile drew the whole ticket name ("成田（錦糸町経由）", nine characters in a tile sized for
+// four) and its overflow was cut to "（錦糸 / 町経". The sign is the place alone, as on the metro machine.
+test("K6: a connecting ticket's sign is its destination, whole inside the tile", async ({ page }, info) => {
+  await page.goto("/kiosk?k=jp_transfer");
+  await page.getByRole("button", { name: /画面をタッチして購入/ }).click();
+  await page.getByRole("searchbox").fill("成田");
+  await page.getByRole("button", { name: "成田", exact: true }).click();
+  await page.getByRole("combobox", { name: "大人", exact: true }).selectOption("2");
+  await page.getByRole("combobox", { name: "こども", exact: true }).selectOption("1");
+  await page.getByRole("combobox", { name: "片道・往復" }).selectOption("round_trip");
+  await page.getByRole("combobox", { name: "乗換 ≤", exact: true }).selectOption("1");
+  await page.getByRole("checkbox", { name: "特急を含む" }).uncheck();
+  await page.getByRole("button", { name: "経路と運賃を比較" }).click();
+  await page.locator("[data-route-option]").first().click();
+  await page.getByRole("button", { name: "この経路のきっぷを追加" }).click();
+  await page.getByRole("button", { name: /購入する/ }).click();
+  await expect(page.getByRole("heading", { name: "購入内容をご確認ください" })).toBeVisible();
+  const signs = page.locator("li span[lang=ja][aria-hidden]");
+  await expect(signs).toHaveCount(2);
+  const fit = await signs.evaluateAll((tiles) => tiles.map((tile) => {
+    const text = tile.firstElementChild as HTMLElement;
+    const outer = tile.getBoundingClientRect();
+    const inner = text.getBoundingClientRect();
+    return { text: text.textContent, inside: inner.left >= outer.left && inner.right <= outer.right && inner.top >= outer.top && inner.bottom <= outer.bottom };
+  }));
+  expect(fit).toEqual([{ text: "成田", inside: true }, { text: "成田", inside: true }]);
+  const review = await qaState(page, info, KIOSK, "K6-rail-review-ja");
+  expect.soft(review.h).toEqual([]);
+});

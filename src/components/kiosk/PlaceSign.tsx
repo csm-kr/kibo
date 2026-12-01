@@ -19,7 +19,8 @@ export function signReading(item: MenuItem & { kana: string }, locale: KioskLoca
  * size that still fits three characters across the square.
  */
 export function PlaceSign({ kanji, size }: { kanji: string; size: 48 | 56 }) {
-  const chars = [...kanji];
+  // A connecting ticket's name carries its transfer in brackets ("成田（錦糸町経由）"): the sign is the place alone.
+  const chars = [...kanji.split("（")[0]];
   const half = Math.ceil(chars.length / 2);
   const rows = chars.length > 3 ? [chars.slice(0, half), chars.slice(half)] : [chars];
   return (
