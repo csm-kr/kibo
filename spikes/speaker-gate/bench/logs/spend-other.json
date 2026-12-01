@@ -70,5 +70,11 @@
   "calls": 3,
   "usd": 0.2268,
   "note": "12-02 07:27 to 07:30 KST, relay check for the production candidate (kibo-00076-nov, voice forced through the new relay kibo-voice-00017-tew on Vertex AI Live): rehearse-open alone, connecting tickets ko $0.0633, burger ko $0.0833, burger en $0.0772, metered by the script; plus 3 confirm checks at $0.001 each, not metered. 3 of 3 paid by voice."
+ },
+ "promotion-checks-1202": {
+  "sessions": 28,
+  "calls": 122,
+  "usd": 2.02,
+  "note": "12-02 07:33 to 08:37 KST, the two production moves (kibo-00077-dac, kibo-00084-qix) and the vertex-first build on the 0% tag. Live, metered by rehearse-open, 12 sessions = $0.9744: production 07:35 (3, $0.2966), kibo-00080-piq (3, $0.244), kibo-00083-yan (3, $0.249), production 08:31 (3, $0.225); their 12 confirm checks at $0.001 each, not metered. npm run rehearse on production twice, 16 short sessions, not metered, estimated at $0.03 each = $0.48. Text agent, not metered: two interleaved timing runs (40 typed turns, about 80 calls), 9 typed orders on deployed revisions (about 25 calls) and 5 single asks, about 110 calls at the 12-01 night's upper-bound rate of $0.005 a call = $0.55."
  }
 }
