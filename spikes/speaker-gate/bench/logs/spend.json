@@ -1,5 +1,5 @@
 {
- "at": "2026-11-27T18:15:18.626Z",
+ "at": "2026-11-29T13:07:12.510Z",
  "prices": {
   "liveText": 0.75,
   "liveAudioIn": 3,
@@ -85,8 +85,14 @@
    "calls": 78,
    "usd": 0.05,
    "note": "11-28 KST: the open-mic QA suite's servers called the real confirm-check model (flash-lite) on every spoken confirm; nobody asked for these calls. kibo-fd's kept logs show at least 28 (10 on bc72be4, 18 on 272a464), reaching Vertex through this machine's gcloud credentials; kibo-1b estimates about 25 checks from its 5 runs, 50 calls at most if each fell back to Vertex (from the spec, not server logs). Not metered; $0.05 is an upper bound for 78 calls of a few hundred tokens. Stopped by 3fecb81 on feat/field-open (CONFIRM_CHECK_STUB=1 on the QA servers, I-545)."
+  },
+  "jp-transfer-noise-1129": {
+   "sessions": 12,
+   "calls": 10,
+   "usd": 0.701352,
+   "note": "11-29 KST rail experiment; 2 pilot, 5 quiet and 5 nearby-speech sessions. Live estimated from captured usage at ledger rates ($0.691352), plus $0.001 per unmetered Flash-Lite confirm check. Owner added ₩20,000 to the ₩150,000 experiment ledger limit. Local evidence in jp-transfer-noise-qa/live-*.jsonl."
   }
  },
- "totalUsd": 76.00685044118921,
- "totalWon": 106410
+ "totalUsd": 76.70820244118921,
+ "totalWon": 107391
 }
