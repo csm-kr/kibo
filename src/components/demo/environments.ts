@@ -4,7 +4,7 @@ import type { Locale } from "@/types/menu";
 // working kiosk: three direct-adapter kiosks and two learned kiosks. Only the direct ones are offered (owner 10-18:
 // they are the most finished, voice and kiosk stay in step from the first word; the metro ticket machine, whose screen
 // starts in Japanese, joined them on 11-26); a learned kiosk is still reached by
-// its own link (/learn, the deck) and then shown as the selected place (I-426). Pictures are captures of the running
+// its own link (/learn, the deck, D1's KIBO Learn card through its run) and then shown as the selected place (I-426, I-556). Pictures are captures of the running
 // app (`npm run shots:landing`, 800x600, the top of each kiosk's first menu screen).
 
 /** A /demo place: what the top bar, the kiosk column's caption and the D1 note say about it. */

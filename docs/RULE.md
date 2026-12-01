@@ -189,7 +189,7 @@ When an issue class in `docs/ISSUE.md` is seen for the **3rd time**, it becomes 
 - Check: for each new or changed text on a phone page, ask whether the person acts on it (a note, a hint, an instruction): then 20 px; a label, a count or a caption may be 16 px; nothing under 16 px. A QA spec that shows such a note checks its computed size.
 
 ### R-040 (proposed): A label on a demo or phone screen is read beside what it labels, and must not say the opposite of what the screen shows
-- From: `misleading-copy` — I-263 (seen 10-15/15-judge-fixes:2), I-410 (10-18/session), I-535 (11-28/session)
+- From: `misleading-copy` — I-263 (seen 10-15/15-judge-fixes:2), I-410 (10-18/session), I-535 (11-28/session), I-557 (12-01/session)
 - Why: three times a short label was true in the writer's sense and wrong in the reader's: "on the right" for a column that had moved, "busy" for a per-address limit, and "unchanged" beside a kiosk that changes with every order (it meant "not modified by us").
 - Check: read each new label on the screenshot next to the element it names, as a judge who has not read the code; if a word can mean a state the screen contradicts, use the word for what is meant ("as installed", not "unchanged").
 

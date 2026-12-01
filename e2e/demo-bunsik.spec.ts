@@ -40,6 +40,9 @@ test("/demo?k=bunsik adds the bunsik shop's card after the three offered places,
   await openIntro(page);
   const cards = page.locator("[data-place-card]");
   await expect(cards).toHaveCount(4);
+  // All four are places here, so the KIBO Learn card and its heading give way (I-556, I-557).
+  await expect(page.locator("[data-learn-card]")).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 2, name: "Pick a place. The phone works the same in each." })).toBeVisible();
   const card = cards.nth(3);
   await expect(card).toContainText("Bunsik shop");
   await expect(card).toContainText("Boribyeol Bunsik");
