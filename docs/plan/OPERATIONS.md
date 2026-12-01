@@ -66,9 +66,49 @@ A laptop stands in for the kiosk and a real phone orders (USER_JOURNEY J1, J2). 
 - 10/1–10/11: about KRW 10k net on Gemini, almost all from KIBO Learn experiments that resent the whole conversation every turn.
 - Fixes: memory tool, last 4 screens only, per-run token cap, finish gate. Experiments now run on OpenAI development credits; published numbers are re-measured with Gemini.
 
+## Production state (12-02 08:29 KST)
+
+- **Serving 100%: `kibo-00084-qix` (tag `vfirst`)** = `feat/jp-transfer-ticket` at `a9d6603` (image
+  `kibo@sha256:1987e93e…`) with production's variables and `GEMINI_TEXT_BACKEND=vertex-first`. Against
+  `kibo-00077-dac` (below), diffed before traffic moved: the image and that variable. The image adds two things:
+  `/demo?k=jp_transfer` shows four place cards, not five under a three-place heading (I-568), and the text agent's
+  new backend order, Vertex AI first and the API key once per call on 429, 5xx or network errors (the owner, 12-02:
+  "예비 경로를 그럼 API로 만들어 주면 되는 거 아니야??", after hearing that pinning `vertex` leaves no fall-over).
+  The owner's words for the move: "올려" for the build, then the Vertex direction with the key behind it; the D1 fix
+  reached this session through kibo-0b ("지금 고쳐서 같이 올려 줘"). The relay is unchanged
+  (`kibo-voice-00017-tew`): its bundle holds neither changed file.
+- **Before the move, on the same image with its own tag as origin (`kibo-00083-yan`, tag `transfer`,
+  `vertex-first`):** unit 1,755 passed, tsc and lint clean, E2E 96 passed (0 failed, 27 skipped) on `a9d6603`;
+  `rehearse-open` alone 3 of 3 paid by voice at the first yes (connecting tickets ko, burger ko, burger en; 1.9 to
+  2.1 s), the confirm check answered on Vertex in about 1.0 s each (logs); `/demo` four cards with the KIBO Learn
+  card, `/demo?k=jp_transfer` four place cards. The fall-over itself is covered by unit tests only: the errors that
+  can be forced on the real Vertex (a wrong project 403, a wrong location 404) are ones that by design do not fall
+  over, as on the key. `qa:ui` was not run again (191 passed on `17477c7`; since then one D1 QA case was added and
+  passes, and no other screen changed). The agent eval was not run again (the backend order changes no prompt, and
+  every eval of the night before ran on Vertex).
+- **Checked on the public address after the move (08:29 to 08:37):** `/api/health` reports `kibo-00084-qix`; deep
+  health all ok (the key's probe answers again); `/`, `/demo`, `/demo?k=jp_transfer`, `/demo?k=bunsik`,
+  `/assistant`, `/learn/bunsik`, `/kiosk`, `/kiosk?k=jp_transfer` 200; the short address redirects; `/api/trace` 404
+  on POST; `rehearse-open` alone 3 of 3 paid by voice at the first yes (1.8 to 2.2 s); `npm run rehearse` 8 of 8;
+  three typed burger orders 12.0, 5.5 and 22.9 s, the cart filled after 8.1, 1.9 and 22.8 s (one slow first call on
+  Vertex, under the 40 s deadline, so no fall-over; no fall-over line in the logs). Typed orders are still uneven
+  on either backend this morning; voice is not. Not checked: a person's voice on a phone.
+- **Step back:** `gcloud run services update-traffic kibo --to-revisions kibo-00077-dac=100 --project kibo-2026
+  --region asia-northeast3` (the build of 07:32, key first), then `kibo-00069-jev`, `kibo-00067-mat`,
+  `kibo-00041-gow`. The service template carries production's variables with `vertex-first`.
+- **At 0%:** `kibo-00083-yan` (tag `transfer`, the same image, its own address as origin: the address for trying
+  things without touching production). The two candidates of 08:10 (`kibo-00081-qup`, `kibo-00082-fem`) lost their
+  tags; `kibo-00080-piq` lost the `transfer` tag to `kibo-00083-yan`.
+- **Where a typed turn's time goes (deployed, from the tool lines in the logs):** on the key (`kibo-00077-dac`,
+  08:05) the cart filled 18.7, 13.8 and 3.7 s after the request began and the reply followed at once (one call, the
+  server's sentence); on Vertex (`kibo-00083-yan`, 08:26) the cart filled after 9.0, 2.9 and 4.9 s, but the reply
+  came at 14.0, 21.7 and 13.3 s, because Vertex goes on to ask the dine question and write its own sentence (the
+  12 s reply budget ended two of them; one later call hung to its 15 s deadline). So Vertex fills the cart sooner
+  and answers no sooner on this order.
+
 ## Production state (12-02 07:32 KST)
 
-- **Serving 100%: `kibo-00077-dac` (tag `cand`)**, on the owner's word ("올려", 12-02) = the image measured overnight
+- **Served 100% from 07:32 to 08:29: `kibo-00077-dac` (tag `cand`)**, on the owner's word ("올려", 12-02) = the image measured overnight
   on the `transfer` tag (`kibo@sha256:216eda92…`, `feat/jp-transfer-ticket` `cd0d163`, not rebuilt) with production's
   variables. It adds to `kibo-00069-jev`: the connecting-ticket machine `jp_transfer` (direct link
   `/demo?k=jp_transfer` only), the burger and the ticket machines answering more from their data (I-551, I-558,
@@ -97,7 +137,7 @@ A laptop stands in for the kiosk and a real phone orders (USER_JOURNEY J1, J2). 
   check (`gemini-3.5-flash-lite`): 0.5 s on the key, 0.8 s on Vertex (kibo-0b, 2 calls each). **Voice does not use
   this backend:** orders by voice took 1.5 to 2.2 s from the last word to the card prompt all morning. Both paths
   stall at times: the two 40 s no-answer cases at 01:35 (above) were on Vertex.
-- **Prepared at 0% from `d89d298` (the D1 fix I-568, image `kibo@sha256:135a7061…`), waiting for the owner's choice:**
+- **Prepared at 0% from `d89d298` (the D1 fix I-568, image `kibo@sha256:135a7061…`), before the owner asked for the key as the safety net (neither served; see the section above):**
   `kibo-00081-qup` (tag `fixvertex`, `GEMINI_TEXT_BACKEND=vertex`; against `kibo-00077-dac`: the image and that
   variable) and `kibo-00082-fem` (tag `fixauto`; the image only). With `vertex` pinned there is no fall-over (only
   `auto` falls from the key to Vertex), the spoken-yes check moves to Vertex too, and typed orders bill to the

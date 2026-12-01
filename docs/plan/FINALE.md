@@ -22,15 +22,17 @@ matches a press, or that voice confirm is safe with an open microphone
 
 ## 0. Which build, which address
 
-Since 12-01 14:52 KST the finale build is production: revision `kibo-00067-mat` (`docs/plan/OPERATIONS.md`
-"Production state"). Steps marked **[finale build]** are the ones to run; the round-1 alternative beside each is
+Since 12-01 14:52 KST the finale build is production; since 12-02 08:29 KST the revision is `kibo-00084-qix`
+(`docs/plan/OPERATIONS.md` "Production state (12-02 08:29 KST)": it adds the KIBO Learn card on D1, the
+connecting-ticket machine by its own link, the kiosks answering more from their data, and the text agent on Vertex AI
+first with the API key behind it). Steps marked **[finale build]** are the ones to run; the round-1 alternative beside each is
 for the case where production is put back on `kibo-00041-gow`.
 
 | | Round-1 build | Finale build |
 |---|---|---|
 | What | Production `kibo-00041-gow`: the submitted code plus the Next.js 16.4.6 patch (`docs/plan/OPERATIONS.md`) | Branch `feat/field-open`: no-press listening with a loudness gate, greeting clip at the tap, talk over KIBO (barge-in), Gemini Flash-Lite check on a spoken yes, the KOHAKU METRO ticket machine (`jp_metro`) |
 | Listening | Open microphone as submitted, half-duplex (deaf while KIBO speaks) | `VOICE_INPUT=open`, barge-in on unless `VOICE_BARGE_IN=off`; a press on the mic always wins over the gate (`src/lib/voice/openMic.ts`) |
-| Places on `/demo` | MALO BURGER, SKYLINE AIRPORT RAIL | MALO BURGER, SKYLINE AIRPORT RAIL, KOHAKU METRO |
+| Places on `/demo` | MALO BURGER, SKYLINE AIRPORT RAIL | MALO BURGER, SKYLINE AIRPORT RAIL, KOHAKU METRO; the connecting-ticket machine (220 stations) only by its own link `/demo?k=jp_transfer`, not in the script (the owner, 12-02: no live order on it; its learning clip plays at 05:45) |
 | Address | Until 12-01 12:56 KST the production addresses; now the rollback target only (`kibo-00041-gow`, 0% traffic) | Production since 12-01: https://kibo-407514467119.asia-northeast3.run.app/demo; short https://kibo-2026.web.app/demo (Firebase Hosting, goes to production). Never the `barge` tag: it logs what the phone hears |
 
 `FINALE_ADDRESS` = https://kibo-407514467119.asia-northeast3.run.app/demo (every step below means this address;
@@ -38,8 +40,9 @@ the short one lands on the same build).
 
 ### Preparation list (before 12-02 freeze, then 12-04 morning)
 
-1. **Build settings.** Read on `kibo-00067-mat` on 12-01: `VOICE_TRACE` unset (`/api/trace` answers 404, so the
-   privacy answer in Q4 holds), minimum instances 1, `VOICE_DAILY_PER_ADDRESS=120` (I-442, the owner's value).
+1. **Build settings.** Read on `kibo-00084-qix` on 12-02 08:30: `VOICE_TRACE` unset (`/api/trace` answers 404, so the
+   privacy answer in Q4 holds), minimum instances 1, `VOICE_DAILY_PER_ADDRESS=120` (I-442, the owner's value),
+   `VOICE_INPUT=open`, `VOICE_BARGE_IN=on`, `GEMINI_TEXT_BACKEND=vertex-first`.
 2. **Network.** The laptop runs on the owner's phone as a hotspot, not on venue Wi-Fi; check before 12-04 that the
    phone's roaming data and tethering work in Singapore. Judges' phones may use venue Wi-Fi or their mobile data;
    either works.
@@ -53,8 +56,9 @@ the short one lands on the same build).
    link that day. The 120 is covered by the unit test only, not by 120 real starts.
 5. **Money.** Prepaid Gemini credit read 12-01 16:10 KST: ₩93,796, automatic top-up off (`phases/HANDOFF.md`,
    main checkout). Read it again on 12-03. When the key cannot pay (HTTP 402), voice starts go to the Vertex AI Live
-   relay and text calls retry on Vertex (`src/lib/agent/liveBackend.ts`, `src/lib/agent/model.ts`); the relay path
-   ran 2 of 2 rehearsal orders on 12-01 with the backend pinned, but an empty key has not been tried on this build.
+   relay (`src/lib/agent/liveBackend.ts`); text calls run on Vertex AI first since 12-02 and need no credit
+   (`GEMINI_TEXT_BACKEND=vertex-first`, `src/lib/agent/model.ts`). The relay path ran 3 of 3 rehearsal orders on
+   12-02 with the backend pinned (`kibo-voice-00017-tew`), but an empty key has not been tried on this build.
 6. **Warm-up.** On 12-04 before 10:30 SGT, one full order on `FINALE_ADDRESS` to the order number. The first
    spoken-yes check on a fresh server process is slow (1.9 s to over 3 s, `src/lib/agent/confirmCheck.ts`).
 7. **Owner's phone.** Microphone already allowed on `FINALE_ADDRESS`, on mobile data, battery over 60%: the backup
@@ -356,7 +360,7 @@ without a press, and we measured where it still falls short." Then the bench lin
 | Loud room **[finale build]** | KIBO misses lines, or answers someone else | "Hold the mic button while you speak." Round-1: type |
 | Cold start (test tag) | first request slow | the warm-up order (prep item 6) |
 | KIBO Learn clip will not play | QuickTime error or a black window | Say the clip's line without it, on the architecture page |
-| Credit empty | nothing, if the fall-over to Vertex works (not tried with an empty key); else errors on voice and text | Say it once more; if it still fails, offline video and tell the owner |
+| Credit empty | typed orders and the spoken-yes check: nothing, they run on Vertex AI first since 12-02 and do not use the prepaid key. Voice: nothing, if the fall-over to the Vertex relay works (not tried with an empty key); else voice errors | Say it once more; if it still fails, offline video and tell the owner |
 | Nothing works | — | **S** says the live demo is not working; **Y** plays `kibo-submission-v4.8.mp4` (3:00.6) from 0:00; resume at 05:45 |
 
 **Main stage (Top 10).** Same order of segments, 10 min pitch and live demo, then 5 min Q&A. Stage sound and echo are
