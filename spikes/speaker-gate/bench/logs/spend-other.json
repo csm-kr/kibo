@@ -64,5 +64,11 @@
   "calls": 1330,
   "usd": 8.48,
   "note": "12-01 evening to 12-02 02:15 KST, feat/jp-transfer-ticket (220 stations, the relearned recipe, the burger rules). Live, metered by rehearse-open, 23 sessions = $1.966: connecting tickets on the 0% tag 10 (kibo-00071-tuw 2, kibo-00072-yuc 3, kibo-00073-hab 2, kibo-00074-xef 2, kibo-00075-hec 1), burger on the tag 10 (4 Korean, 6 English), burger on production kibo-00069-jev 3; plus 24 confirm checks at $0.001. npm run rehearse on the tag: 8 short sessions not metered by the script, estimated at the bench's $0.03 a session ($0.24). Text on Vertex, not metered, estimated: about 1,330 calls (station-name sweeps, question lists for the two machines and the burger, full evals of 98 cases at 22:13, 00:00, 00:24, 00:55 and 01:35 plus reruns of single cases, typed whole orders) at the upper bound of about $0.0047 a call = $6.25; the learner's one exploration was 5,340 input and 292 output tokens (under $0.01). The usd figure is the upper bound."
+ },
+ "cand-relay-check-1202": {
+  "sessions": 3,
+  "calls": 3,
+  "usd": 0.2268,
+  "note": "12-02 07:27 to 07:30 KST, relay check for the production candidate (kibo-00076-nov, voice forced through the new relay kibo-voice-00017-tew on Vertex AI Live): rehearse-open alone, connecting tickets ko $0.0633, burger ko $0.0833, burger en $0.0772, metered by the script; plus 3 confirm checks at $0.001 each, not metered. 3 of 3 paid by voice."
  }
 }
