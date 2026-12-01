@@ -1,9 +1,9 @@
 // The stations between the major ones on each line of the connecting-ticket network, in line order: 16 per line.
 // Every name is a real district in or around Tokyo, written as the district is written (四谷, not the station's
 // 四ツ谷), as on the Ueno machine (data/kiosks/jp_metro.json). No station, landmark, facility or operator names, and
-// no Tokyo. The lines are invented and are kept off real corridors: no three neighbours in a row here are three
-// neighbours in a row on a real line. Places sit roughly by compass direction between the line's major stations;
-// times and fares are illustrative.
+// no Tokyo. The lines are invented, and the order is shuffled where three neighbours in a row would be three
+// neighbours in a row on a real line (checked by hand on 12-01, not by a test). Places sit roughly by compass
+// direction between the line's major stations; times and fares are illustrative.
 
 /** [ja, ko, en, kana] */
 export type RailStop = readonly [ja: string, ko: string, en: string, kana: string];
@@ -21,8 +21,8 @@ export const railStops: Record<string, readonly RailStop[]> = {
     ["大久保", "오쿠보", "Okubo", "おおくぼ"],
     ["市谷", "이치가야", "Ichigaya", "いちがや"],
     ["お茶の水", "오차노미즈", "Ochanomizu", "おちゃのみず"],
-    ["秋葉原", "아키하바라", "Akihabara", "あきはばら"],
     ["御徒町", "오카치마치", "Okachimachi", "おかちまち"],
+    ["秋葉原", "아키하바라", "Akihabara", "あきはばら"],
     ["湯島", "유시마", "Yushima", "ゆしま"],
     ["本郷", "혼고", "Hongo", "ほんごう"],
     ["春日", "가스가", "Kasuga", "かすが"],
@@ -39,8 +39,8 @@ export const railStops: Record<string, readonly RailStop[]> = {
     ["大島", "오지마", "Ojima", "おおじま"],
     ["葛西", "가사이", "Kasai", "かさい"],
     ["行徳", "교토쿠", "Gyotoku", "ぎょうとく"],
-    ["市川", "이치카와", "Ichikawa", "いちかわ"],
     ["船橋", "후나바시", "Funabashi", "ふなばし"],
+    ["市川", "이치카와", "Ichikawa", "いちかわ"],
     ["津田沼", "쓰다누마", "Tsudanuma", "つだぬま"],
     ["八千代", "야치요", "Yachiyo", "やちよ"],
     ["四街道", "요쓰카이도", "Yotsukaido", "よつかいどう"],
@@ -61,8 +61,8 @@ export const railStops: Record<string, readonly RailStop[]> = {
     ["浅草橋", "아사쿠사바시", "Asakusabashi", "あさくさばし"],
     ["松が谷", "마쓰가야", "Matsugaya", "まつがや"],
     ["蔵前", "구라마에", "Kuramae", "くらまえ"],
-    ["両国", "료고쿠", "Ryogoku", "りょうごく"],
     ["森下", "모리시타", "Morishita", "もりした"],
+    ["両国", "료고쿠", "Ryogoku", "りょうごく"],
     ["清澄", "기요스미", "Kiyosumi", "きよすみ"],
     ["菊川", "기쿠카와", "Kikukawa", "きくかわ"],
     ["住吉", "스미요시", "Sumiyoshi", "すみよし"],
@@ -120,8 +120,8 @@ export const railStops: Record<string, readonly RailStop[]> = {
     ["八街", "야치마타", "Yachimata", "やちまた"],
     ["東金", "도가네", "Togane", "とうがね"],
     ["都賀", "쓰가", "Tsuga", "つが"],
-    ["稲毛", "이나게", "Inage", "いなげ"],
     ["検見川", "게미가와", "Kemigawa", "けみがわ"],
+    ["稲毛", "이나게", "Inage", "いなげ"],
     ["幕張", "마쿠하리", "Makuhari", "まくはり"],
     ["登戸", "노부토", "Nobuto", "のぶと"],
   ],
@@ -135,9 +135,9 @@ export const railStops: Record<string, readonly RailStop[]> = {
     ["四谷", "요쓰야", "Yotsuya", "よつや"],
     ["平河町", "히라카와초", "Hirakawacho", "ひらかわちょう"],
     ["番町", "반초", "Bancho", "ばんちょう"],
-    ["神楽坂", "가구라자카", "Kagurazaka", "かぐらざか"],
-    ["早稲田", "와세다", "Waseda", "わせだ"],
     ["関口", "세키구치", "Sekiguchi", "せきぐち"],
+    ["早稲田", "와세다", "Waseda", "わせだ"],
+    ["神楽坂", "가구라자카", "Kagurazaka", "かぐらざか"],
     ["音羽", "오토와", "Otowa", "おとわ"],
     ["小日向", "고히나타", "Kohinata", "こひなた"],
     ["大塚", "오쓰카", "Otsuka", "おおつか"],
@@ -157,8 +157,8 @@ export const railStops: Record<string, readonly RailStop[]> = {
     ["麻布", "아자부", "Azabu", "あざぶ"],
     ["広尾", "히로오", "Hiroo", "ひろお"],
     ["代官山", "다이칸야마", "Daikanyama", "だいかんやま"],
-    ["中目黒", "나카메구로", "Naka-Meguro", "なかめぐろ"],
     ["五本木", "고혼기", "Gohongi", "ごほんぎ"],
+    ["中目黒", "나카메구로", "Naka-Meguro", "なかめぐろ"],
     ["鷹番", "다카반", "Takaban", "たかばん"],
     ["駒沢", "고마자와", "Komazawa", "こまざわ"],
     ["下馬", "시모우마", "Shimouma", "しもうま"],
