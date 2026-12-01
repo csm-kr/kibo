@@ -720,9 +720,10 @@ describe("language and the dine option (14-final:4)", () => {
     const text = buildInstructions(k, { locale: "en" });
     expect(text).toMatch(/When the menu data can narrow a vague request/);
     expect(text).toMatch(/offerChoices \(pick_item\)/);
-    // 12-02 (R-041): "애들 먹을 거 하나 줘요" called staff 6 of 9 on the real model. A request the menu has no word
-    // for is an order, not a question for staff: the food kiosk offers items and asks.
-    expect(text).toContain("A request the menu data has no word for (something for the kids, something light, something filling) is still an order, never a reason to call staff: offer up to 4 items with offerChoices (pick_item), the ones with the best badge first, and ask which they would like. Call offerChoices in the same turn as any addToCart for the rest of what they said.");
+    // 12-02 (R-041): "애들 먹을 거 하나 줘요" called staff 9 times in 12 on the real model. A request the menu has no
+    // word for is an order, not a question for staff: the food kiosk offers items and asks. "Light" and "filling" are
+    // not examples here: kcal can narrow those (the rule above), and as examples they got a 610 kcal burger offered.
+    expect(text).toContain("A request the menu data has no word for (something for the kids) is still an order, never a reason to call staff: offer up to 4 items with offerChoices (pick_item), the ones with the best badge first, and ask which they would like. Call offerChoices in the same turn as any addToCart for the rest of what they said.");
     expect(text).not.toMatch(/call staff only when the data has nothing to go on/i);
     expect(buildInstructions(getKiosk("airport_rail"), { locale: "en" })).toMatch(/call staff only when the data has nothing to go on/i);
     // Spice level is no longer a staff question by itself: item names say "Spicy".

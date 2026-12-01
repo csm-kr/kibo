@@ -306,7 +306,7 @@ function parts(kiosk: KioskData, opts: OrderOptions): { rules: string[]; order: 
       : ticket
         ? "Say plainly what the data shows (for example which names say spicy), never more; call staff only when the data has nothing to go on."
         // 12-02 (R-041): "something for the kids" is an order the menu has no word for, not a question for staff.
-        : "Say plainly what the data shows (for example which names say spicy), never more. A request the menu data has no word for (something for the kids, something light, something filling) is still an order, never a reason to call staff: offer up to 4 items with offerChoices (pick_item), the ones with the best badge first, and ask which they would like. Call offerChoices in the same turn as any addToCart for the rest of what they said.",
+        : "Say plainly what the data shows (for example which names say spicy), never more. A request the menu data has no word for (something for the kids) is still an order, never a reason to call staff: offer up to 4 items with offerChoices (pick_item), the ones with the best badge first, and ask which they would like. Call offerChoices in the same turn as any addToCart for the rest of what they said.",
     // QA 10-18: "키오스크 메뉴 보여줘" changed nothing on the kiosk. A learned kiosk's own page shows its menu.
     ...(kiosk.learned
       ? []
