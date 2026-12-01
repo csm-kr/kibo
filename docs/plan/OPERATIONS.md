@@ -66,6 +66,23 @@ A laptop stands in for the kiosk and a real phone orders (USER_JOURNEY J1, J2). 
 - 10/1–10/11: about KRW 10k net on Gemini, almost all from KIBO Learn experiments that resent the whole conversation every turn.
 - Fixes: memory tool, last 4 screens only, per-run token cap, finish gate. Experiments now run on OpenAI development credits; published numbers are re-measured with Gemini.
 
+## Production state (12-01 22:18 KST)
+
+- **Serving 100%: `kibo-00069-jev` (tag `learncard`)** = `kibo-00067-mat`'s configuration with a new image from
+  `feat/field-open` `4fd9914`: D1 shows a fourth card, KIBO Learn, that opens the recorded bunsik run `/learn/bunsik`
+  (I-556, I-557), on the owner's word ("리뷰해 주고, 그다음에 업데이트를 해 보자", 12-01). Deployed with
+  `gcloud run deploy kibo --source . --no-traffic --tag learncard` and no env flags, so the service template's
+  variables stayed; diffed against `kibo-00067-mat` before traffic moved: image only (service account, scaling 1 to
+  3, concurrency 80, timeout 900, 1 CPU, 1 GiB, every variable and the secret equal). Not `scripts/deploy.sh`: its
+  `--set-env-vars` list has no `VOICE_INPUT`, `VOICE_BARGE_IN` or `VOICE_DAILY_PER_ADDRESS`, and it moves traffic at
+  once. Checked on the public address after the move: `/api/health` reports `kibo-00069-jev`; D1 at 1366×768 and
+  1440×900 shows the four cards whole, the card opens `/learn/bunsik` and Back returns; `/demo?k=bunsik` keeps four
+  places and the old heading; `/kiosk` (malo, jp_metro), `/assistant`, `/learn/bunsik` 200; the short address
+  redirects. No order was placed on it. One step back: `--to-revisions kibo-00067-mat=100`.
+- **Deep health fails on both revisions (not from this change):** `textGenerate` and `keyGenerate` time out at 5 s
+  (`src/lib/health.ts`), on `kibo-00067-mat` too; Cloud Logging counts per hour (UTC) rose from 1 to 3 (02 to 08) to
+  13 to 18 (11 to 12). Store, model lookups, live token and relay answer. Not investigated further.
+
 ## Production state (12-01 14:52 KST)
 
 - **Serving 100%: `kibo-00067-mat` (tag `cap120`)** = `kibo-00065-sap` (below) plus `VOICE_DAILY_PER_ADDRESS=120`, on
