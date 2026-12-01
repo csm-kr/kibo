@@ -106,8 +106,27 @@ A laptop stands in for the kiosk and a real phone orders (USER_JOURNEY J1, J2). 
   burger on production the same night: 3 of 3. The new burger sentences are in the voice instructions too but were
   measured as questions only on the text model. **Before this build takes traffic it still needs a person's voice
   on a phone, the relay rebuild and the owner's word.** The burger rules (`56f8ce1`, `85e7872`, `cd0d163`) and the
-  output limit (`3bcc373`) do not depend on the connecting-ticket machine and can go out without it. The burger rule (`56f8ce1`) and the output limit (`3bcc373`)
-  do not depend on the connecting-ticket machine and can go out without it.
+  output limit (`3bcc373`) do not depend on the connecting-ticket machine and can go out without it.
+- **Candidate for production, at 0% (12-02 07:26 KST, prepared without the owner's word to move traffic):**
+  `kibo-00077-dac` (tag `cand`) = `kibo-00075-hec`'s image (`kibo@sha256:216eda92…`, `cd0d163`, not rebuilt) with
+  production's variables. Diffed against `kibo-00069-jev`: the image and `VOICE_RELAY_URL` only
+  (`wss://transfer---kibo-voice-407514467119.asia-northeast3.run.app/ws`). That relay is `kibo-voice-00017-tew` (tag
+  `transfer`, 0%), built from `cd0d163` with the build step of `scripts/deploy-voice.sh` alone and deployed with
+  `--image … --no-traffic --tag transfer` and no env flags; diffed against `kibo-voice-00014-p9h`: the image only.
+  The relay's `final` tag was not moved (`kibo-00069-jev` reads it live), so a step back to `kibo-00069-jev` gets its
+  own relay. **Relay path proved** on `kibo-00076-nov` (same image, `GEMINI_LIVE_BACKEND=vertex`, its own tag as
+  `PUBLIC_ORIGIN`; the tag `relaycheck` was removed after): `rehearse-open` alone 3 of 3 paid by voice with the right
+  cart (connecting tickets ko 2,440 yen; burger ko; burger en), 1.6 to 1.8 s from the last word to the card prompt,
+  and the relay's request log shows the three `/ws` sessions on `kibo-voice-00017-tew`, none on the other two
+  revisions. `cand` answers `/api/health` with its revision and 200 on `/demo`, `/demo?k=jp_transfer`, `/assistant`,
+  `/learn/bunsik`; its QR leads to the public address, so orders cannot be rehearsed on it before it serves.
+  **To promote (owner's word only):** `gcloud run services update-traffic kibo --to-revisions kibo-00077-dac=100
+  --project kibo-2026 --region asia-northeast3`; one step back: `--to-revisions kibo-00069-jev=100`. The service
+  template now carries production's `PUBLIC_ORIGIN` and `SHORT_APP_URL` again, and the new relay's address: a later
+  `--tag` deploy for a test address must set its own `PUBLIC_ORIGIN` and remove `SHORT_APP_URL` as before. Still
+  missing: a person's voice on a phone. Peer note (kibo-0b, Cloud Monitoring): GenerateContent on the API key was slow
+  this morning (p50 14.8 s, p95 61.7 s in the half hour to 06:49 KST; 5.0 and 16.1 s at 07:19); the three orders
+  above ran 07:27 to 07:30.
 - **Deep health fails on both revisions (not from this change):** `textGenerate` and `keyGenerate` time out at 5 s
   (`src/lib/health.ts`), on `kibo-00067-mat` too; Cloud Logging counts per hour (UTC) rose from 1 to 3 (02 to 08) to
   13 to 18 (11 to 12). Store, model lookups, live token and relay answer. Not investigated further.
