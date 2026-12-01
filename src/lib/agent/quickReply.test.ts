@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { getKiosk } from "@/lib/adapters/catalog";
 import type { CommandResponse } from "@/lib/session/service";
 import type { CartLine } from "@/types/session";
+import { AIRPORT_ID, routesTo } from "@/lib/kiosk/railNetwork";
 import { inScreensLanguage, introOffer, plainRequest, quickReply, summaryReply, type DoneCall } from "./quickReply";
 
 const malo = getKiosk("malo");
@@ -225,3 +226,26 @@ describe("plainRequest", () => {
     expect(plainRequest("チーズバーガーのセットを2つ", "en")).toBe(false);
   });
 });
+
+// 12-01: the model gave no text after a route was booked (a slow night, the later round's deadline), and the typed
+// reply was "Sorry, could you say that again?" with the tickets already in the cart.
+describe("summaryReply after a route is booked on the connecting-ticket machine", () => {
+  const transfer = getKiosk("jp_transfer");
+  const route = routesTo(AIRPORT_ID, { maxTransfers: 1, allowExpress: false }).reduce((a, b) => (a.adultOneWay <= b.adultOneWay ? a : b));
+  const adults = line("r1", route.id, { qty: 2, selections: { ticket: ["adult_round"] }, unitPrice: 980 });
+  const child = line("r1_2", route.id, { qty: 1, selections: { ticket: ["child_round"] }, unitPrice: 480 });
+  const booked = call("bookRailRoute", { routeId: route.id, quoteAt: 1 }, ok([adults, child]), []);
+
+  it("names the tickets the booking added and the total, in Korean and English", () => {
+    expect(summaryReply(transfer, "ko", [booked], null)).toBe("나리타 · 아카바네 경유 (어른 왕복) 2장, 나리타 · 아카바네 경유 (어린이 왕복) 1장 골랐어요. 모두 2,440엔이에요.");
+    expect(summaryReply(transfer, "en", [booked], null)).toBe("Added 2 × Narita via Akabane (Adult round trip) and 1 × Narita via Akabane (Child round trip). Total ¥2,440.");
+  });
+
+  it("names only the new lines when the cart already held a ticket, and stays out of the first round's template", () => {
+    const earlier = line("r0", route.id, { qty: 1, selections: { ticket: ["adult_single"] }, unitPrice: 490 });
+    const more = call("bookRailRoute", { routeId: route.id, quoteAt: 2 }, ok([earlier, adults]), [earlier]);
+    expect(summaryReply(transfer, "en", [more], null)).not.toContain("1 ×");
+    expect(quickReply(transfer, "en", [booked])).toBeNull();
+  });
+});
+

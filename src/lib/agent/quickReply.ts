@@ -108,6 +108,13 @@ function sentencesFor(kiosk: KioskData, locale: Locale, calls: DoneCall[], stric
       if (code) push("language", ko ? KOREAN_NAME[code] : LANGUAGES[code].english);
       continue;
     }
+    // A booked route adds one line per kind of passenger: name the lines the cart did not hold before (summary only;
+    // strict has returned above, as bookRailRoute is not one of the SIMPLE calls).
+    if (c.name === "bookRailRoute") {
+      for (const l of response.cart) if (!c.cartBefore.some((x) => x.lineId === l.lineId)) push("add", counted(l, l.qty));
+      total = response.total;
+      continue;
+    }
     // offerChoices: the caller ends the reply with its question.
     if (!SIMPLE.has(c.name)) continue;
     const lineId = (c.args as { lineId?: unknown } | null)?.lineId;
