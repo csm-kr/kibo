@@ -33,13 +33,15 @@ Self-order kiosks leave many people out: older adults, people with low vision, t
 
 ## What the finale build adds (12-01)
 
-Production has served the finale build since 2026-12-01 (Cloud Run revision `kibo-00065-sap`, and `kibo-00067-mat` from 14:52 KST: the same image with a higher voice limit per address). Everything above and below that carries a date before 11-27 was measured on the round-1 build and has not been re-measured.
+Production has served the finale build since 2026-12-01 (Cloud Run revision `kibo-00065-sap`, then `kibo-00067-mat` with a higher voice limit per address; since 12-02 08:29 KST `kibo-00084-qix`, which adds the last two points below). Everything above and below that carries a date before 11-27 was measured on the round-1 build and has not been re-measured.
 
 - **Talk without pressing.** A queue is loud. The phone listens on its own: your first turn sets your level, the greeting only sets the room's floor, and quieter speech nearby is kept from Gemini (`src/lib/voice/openMic.ts`). Holding the mic button still works and wins over the gate.
 - **Talk over KIBO.** While you order, your voice stops KIBO's reply. Not at the payment review: in the 11-27 run a short pay line said over KIBO was cut 0 of 9 times, and echo on a real phone is not measured.
 - **Hello at the tap.** Once the microphone is allowed, a recorded greeting plays at the tap while Gemini Live connects.
 - **A spoken yes is checked.** At the review, Gemini Flash-Lite must find a confirmation and nothing else in the words before the payment step opens (`src/lib/agent/confirmCheck.ts`; 105 of 105 right on text fixtures, [`evidence/confirm-check.json`](evidence/confirm-check.json)). **It does not prove who spoke:** with the customer silent, a neighbour's yes was accepted 4 of 4 times in our test (open, I-517 in [`docs/ISSUE.md`](docs/ISSUE.md)). The customer still puts their own card in.
 - **A third place.** KOHAKU METRO, a Japanese-subway-style ticket machine in Japanese, English and Korean: `/kiosk?k=jp_metro`.
+- **Connecting tickets, by its own link (12-02).** A second ticket machine with route search: 220 stations with real Tokyo place names on 13 fictional lines, routes with transfers, a fare per party: [`/demo?k=jp_transfer`](https://kibo-407514467119.asia-northeast3.run.app/demo?k=jp_transfer). It answers "which station is this", "how long to Shibuya" and "where should I go" from its own data, and calls staff for what the data does not hold (toilets, lost property). KIBO Learn read its Japanese screens in 4 model turns (5,340 input tokens) and wrote a recipe that replays with no model call ([`spikes/kibo-learn/results/jp-transfer.json`](spikes/kibo-learn/results/jp-transfer.json), [`docs/KIBO_LEARN.md`](docs/KIBO_LEARN.md)). Voice orders on it were rehearsed with a synthetic Korean voice only.
+- **Text agent on Vertex AI first (12-02).** On the morning of 12-02 one model call took 11 to 15 s on the Gemini API key and 2 to 3 s on Vertex AI, so production runs `GEMINI_TEXT_BACKEND=vertex-first`: Vertex AI, and the API key once per call on 429, 5xx or network errors. Voice is on Gemini Live and was not affected.
 
 What we measured, and its limits (synthetic voices, no room, no phone; [`docs/plan/BLOG.md`](docs/plan/BLOG.md)): on the bench of 11-27 (a script feeding Gemini Live directly, bystanders 10 dB quieter) a perfect press was right in 64 of 80 orders and the gate without a press in 45 of 80, so a press still does better; the gate as shipped has only a small run (12 of 24). With a neighbour talking from the tap, KIBO answered the neighbour first 0 of 24 times (24 of 24 before).
 
@@ -68,7 +70,7 @@ None of the worldwide figures is about kiosks; Korea is one example of the kiosk
 |---|---|
 | **Gemini Live** (`gemini-3.8-live`) | Voice ordering with function calling, straight from the phone with a one-use token |
 | **Gemini Flash** (`gemini-3.8-flash`) | The text agent with the same 11 tools and an explicit context cache |
-| **Vertex AI** | Voice relay and text fallback; KIBO Learn explores a kiosk it has never seen |
+| **Vertex AI** | The text agent (first since 12-02, the API key behind it) and the voice relay; KIBO Learn explores a kiosk it has never seen |
 | **Cloud Run** | The app and API (`kibo`) and the voice relay (`kibo-voice`), `asia-northeast3` |
 | **Firestore** | One session per order, every write in a transaction, streamed to both screens |
 | **Firebase Hosting** | The short address people type on a phone: **kibo-2026.web.app** |
@@ -113,7 +115,7 @@ The kiosk on its own is at [`/kiosk`](https://kibo-407514467119.asia-northeast3.
 | Job | Model and service | Code |
 |---|---|---|
 | Voice ordering with function calling | `gemini-3.8-live`. **Direct:** the phone talks to the Gemini API with a one-use ephemeral token whose model, instructions and tools are pinned (`liveConnectConstraints`). **Relay:** when the API key cannot pay, the phone's audio goes through `kibo-voice` (Cloud Run) to **Vertex AI Live in `us-central1`** | [`src/lib/agent/live.ts`](src/lib/agent/live.ts), [`src/lib/agent/liveBackend.ts`](src/lib/agent/liveBackend.ts), [`voice-relay/relay.ts`](voice-relay/relay.ts) |
-| Text agent (typing, `/demo`, the fallback when there is no microphone) | `gemini-3.8-flash`, thinking `low`, on the Gemini API with an **explicit context cache** for the rules and menu; one retry per call on **Vertex AI (`global`)** on 402, 429 or 5xx | [`src/lib/agent/chat.ts`](src/lib/agent/chat.ts), [`src/lib/agent/model.ts`](src/lib/agent/model.ts), [`src/lib/agent/cache.ts`](src/lib/agent/cache.ts) |
+| Text agent (typing, `/demo`, the fallback when there is no microphone) | `gemini-3.8-flash`, thinking `low`. Two backends, one retry per call on the other: since 12-02 production tries **Vertex AI (`global`)** first and the Gemini API key on 429 or 5xx (`vertex-first`); the code's default (`auto`) is the key first, with an **explicit context cache** for the rules and menu, and Vertex on 402, 429 or 5xx | [`src/lib/agent/chat.ts`](src/lib/agent/chat.ts), [`src/lib/agent/model.ts`](src/lib/agent/model.ts), [`src/lib/agent/cache.ts`](src/lib/agent/cache.ts) |
 | One agent definition for both | 11 tools (`setDineOption`, `addToCart`, `updateCart`, `removeFromCart`, `undoLastChange`, `offerChoices`, `showMenu`, `setKioskLanguage`, `callStaff`, `requestCheckout`, `confirmCheckout`) and instructions built from the kiosk's menu data | [`src/lib/agent/tools.ts`](src/lib/agent/tools.ts), [`src/lib/agent/instructions.ts`](src/lib/agent/instructions.ts) |
 | KIBO Learn: learn a kiosk that has no integration | `gemini-3.8-flash` on **Vertex AI (`global`)**, offline, driving the kiosk's web page with Playwright; orders are then replayed **without AI** | [`spikes/kibo-learn/learner.mjs`](spikes/kibo-learn/learner.mjs), [`src/lib/bridge/`](src/lib/bridge/) |
 
@@ -154,7 +156,7 @@ flowchart TB
   end
   subgraph VX["Vertex AI"]
     VL["Gemini Live, us-central1"]
-    VF["Gemini Flash, global<br/>text fallback, KIBO Learn"]
+    VF["Gemini Flash, global<br/>text agent, KIBO Learn"]
   end
   PH -. "short address" .-> FH
   FH -. "302" .-> CR
@@ -211,7 +213,7 @@ stateDiagram-v2
 | Gemini tool declarations | `toolDeclarations` in [`src/lib/agent/tools.ts`](src/lib/agent/tools.ts#L19) |
 | Pinned Live token | `geminiTokenIssuer` in [`src/lib/agent/live.ts`](src/lib/agent/live.ts#L97) |
 | Voice path choice and relay | `startLiveVoice` in [`src/lib/agent/liveBackend.ts`](src/lib/agent/liveBackend.ts#L127); only `realtimeInput`, `clientContent` and `toolResponse` pass the relay ([`voice-relay/relay.ts`](voice-relay/relay.ts#L54)) |
-| Text fallback to Vertex AI and the prompt cache | [`src/lib/agent/model.ts`](src/lib/agent/model.ts), [`src/lib/agent/cache.ts`](src/lib/agent/cache.ts) |
+| The text agent's two backends, the fall-over between them and the prompt cache | [`src/lib/agent/model.ts`](src/lib/agent/model.ts), [`src/lib/agent/cache.ts`](src/lib/agent/cache.ts) |
 | Rate limits and daily budgets | [`src/lib/limits/ip.ts`](src/lib/limits/ip.ts), [`src/lib/agent/live.ts`](src/lib/agent/live.ts#L169) |
 | KIBO Learn finish gate (≥ 3 different passing self-test orders of the same skill, no failed one, every option group used, coverage audit, lint) | [`spikes/kibo-learn/learner.mjs`](spikes/kibo-learn/learner.mjs#L209), [`spikes/kibo-learn/audit.mjs`](spikes/kibo-learn/audit.mjs) |
 | Replay on a learned kiosk, checked against the kiosk's own total | `createBridge` in [`src/lib/bridge/bridge.ts`](src/lib/bridge/bridge.ts#L175), [`src/lib/bridge/verify.ts`](src/lib/bridge/verify.ts), `bridgeReport` in [`machine.ts`](src/lib/commands/machine.ts) |
@@ -241,7 +243,7 @@ Every value comes from [`docs/plan/NUMBERS.md`](docs/plan/NUMBERS.md) and the ev
 
 | Claim | Value | Evidence |
 |---|---|---|
-| Text agent evaluation | 96 of 98 cases (Korean, English and 7 more languages typed), `gemini-3.8-flash` with the production backend setting (Gemini API key first; it answered every call), one full run on the final code, 10-18; both misses were the reply language only (a Chinese order answered in English, a Spanish reply not detected); per request median 4.8 s, p90 7.4 s; until the first command median 2.5 s. Cases written by the KIBO team, not an external benchmark | [`evals/results/2026-10-18T21-59.md`](evals/results/2026-10-18T21-59.md) |
+| Text agent evaluation | 96 of 98 cases (Korean, English and 7 more languages typed), `gemini-3.8-flash` with the production backend setting of that day (Gemini API key first; it answered every call), one full run on the final code, 10-18; both misses were the reply language only (a Chinese order answered in English, a Spanish reply not detected); per request median 4.8 s, p90 7.4 s; until the first command median 2.5 s. Cases written by the KIBO team, not an external benchmark | [`evals/results/2026-10-18T21-59.md`](evals/results/2026-10-18T21-59.md) |
 | Typed order on the deployed service | a full order sentence (two sets in one message) median 7.1 s (4 turns, 4.8–11.6 s); short follow-ups (dine option, "make both fries large", "I'll pay") median 2.3 s (8 turns, 1.9–2.8 s); all 12 turns median 2.5 s, p90 8.8 s. One run from a laptop in Seoul, revision `kibo-00030-lzt`, 10-18 (on 10-15, `kibo-00019-rmt`, a full order sentence took 4.5 s with the same tool calls) | [`evidence/prod-latency.json`](evidence/prod-latency.json) |
 | Voice order on `/demo` | 7 of 8 runs passed direct (English and Korean), with end of speech after 1 s of silence: end of speech → kiosk highlight median 2,118 ms, → first AI audio 3,172 ms (target ≤ 2 s, missed). Through the Vertex AI relay (run locally, not on Cloud Run) 2 of 4 (the other 2 never connected: the local relay page did not load): 1,713 ms and 2,738 ms. All attempts on record: 52, 37 passed, 6 failed upstream (the API key's credits ran out), 2 failed in the model, 5 failed in later runs (one cart not reached, three Korean orders filled the cart without a Korean reply shown, one Korean order with both lines added, cause not recorded), 2 relay runs never connected (`docs/plan/NUMBERS.md`). Synthetic voice on a laptop, 10-18, not a real phone | [`evidence/voice-e2e.json`](evidence/voice-e2e.json), [`evidence/voice-e2e-relay.json`](evidence/voice-e2e-relay.json) |
 | Cost per hero order | text $0.0080, voice $0.0885 (median of 3; Gemini API list prices) | [`evidence/cost-per-order.json`](evidence/cost-per-order.json) |
