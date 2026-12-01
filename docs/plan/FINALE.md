@@ -84,7 +84,7 @@ Roles below are a proposal: **S** = Sungmin (talks to the jury, the customer's E
 
 Evidence: 17.9% `docs/plan/SOURCES.md` S16 (KIHASA 2024, self-reported).
 
-### 90 seconds (230 words with the finale paragraph, 211 with the round-1 one)
+### 90 seconds (233 words with the finale paragraph, 211 with the round-1 one)
 
 > Self-order kiosks are everywhere. But many people get stuck at them: older adults, people with low vision, and
 > travellers who cannot read the screen. In Korea, 17.9 percent of people 65 and over say they can order or check in
@@ -98,8 +98,8 @@ Evidence: 17.9% `docs/plan/SOURCES.md` S16 (KIHASA 2024, self-reported).
 > Gemini can open the payment review. It cannot pay. You say yes or tap, and then you put your card into the kiosk.
 >
 > **[finale build]** A kiosk stands where people queue and talk. So you do not press anything: the phone listens to
-> the room while KIBO says hello, and you can talk over KIBO. A perfect press still does better, and we will show you
-> our numbers.
+> the room while KIBO says hello, and you can talk over KIBO while you order. A perfect press still does better, and
+> we will show you our numbers.
 > *Round-1 build instead:* A kiosk stands where people queue and talk. We measured how our listening does there, and
 > we will show you where it falls short.
 >
@@ -109,7 +109,9 @@ Evidence: 17.9% `docs/plan/SOURCES.md` S16 (KIHASA 2024, self-reported).
 
 Evidence: 17.9% S16; one in six S44 (WHO 2025, world context, not a kiosk figure); "cannot pay" `src/lib/commands/machine.ts`
 and `docs/ARCHITECTURE.md` (`confirmCheckout` row); "a perfect press still does better" `final-table-2026-11-27.md`
-section 1 (45 of 80 against 64 of 80).
+section 1 (bench, 11-27: a script sending mixed recordings to Live; the bench's gate pick 45 of 80 right against a
+perfect press 64 of 80) and section 7 (batch Z, the settings closest to the finale build's gate: 12 of 24 right,
+stray items in 7 of 24; small n). Neither is a run of the finale build itself.
 
 ## 1b. Ten-minute table run sheet
 
@@ -138,8 +140,11 @@ English. Round-1 build: Y orders in Korean at 03:20 (the Korean hero line, run o
 
 ### 00:40 to 01:10 · Pairing on the judge's own phone (UX usability 10)
 
-- **S:** "Please scan this QR with your own phone. Allow the microphone, then tap the mic."
-- **[finale build]** The greeting sounds at the tap. **S:** "That hello plays the moment you tap."
+- **S:** "Please scan this QR with your own phone. Tap the mic. Your phone asks for the microphone once: please
+  allow it."
+- **[finale build]** On a judge's first scan the browser asks for the microphone first; the greeting plays once they
+  allow it. On a phone that has already allowed it (the owner's), it plays at the tap. **S**, after the judge allows:
+  "KIBO says hello as soon as the microphone is on."
   (Local server, headless, microphone already allowed: tap to first sound median 3,569 ms before, 27 ms after,
   `evidence/tap-to-hello-local-baseline.json`, `evidence/tap-to-hello-local-final.json`; not measured on a phone.)
   *Round-1 build:* Live says its own hello after a few seconds (production median 3.8 s, 5 runs on 11-20, headless
@@ -206,8 +211,8 @@ finishes: "그게 다예요. 결제할게요." (These are the Korean Live-run li
 
 If it fails:
 - KIBO does not stop: stop talking, wait for it to finish, say the order again. **S:** "On a real phone, KIBO's own
-  echo is the hard part. We have not measured it yet." (A short English line said over KIBO was never cut, 9 of 9; say
-  the pay line after KIBO stops.)
+  echo is the hard part. We have not measured it yet." (In barge-in run 1b the English pay line said over KIBO was cut 0 of
+  9 times, and a real phone's echo is unmeasured: talk over KIBO with the order, and say the pay line after KIBO stops.)
 - KIBO answers the neighbour, or an item from the neighbour's talk appears: "Remove the [item]." or **Undo**.
   **S:** "That is the open problem we measured."
 - The room drowns everything: "Hold the mic button while you speak."
@@ -242,7 +247,10 @@ If it fails: as in order 1; or narrate the deck's ticket-machine picture.
 ### 05:45 to 07:15 · Under the hood (technical implementation 10, GenAI central 10)
 
 **Y** shows Tab 2 (architecture). **S**:
-- "The phone talks to Gemini Live directly, with a one-use key from our server. Our server never gets the audio."
+- "The phone talks to Gemini Live directly, with a one-use key from our server. On that path our server never gets
+  the audio. On the backup path, our relay on Cloud Run passes it through and stores none of it."
+  (`docs/SECURITY.md` line 73, `voice-relay/relay.ts`. The 11-27 test tags ran with no relay: check `VOICE_RELAY_URL`
+  on the finale revision; with none, say the first two sentences.)
 - "Gemini turns what you say into tool calls, like add to cart." *(if on time)* "There are eleven tools. Typing uses
   Gemini Flash with the same tools."
 - "Every change, from the AI or from a finger on the kiosk, goes to one API on Cloud Run. The server trusts nothing
@@ -265,20 +273,22 @@ If it fails: as in order 1; or narrate the deck's ticket-machine picture.
   phone listens to the room. After that, it follows how loud you speak, and Gemini is told to act on what continues
   your order and nothing else."
 - "With a simulated neighbour talking from the start, KIBO used to answer the neighbour first in 24 of 24 sessions;
-  now in none of 24. Talking over KIBO, the right order was confirmed in 10 of 12."
+  now in none of 24. Saying the order over KIBO's reply, the right order was confirmed in 10 of 12. A short line like
+  'I'll pay' said over KIBO was not caught, so you say it after KIBO stops."
   (`evidence/open-mic-live/neighbour-first-rise-at-close.jsonl`, `neighbour-first-rise-mid-turn.jsonl` before;
   `neighbour-first-ambient-lead.jsonl`, `neighbour-first-ambient-lead-waits.jsonl` after;
   `neighbour-first-barge-in-1b.jsonl`; voices fed into the microphone, no echo of KIBO.)
-- "But without a press, orders were right in 45 of 80 sessions; with a perfect press, 64 of 80. Synthetic voices,
-  mixed on a computer. So the button stays: hold it, and it wins."
-  (`spikes/speaker-gate/bench/logs/final-table-2026-11-27.md` section 1; 8 recordings replayed, so the ranges are
-  narrower than the truth.)
+- "But on our test bench, a script sending mixed recordings to Gemini Live, a perfect press got 64 of 80 orders
+  right and our gate 45 of 80. The settings closest to this build got 12 of 24, a small run. So the button stays:
+  hold it, and it wins."
+  (`spikes/speaker-gate/bench/logs/final-table-2026-11-27.md` section 1, the bench's gate pick, 11-27; 8 recordings
+  replayed, so the ranges are narrower than the truth; section 7, batch Z, 12 of 24 right, stray items 7 of 24.)
 - "One limit we state: while the review is open, a nearby voice saying yes can open the card step. Nothing is paid
   until you put your card in." (I-517; `evidence/open-mic-live/neighbour-yes-ko.jsonl`, 4 of 4.)
 
 *Round-1 alternative:* "Our submitted build listens with an open microphone. With people talking nearby it got 0 of
 12 orders right in our test, so in a loud room you type, and the kiosk gets the same order. Our next build listens
-without a press, and we measured where it still falls short." Then the 45-of-80 line, as the next build's number.
+without a press, and we measured where it still falls short." Then the bench line above, as the bench's numbers for the next build's approach.
 
 ### 08:30 to 09:30 · Impact and the path to scale (scalability 10, impact 10)
 
@@ -334,7 +344,8 @@ Answer in two or three sentences; offer the evidence file if asked. Numbers meas
 date.
 
 **Q1. How does it scale?**
-The heavy part, the voice, goes from the phone straight to Gemini Live with a one-use token, so our server handles
+The heavy part, the voice, goes from the phone straight to Gemini Live with a one-use token (the Cloud Run relay is the
+backup path), so our server handles
 small checked commands; each order is one Firestore document changed in a transaction, and Cloud Run adds instances.
 Today the ceiling is 3 instances and voice starts are capped per address and per day on purpose, to guard cost. A local
 load check had 5, 10 and 20 orders at once all reach paid, but that was one run on a laptop, mostly without AI; the
@@ -361,10 +372,11 @@ Evidence: `docs/PRD.md` "How KIBO gets onto a kiosk"; `spikes/blind-kiosks/ROUND
 `docs/plan/NUMBERS.md` (learned total differed from the kiosk's in 6 of 35, R-014).
 
 **Q4. What happens to my voice and data?**
-No account, and KIBO's server never receives your audio: the phone streams it to Gemini. The order session holds ids
+No account. On the direct path the phone streams your audio to Gemini and KIBO's server never receives it; on the
+backup relay path our Cloud Run relay passes it through in memory and stores none of it. The order session holds ids
 and menu values, no free text, and Firestore deletes it after 10 minutes without activity. Speech and text are
 processed by Google Gemini under Google's terms; we make no claim about what Google keeps.
-Evidence: `docs/SECURITY.md` "Privacy line"; `SESSION_TTL_MS` in `src/lib/commands/session.ts`. **True only with
+Evidence: `docs/SECURITY.md` "Privacy line" (line 73: direct path and relay); `SESSION_TTL_MS` in `src/lib/commands/session.ts`. **True only with
 `VOICE_TRACE` unset** (prep item 1). If it is on, say: "this test build logs what the phone heard, for debugging".
 
 **Q5. Can the AI pay by itself?**
@@ -400,16 +412,19 @@ one operator adds a QR code, not a new kiosk.
 Evidence: `docs/PRD.md` "Business model"; `docs/plan/DECK_FACTS.md` slots 4 and 13. No price figures (T&C).
 
 **Q9. How accurate is it in a noisy place?**
-Not yet as good as pressing: with a simulated neighbour 10 dB quieter, no-press orders were right in 45 of 80 sessions
-against 64 of 80 with a perfect press, and an item outside the order got in 12 against 1. Listening to the room during
+Not yet as good as pressing: on our bench (a script sending mixed recordings to Live, a neighbour 10 dB quieter, 11-27)
+the bench's gate got 45 of 80 orders right against 64 of 80 with a perfect press, with an item outside the order in 12
+against 1, and the settings closest to the finale build got 12 of 24, with stray items in 7 (small n). Listening to the room during
 the hello cut "KIBO answers the neighbour first" from 24 of 24 to 0 of 24, and a customer who waits for KIBO got the
 right order confirmed by voice in 10 of 12 and 12 of 12, and 12 of 12 in Korean. All of that is synthetic voices on a
-laptop; on a real phone we have four orders by one person in one room, an anecdote, so in a loud room we hold the
-button.
-Evidence: `final-table-2026-11-27.md` section 1; `evidence/open-mic-live/neighbour-first-ambient-lead-waits.jsonl`,
-`-early.jsonl`, `neighbour-first-waits-ko.jsonl`; four phone orders: `docs/plan/BLOG.md` facts ledger (Cloud Run log
-and Firestore, no file). With a neighbour as loud as the customer a perfect press was right in 6 of 24 (section 3);
-the gate was not run on Live at that level.
+laptop; on a real phone we have four orders by one person in one room on 11-27, on an earlier test revision, an
+anecdote, so in a loud room we hold the button.
+Evidence: `final-table-2026-11-27.md` sections 1 and 7 (bench runs, not the finale build); `evidence/open-mic-live/neighbour-first-ambient-lead-waits.jsonl`,
+`-early.jsonl`, `neighbour-first-waits-ko.jsonl`; four phone orders: `docs/plan/BLOG.md` line 361 in the main checkout (Cloud
+Run request log and Firestore of test revision `kibo-00057-dis`, `540a1f1`, not the finale candidate; no evidence file). With a neighbour as loud as the customer a perfect press was right in 6 of 24 (section 3);
+the gate was not run on Live at that level. Talking over KIBO, if asked: the order line said over KIBO's reply was cut
+in 10 of 12 and confirmed right in 10 of 12 (`neighbour-first-barge-in-1b.jsonl`), but the English pay line over KIBO
+was cut 0 of 9 times, and voices went straight into the microphone, so a real phone's echo of KIBO is unmeasured.
 
 **Q10. Which languages?**
 On the phone, Gemini answered a typed turn in 9 languages on both voice paths: Korean, English, Japanese, Chinese
@@ -447,17 +462,18 @@ re-run on the finale build); MALO `halal` scenario.
 **Q14. How fast is it?**
 On the round-1 build the kiosk lit the new line a median 2.1 s after the end of speech, and KIBO's voice started a
 median 3.2 s after, past our 2-second goal (synthetic voice on a laptop, 10-18). Tap to hello was a median 3.8 s on
-production; the finale build plays the greeting at the tap, 27 ms on a local server, while Live itself is ready about
-2.2 s after the tap. None of these is measured on a phone.
+production; the finale build plays the greeting at the tap, 27 ms on a local server with the microphone already
+allowed (otherwise once the person allows it), while Live itself is ready about 2.2 s after the tap. None of these is measured on a phone.
 Evidence: `evidence/voice-e2e.json` (runs from 2026-10-18T13:05Z, 7 of 8); `evidence/tap-to-hello-prod-20261120.json`;
 `evidence/tap-to-hello-local-final.json`; `docs/plan/NUMBERS.md` line 29.
 
 **Q15. Have real users tried it?**
 Not enough yet, and we say so: there is no recorded test with users other than us. On 11-27 one of us placed four
-spoken orders on a phone with the finale build; all four were confirmed by voice, one after a second yes, and that is
-an anecdote. The next step is a field test, three listening modes, ten orders each, a real phone in a loud place, then
+spoken orders on a phone against an earlier test revision of the no-press build (`kibo-00057-dis`); all four were
+confirmed by voice, one after a second yes, and that is an anecdote. The next step is a field test, three listening modes, ten orders each, a real phone in a loud place, then
 older adults with a partner store.
-Evidence: `docs/GOAL.md` "Missing"; `docs/plan/BLOG.md` facts ledger (four phone orders); `docs/TESTING.md` "Field test
+Evidence: `docs/GOAL.md` "Missing"; `docs/plan/BLOG.md` line 361, main checkout (four phone orders: Cloud Run log and
+Firestore of `kibo-00057-dis`, `540a1f1`; no evidence file); `docs/TESTING.md` "Field test
 in a loud place". Update this answer if the owner's phone test ran after 11-29.
 
 ## 1d. Brief description for the final submission form (≤ 1,024 characters)
@@ -470,11 +486,14 @@ only). Start: the round-1 text in
 ### Version A: if the finale build is what judges open (1,021 / 1,024)
 
 ```text
-Talk to your own phone, and the self-order kiosk already there fills its own cart. KIBO is for older adults, people with low vision and travellers: in Korea, 17.9% of people 65+ say they can order or check in at a kiosk. Scan the kiosk's QR (or type its code at a short Firebase Hosting URL) and talk, no press: a loudness gate set as KIBO greets you picks what Gemini hears, and you can talk over KIBO. Gemini Live (voice) or Flash (text) turns each sentence into tool calls. Our Cloud Run server checks each call against the menu and state machine, applies it in a Firestore transaction and streams it to both screens. The AI cannot pay: that takes your tap or a yes checked by Gemini Flash-Lite, then your card at the kiosk. With no integration, KIBO Learn has Gemini explore a web kiosk once; orders then replay without AI. On two kiosks it had never seen, KIBO handled all 20 test orders safely: 16 finished hands-free, 4 stopped safely (2 handed to staff, 2 refused), and none was wrong (round 4, synthetic kiosks).
+Talk to your own phone, and the self-order kiosk already there fills its own cart. KIBO is for older adults, people with low vision and travellers: in Korea, 17.9% of people 65+ say they can order or check in at a kiosk. Scan the kiosk's QR (or type its code at a short Firebase Hosting URL) and talk, no press: a loudness gate tuned to the room in KIBO's hello and your first words picks what Gemini hears. Gemini Live (voice) or Flash (text) turns each sentence into tool calls. Our Cloud Run server checks each call against the menu and state machine, writes it in a Firestore transaction and streams it to both screens. The AI cannot pay: that takes a tap or a yes checked by Gemini Flash-Lite, then your card at the kiosk. With no integration, KIBO Learn has Gemini explore a web kiosk once; orders then replay without AI. On two kiosks it had never seen, KIBO handled all 20 test orders safely: 16 finished hands-free, 4 stopped safely (2 handed to staff, 2 refused), and none was wrong (round 4, synthetic kiosks).
 ```
 
-Changes from round 1, and why: added no-press listening, talking over KIBO and the Flash-Lite check on a spoken yes
-(the finale build; criteria "GenAI beyond the surface" and "originality"); removed "The text agent passed 96 of 98
+Changes from round 1, and why: added no-press listening (the gate takes the room's level during KIBO's hello and the
+customer's level from their first words, `docs/ARCHITECTURE.md` line 511) and the Flash-Lite check on a spoken yes
+(the finale build; criteria "GenAI beyond the surface" and "originality"); talking over KIBO is left out (the English
+pay line over KIBO was cut 0 of 9 times in barge-in run 1b, and a real phone's echo is unmeasured); "applies" became
+"writes" and "your tap" "a tap" for length; removed "The text agent passed 96 of 98
 team-written cases" (measured on the round-1 code `ea2487b`, not on the finale build's changed instructions), "; on the
 demo a laptop is the kiosk" and the WHO sentence (to make room). The Firebase Hosting short address goes to production:
 this version is true for it only if the finale build is promoted. Evidence for the rest as in `docs/plan/SUBMISSION.md`.
