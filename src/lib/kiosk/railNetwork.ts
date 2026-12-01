@@ -15,18 +15,18 @@ interface RailStation extends MapPoint {
 }
 
 const hubs: RailStation[] = [
-  { id: ORIGIN_ID, name: { ja: "こはく中央", ko: "코하쿠 중앙", en: "Kohaku Central" }, kana: "こはくちゅうおう", x: 440, y: 247 },
-  { id: "north", name: { ja: "杜ヶ丘", ko: "모리가오카", en: "Morigaoka" }, kana: "もりがおか", x: 475, y: 83 },
-  { id: "east", name: { ja: "東雲台", ko: "시노노메다이", en: "Shinonome Heights" }, kana: "しののめだい", x: 738, y: 103 },
-  { id: AIRPORT_ID, name: { ja: "白波空港", ko: "시라나미 공항", en: "Shiranami Airport" }, kana: "しらなみくうこう", x: 926, y: 188 },
-  { id: "west", name: { ja: "西門", ko: "니시몬", en: "Nishimon" }, kana: "にしもん", x: 135, y: 201 },
-  { id: "river", name: { ja: "藤見橋", ko: "후지미바시", en: "Fujimibashi" }, kana: "ふじみばし", x: 241, y: 91 },
-  { id: "yuzukawa", name: { ja: "柚川", ko: "유즈카와", en: "Yuzukawa" }, kana: "ゆずかわ", x: 320, y: 226 },
-  { id: "shiraho", name: { ja: "白帆", ko: "시라호", en: "Shiraho" }, kana: "しらほ", x: 610, y: 198 },
-  { id: "bay", name: { ja: "凪浜", ko: "나기하마", en: "Nagihama" }, kana: "なぎはま", x: 813, y: 322 },
-  { id: "port", name: { ja: "汐あかり", ko: "시오아카리", en: "Shioakari" }, kana: "しおあかり", x: 576, y: 349 },
-  { id: "south", name: { ja: "南森", ko: "미나미모리", en: "Minamimori" }, kana: "みなみもり", x: 301, y: 353 },
-  { id: "hill", name: { ja: "月見台", ko: "쓰키미다이", en: "Tsukimidai" }, kana: "つきみだい", x: 91, y: 303 },
+  { id: ORIGIN_ID, name: { ja: "上野", ko: "우에노", en: "Ueno" }, kana: "うえの", x: 440, y: 247 },
+  { id: "north", name: { ja: "赤羽", ko: "아카바네", en: "Akabane" }, kana: "あかばね", x: 475, y: 83 },
+  { id: "east", name: { ja: "浅草", ko: "아사쿠사", en: "Asakusa" }, kana: "あさくさ", x: 738, y: 103 },
+  { id: AIRPORT_ID, name: { ja: "成田空港", ko: "나리타 공항", en: "Narita Airport" }, kana: "なりたくうこう", x: 926, y: 188 },
+  { id: "west", name: { ja: "新宿", ko: "신주쿠", en: "Shinjuku" }, kana: "しんじゅく", x: 135, y: 201 },
+  { id: "river", name: { ja: "池袋", ko: "이케부쿠로", en: "Ikebukuro" }, kana: "いけぶくろ", x: 241, y: 91 },
+  { id: "yuzukawa", name: { ja: "飯田橋", ko: "이다바시", en: "Iidabashi" }, kana: "いいだばし", x: 320, y: 226 },
+  { id: "shiraho", name: { ja: "錦糸町", ko: "긴시초", en: "Kinshicho" }, kana: "きんしちょう", x: 610, y: 198 },
+  { id: "bay", name: { ja: "千葉", ko: "지바", en: "Chiba" }, kana: "ちば", x: 813, y: 322 },
+  { id: "port", name: { ja: "豊洲", ko: "도요스", en: "Toyosu" }, kana: "とよす", x: 576, y: 349 },
+  { id: "south", name: { ja: "渋谷", ko: "시부야", en: "Shibuya" }, kana: "しぶや", x: 301, y: 353 },
+  { id: "hill", name: { ja: "三軒茶屋", ko: "산겐자야", en: "Sangenjaya" }, kana: "さんげんぢゃや", x: 91, y: 303 },
 ];
 
 const operators = {
@@ -116,7 +116,7 @@ const areas = [
   { ja: "中原", ko: "나카하라", en: "Nakahara", kana: "なかはら" },
   { ja: "学園前", ko: "가쿠엔마에", en: "Campus Front", kana: "がくえんまえ" },
   { ja: "谷口", ko: "다니구치", en: "Taniguchi", kana: "たにぐち" },
-  { ja: "神田", ko: "간다", en: "Kanda", kana: "かんだ" },
+  { ja: "泉町", ko: "이즈미초", en: "Izumicho", kana: "いずみちょう" },
   { ja: "みずき", ko: "미즈키", en: "Mizuki", kana: "みずき" },
   { ja: "水門", ko: "스이몬", en: "Suimon", kana: "すいもん" },
   { ja: "市場前", ko: "이치바마에", en: "Market Front", kana: "いちばまえ" },

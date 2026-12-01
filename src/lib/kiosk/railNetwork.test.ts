@@ -12,7 +12,7 @@ describe("the Kohaku rail network", () => {
   });
 
   it("resolves the airport name across the kiosk's languages", () => {
-    for (const text of ["白波空港", "Shiranami Airport", "시라나미 공항", "공항"]) {
+    for (const text of ["成田空港", "Narita Airport", "나리타 공항", "공항"]) {
       expect(stationByName(text)?.id).toBe(AIRPORT_ID);
     }
     expect(stationByName("unserved random station")).toBeUndefined();

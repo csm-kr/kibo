@@ -8,17 +8,17 @@ export const TRANSFER_TRIPS = ["one_way", "round_trip"] as const;
 export type TransferTrip = (typeof TRANSFER_TRIPS)[number];
 
 export const TRANSFER_UNSPECIFIED = {
-  ko: "시라나미 공항까지 어른 두 명, 어린이 한 명 왕복이요. 특급은 빼고 환승은 한 번까지만요.",
-  en: "Round trip to Shiranami Airport for two adults and a child, at most one transfer, no express.",
+  ko: "나리타 공항까지 어른 두 명, 어린이 한 명 왕복이요. 특급은 빼고 환승은 한 번까지만요.",
+  en: "Round trip to Narita Airport for two adults and a child, at most one transfer, no express.",
 };
 export const TRANSFER_COMPLETE = {
-  ko: "시라나미 공항까지 어른 두 명, 어린이 한 명 왕복이요. 특급 빼고 가장 빠른 길로 주세요.",
-  en: "Round trip to Shiranami Airport for two adults and one child. Book the fastest route without express.",
+  ko: "나리타 공항까지 어른 두 명, 어린이 한 명 왕복이요. 특급 빼고 가장 빠른 길로 주세요.",
+  en: "Round trip to Narita Airport for two adults and one child. Book the fastest route without express.",
 };
 
 export const TRANSFER_STATION = {
-  origin: { ja: "こはく中央", ko: "코하쿠 중앙", en: "Kohaku Central" },
-  destination: { ja: "汐あかり", ko: "시오아카리", en: "Shioakari" },
+  origin: { ja: "上野", ko: "우에노", en: "Ueno" },
+  destination: { ja: "豊洲", ko: "도요스", en: "Toyosu" },
 };
 
 export const TRANSFER_LINES = [
@@ -39,19 +39,19 @@ interface TransferRoute {
 export const TRANSFER_ROUTES: readonly TransferRoute[] = [
   {
     id: "via_yuzukawa",
-    via: { ja: "柚川", ko: "유즈카와", en: "Yuzukawa" },
-    viaKana: "ゆずかわ",
-    name: { ja: "汐あかり（柚川経由）", ko: "시오아카리 · 유즈카와 경유", en: "Shioakari via Yuzukawa" },
-    kana: "しおあかり",
+    via: { ja: "飯田橋", ko: "이다바시", en: "Iidabashi" },
+    viaKana: "いいだばし",
+    name: { ja: "豊洲（飯田橋経由）", ko: "도요스 · 이다바시 경유", en: "Toyosu via Iidabashi" },
+    kana: "とよす",
     adultOneWay: 620,
     childOneWay: 310,
   },
   {
     id: "via_shiraho",
-    via: { ja: "白帆", ko: "시라호", en: "Shiraho" },
-    viaKana: "しらほ",
-    name: { ja: "汐あかり（白帆経由）", ko: "시오아카리 · 시라호 경유", en: "Shioakari via Shiraho" },
-    kana: "しおあかり",
+    via: { ja: "錦糸町", ko: "긴시초", en: "Kinshicho" },
+    viaKana: "きんしちょう",
+    name: { ja: "豊洲（錦糸町経由）", ko: "도요스 · 긴시초 경유", en: "Toyosu via Kinshicho" },
+    kana: "とよす",
     adultOneWay: 710,
     childOneWay: 350,
   },
@@ -123,10 +123,10 @@ export function transferKiosk(base: KioskData): KioskData {
     ...base,
     kioskId: TRANSFER_KIOSK_ID,
     hero: "/kiosks/jp_transfer/station.webp",
-    about: "Fictional lines, stations and illustrative fares. Connecting tickets use the selected transfer station.",
+    about: "Fictional operators and lines. The twelve major stations carry real place names in and around Tokyo, placed roughly by compass direction from Ueno; the stations between them, the times and the fares are illustrative, not any operator's. Connecting tickets use the selected transfer station.",
     brand: {
       ...base.brand,
-      tagline: { ja: "こはく中央から 連絡きっぷ", ko: "코하쿠 중앙 출발 연결 승차권", en: "Connecting tickets from Kohaku Central" },
+      tagline: { ja: "上野から 連絡きっぷ", ko: "우에노 출발 연결 승차권", en: "Connecting tickets from Ueno" },
     },
     station: TRANSFER_STATION.origin,
     categories: [{ categoryId: TRANSFER_CATEGORY, name: { ja: "連絡きっぷ", ko: "연결 승차권", en: "Connecting tickets" } }],

@@ -13,14 +13,14 @@ const bindings = {
   maxTransfers: 'value', expressOp: 'op', via: 'value', rank: 'name',
 };
 const sample = {
-  query: '白波空港', destination: '白波空港', adults: '2', children: '1', trip: '往復',
+  query: '成田空港', destination: '成田空港', adults: '2', children: '1', trip: '往復',
   maxTransfers: '1', expressOp: 'uncheck', via: '乗換駅を指定しない', rank: '最速',
 };
 const cases = [
   sample,
   { ...sample, adults: '1', children: '0', trip: '片道', maxTransfers: '2',
-    expressOp: 'check', via: '乗換駅 · 杜ヶ丘', rank: '最安' },
-  { ...sample, query: 'なぎはま', destination: '凪浜', adults: '1', children: '2',
+    expressOp: 'check', via: '乗換駅 · 赤羽', rank: '最安' },
+  { ...sample, query: 'ちば', destination: '千葉', adults: '1', children: '2',
     trip: '片道', maxTransfers: '3', expressOp: 'check' },
 ];
 const schema = {

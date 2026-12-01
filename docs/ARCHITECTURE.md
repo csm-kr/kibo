@@ -337,7 +337,7 @@ Pages: `/kiosk?k=<kioskId>` (`&demo=1` shows the tap counter and timer; on a lan
 | `startTouch` | | ✓ | `idle → ordering`; in `connected` or `ordering` accepted without a change |
 | `setDineOption` | ✓ | ✓ | `connected → ordering` (kiosk also from `idle`), or update in `ordering` or `confirming`; a change in `confirming` adds 1 to `cartVersion`, because the confirm card shows the dine option. `BAD_REQUEST` on a kiosk without `dineOptions` (tickets); `offerChoices` with a dine choice is refused there too |
 | `addToCart`, `updateCart`, `removeFromCart` | ✓ | ✓ | `ordering`; from `connected` the first cart change moves to `ordering` (the dine option can come later; `requestCheckout` asks for it); in `confirming` the change sends the session back to `ordering` |
-| `planRailTrip`, `bookRailRoute` | ✓ | ✓ | `jp_transfer` only. A search compares routes from Kohaku Central with the customer's transfer and express constraints; it keeps the cart unchanged. A booking must select an id and timestamp from the current quote. It adds a party of one to seven passengers in one cart change. |
+| `planRailTrip`, `bookRailRoute` | ✓ | ✓ | `jp_transfer` only. A search compares routes from Ueno with the customer's transfer and express constraints; it keeps the cart unchanged. A booking must select an id and timestamp from the current quote. It adds a party of one to seven passengers in one cart change. |
 | `addTransferTickets` | ✓ | ✓ | Legacy development quotes at `jp_transfer`. This command serves only the two original catalog items. |
 | `clearCart` | | ✓ | `ordering` or `confirming` → `ordering` with an empty cart (kiosk "clear all") |
 | `undoLastChange` | ✓ | ✓ | not in `paying` or `paid` |
