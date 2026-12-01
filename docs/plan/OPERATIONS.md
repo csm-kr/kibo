@@ -66,7 +66,28 @@ A laptop stands in for the kiosk and a real phone orders (USER_JOURNEY J1, J2). 
 - 10/1–10/11: about KRW 10k net on Gemini, almost all from KIBO Learn experiments that resent the whole conversation every turn.
 - Fixes: memory tool, last 4 screens only, per-run token cap, finish gate. Experiments now run on OpenAI development credits; published numbers are re-measured with Gemini.
 
-## Production state (11-27 01:40 KST)
+## Production state (12-01 12:56 KST)
+
+- **Serving 100%: `kibo-00065-sap` (tag `finale`)**, the finale build: `feat/field-open` at `53e2202` (image
+  `kibo@sha256:1dcf47ed…`), promoted on the owner's word ("운영으로 올려줘", 12-01). Its configuration differs from
+  `kibo-00041-gow` in four things only (diffed before traffic moved): the image, `VOICE_INPUT=open`,
+  `VOICE_BARGE_IN=on`, and `VOICE_RELAY_URL` = the relay's `final` tag
+  (`wss://final---kibo-voice-407514467119.asia-northeast3.run.app/ws`, revision `kibo-voice-00013-leh`, built from the
+  same commit with `VOICE_INPUT=open`, one warm instance). No `VOICE_TRACE` (`/api/trace` answers 404). Minimum 1
+  instance. `VOICE_DAILY_PER_ADDRESS` is not set (24 a day per address; the finale value is the owner's, I-442).
+- **Checked on the public address after the move:** deep health all ok; `/demo`, `/kiosk` (burger, `airport_rail`,
+  `jp_metro`), `/assistant`, `/learn` 200; the Firebase short address lands on it; `npm run rehearse` 2 of 2 (ko, en);
+  `rehearse-open` alone 1 of 1, paid by voice. Before the move, on the same image at 0%: rehearse 8 of 8, 2 of 2
+  through the Vertex relay, `rehearse-open` alone and chat 1 of 1 each; unit 1,719 passed; `npm run qa:ui` 186 passed.
+  Not checked: a real phone in a loud room (the owner's test).
+- **Rollback:** `gcloud run services update-traffic kibo --to-revisions kibo-00041-gow=100 --project kibo-2026
+  --region asia-northeast3` (the round-1 build, tag `patch`; it uses the old relay `kibo-voice-00011-q8t`, which still
+  serves the relay service's own address).
+- Other revisions at 0%: `kibo-00063-yik` (`final`, the test address of the same image), `kibo-00064-dec`
+  (`finalrelay`, voice forced through the relay), `kibo-00062-col` (`barge`, logs what the phone hears: never
+  production), `hold`, `holdmic`, `open`.
+
+## Production state before the finale build (11-27 01:40 KST)
 
 - **Serving 100%: `kibo-00041-gow` (tag `patch`)**, the open microphone as submitted, with the original confirm
   rule (a spoken confirmation on a fresh utterance confirms; the customer only puts the card in).
