@@ -1,11 +1,13 @@
 import { z } from "zod";
 import { findItem, groupsFor } from "@/lib/adapters/catalog";
 import { CommandError, type ErrorDetail } from "@/lib/commands/errors";
-import { issueDetail, type CommandType } from "@/lib/commands/schemas";
+import { bookRailRouteArgs, issueDetail, planRailTripArgs, transferTicketArgs, type CommandType } from "@/lib/commands/schemas";
 import type { CommandResponse } from "@/lib/session/service";
 import type { KioskData, Locale } from "@/types/menu";
 import type { CartLine } from "@/types/session";
 import { choiceLabel } from "./choices";
+import { railPartyFare } from "@/lib/kiosk/transfer";
+import { railLines, resolveRailRoute, stationById, transferStations } from "@/lib/kiosk/railNetwork";
 import { hasJapanese } from "./menu";
 
 // Pure mapping between tool calls, commands and tool results; runs on the server and in the browser.
@@ -17,6 +19,9 @@ const line = { qty: z.number().optional(), variant: str.optional(), options: opt
 
 const TOOL_ARGS = {
   setDineOption: z.object({ option: str }),
+  addTransferTickets: transferTicketArgs,
+  planRailTrip: planRailTripArgs,
+  bookRailRoute: bookRailRouteArgs,
   addToCart: z.object({ itemId: str, ...line }),
   updateCart: z.object({ lineId: str, ...line }),
   removeFromCart: z.object({ lineId: str }),
@@ -122,9 +127,30 @@ export function toolResult(k: KioskData, locale: Locale, outcome: Outcome, tool?
   }
   const { status, total, cart, result, pending, dineOption, duplicate } = outcome.response;
   const upsell = result?.upsell?.offerItemIds;
+  const plan = result?.railTrip;
+  const rail = plan && {
+    quoteAt: plan.at,
+    destination: stationById(plan.destinationId)?.name,
+    adults: plan.adults,
+    children: plan.children,
+    trip: plan.trip,
+    routes: plan.routeIds.flatMap((id) => {
+      const route = resolveRailRoute(id);
+      if (!route) return [];
+      return [{
+        id,
+        minutes: route.minutes,
+        transfers: transferStations(route).map((station) => station.name),
+        lines: route.legs.map((leg) => railLines[leg.lineIndex].name),
+        express: route.express,
+        total: railPartyFare(route, plan),
+      }];
+    }),
+  };
   return {
     ok: true,
     // Learned kiosks: the cart below is from before the change, which the kiosk is still replaying.
+    ...(tool === "planRailTrip" && { rail: rail ?? { status: result?.railSearch, routes: [] } }),
     ...(pending && { pending: true, message: "The kiosk is doing it now; say you are adding it and wait." }),
     ...(tool === "offerChoices" && { buttons: duplicate ? "alreadyShown" : "shown" }),
     status,

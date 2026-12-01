@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { CommandError, type ErrorDetail } from "./errors";
 import { MAX_QTY } from "./cart";
+import { MAX_RAIL_TRANSFERS } from "@/lib/kiosk/railNetwork";
+import { MAX_TRANSFER_PASSENGERS, TRANSFER_TRIPS } from "@/lib/kiosk/transfer";
 
 // Every command body comes from a browser, so everything is bounded here before any logic runs.
 
@@ -15,6 +17,21 @@ const selections = z
   .record(id, z.array(id).max(6))
   .refine((s) => Object.keys(s).length <= 6, "At most 6 option groups");
 const empty = z.strictObject({});
+const passengerCount = z.number().int().min(0).max(MAX_TRANSFER_PASSENGERS);
+const partyShape = { adults: passengerCount, children: passengerCount, trip: z.enum(TRANSFER_TRIPS) };
+const validParty = ({ adults, children }: { adults: number; children: number }) =>
+  adults + children >= 1 && adults + children <= MAX_TRANSFER_PASSENGERS;
+const partyError = `Choose 1 to ${MAX_TRANSFER_PASSENGERS} passengers`;
+
+export const transferTicketArgs = z.strictObject({ routeId: id.optional(), ...partyShape }).refine(validParty, partyError);
+export const planRailTripArgs = z.strictObject({
+  destination: z.string().trim().min(1).max(100),
+  via: z.string().trim().min(1).max(100).optional(),
+  ...partyShape,
+  maxTransfers: z.number().int().min(0).max(MAX_RAIL_TRANSFERS).optional(),
+  allowExpress: z.boolean().optional(),
+}).refine(validParty, partyError);
+export const bookRailRouteArgs = z.strictObject({ routeId: id, quoteAt: z.number().int().nonnegative() });
 
 const envelope = {
   sessionId,
@@ -37,6 +54,9 @@ function command<T extends string, A extends z.ZodType>(type: T, args: A) {
 
 const commandSchema = z.discriminatedUnion("type", [
   command("startTouch", empty),
+  command("addTransferTickets", transferTicketArgs),
+  command("planRailTrip", planRailTripArgs),
+  command("bookRailRoute", bookRailRouteArgs),
   command("clearCart", empty),
   command("undoLastChange", empty),
   command("requestCheckout", empty),
@@ -102,7 +122,7 @@ export function isCommandType(v: unknown): v is CommandType {
 const FIELDS = new Set([
   ...Object.keys(envelope),
   ...["type", "args", "itemId", "variant", "qty", "selections", "lineId", "changes", "option", "category", "scroll", "language", "templateId", "choices"],
-  ...["kind", "id", "reasonCode", "commandId", "ok", "kioskTotal", "kioskLines", "options", "groupId", "optionIds"],
+  ...["kind", "id", "reasonCode", "commandId", "ok", "kioskTotal", "kioskLines", "options", "groupId", "optionIds", "routeId", "adults", "children", "trip", "destination", "via", "maxTransfers", "allowExpress", "quoteAt"],
 ]);
 
 const size = (origin: unknown) => (origin === "array" ? " items" : origin === "string" ? " characters" : "");

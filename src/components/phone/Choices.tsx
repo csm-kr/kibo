@@ -8,6 +8,9 @@ import type { ChoiceRef } from "@/lib/commands/errors";
 import type { KioskData, Locale } from "@/types/menu";
 import type { Session } from "@/types/session";
 import { useAiText } from "./language";
+import { resolveRailRoute } from "@/lib/kiosk/railNetwork";
+import { railPartyFare } from "@/lib/kiosk/transfer";
+import { formatPrice } from "@/lib/kiosk/menu";
 import { FOCUS, PRESS } from "./ui";
 
 // Choice buttons from session.pendingChoice (heuristic 6), in the phone design: white cards with a photo, so they read
@@ -31,6 +34,7 @@ function choicePhoto(k: KioskData, c: ChoiceRef): string | undefined {
 export function Choices(props: {
   kiosk: KioskData;
   pending: NonNullable<Session["pendingChoice"]>;
+  railTrip?: Session["railTrip"];
   locale: Locale;
   disabled: boolean;
   onPick(choice: ChoiceRef, label: string): void;
@@ -43,7 +47,18 @@ export function Choices(props: {
   const { ai, lang } = useAiText();
   const language = ai ?? undefined;
   const choices = pending.choices
-    .map((c) => ({ choice: c, label: choiceLabel(kiosk, c, locale, language), price: choicePrice(kiosk, c, locale), photo: choicePhoto(kiosk, c) }))
+    .map((c) => {
+      const party = props.railTrip;
+      const route = party?.routeIds.includes(c.id) ? resolveRailRoute(c.id) : undefined;
+      const label = choiceLabel(kiosk, c, locale, language);
+      return {
+        choice: c,
+        label,
+        duration: route ? `${route.minutes}${locale === "ko" ? "분" : " min"}` : null,
+        price: route && party ? formatPrice(railPartyFare(route, party), locale, kiosk.currency) : choicePrice(kiosk, c, locale),
+        photo: route ? undefined : choicePhoto(kiosk, c),
+      };
+    })
     .filter((c) => c.label);
   const decline = props.onDecline ? declineLabel(pending.templateId, locale, language) : null;
   if (choices.length === 0) return null;
@@ -54,7 +69,7 @@ export function Choices(props: {
       </h2>
       {/* One column: menu names like "Double cheeseburger" do not fit half a phone at 20px. */}
       <div className="flex flex-col gap-2">
-        {choices.map(({ choice, label, price, photo }) => (
+        {choices.map(({ choice, label, price, photo, duration }) => (
           <button
             key={`${choice.kind}:${choice.id}`}
             type="button"
@@ -67,12 +82,18 @@ export function Choices(props: {
           >
             {photo && <Image src={photo} alt="" width={48} height={48} className="size-12 flex-none rounded-[12px] bg-cream object-cover" />}
             {/* The tap sends only the name; the price is from menu data, like the kiosk tile's. */}
-            <span className="min-w-0 text-xl">
-              <span lang={fixedChoice(choice) ? lang : undefined} className="font-semibold">
-                {label}
+            {duration ? (
+              <span className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_max-content] items-baseline gap-x-3 gap-y-1 text-xl leading-snug">
+                <span className="font-semibold">{label}</span>
+                <span className="text-right font-semibold whitespace-nowrap tabular-nums">{price}</span>
+                <span className="text-base text-muted tabular-nums">{duration}</span>
               </span>
-              {price && <span className="text-muted tabular-nums"> · {price}</span>}
-            </span>
+            ) : (
+              <span className="min-w-0 text-xl">
+                <span lang={fixedChoice(choice) ? lang : undefined} className="font-semibold">{label}</span>
+                {price && <span className="text-muted tabular-nums"> · {price}</span>}
+              </span>
+            )}
           </button>
         ))}
         {decline && (

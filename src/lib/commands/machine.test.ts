@@ -141,12 +141,12 @@ describe("parseCommand", () => {
 describe("actors", () => {
   it("matches the ARCHITECTURE command table", () => {
     expect([...ACTOR_COMMANDS.phone].sort()).toEqual([
-      "addToCart", "callStaff", "cancelCheckout", "confirmCheckout", "offerChoices",
+      "addToCart", "addTransferTickets", "bookRailRoute", "callStaff", "cancelCheckout", "confirmCheckout", "offerChoices", "planRailTrip",
       "removeFromCart", "requestCheckout", "setDineOption", "setKioskLanguage", "showMenu", "undoLastChange", "updateCart",
     ]);
     expect([...ACTOR_COMMANDS.kiosk].sort()).toEqual([
-      "addToCart", "bridgeReport", "callStaff", "cancelCheckout", "cardAction", "clearCart", "confirmCheckout", "editOrder",
-      "reissueClaim", "removeFromCart", "requestCheckout", "setDineOption", "startTouch", "undoLastChange", "updateCart",
+      "addToCart", "addTransferTickets", "bookRailRoute", "bridgeReport", "callStaff", "cancelCheckout", "cardAction", "clearCart", "confirmCheckout", "editOrder",
+      "planRailTrip", "reissueClaim", "removeFromCart", "requestCheckout", "setDineOption", "startTouch", "undoLastChange", "updateCart",
     ]);
   });
 

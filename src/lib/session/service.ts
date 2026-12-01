@@ -301,12 +301,14 @@ export async function runCommand(
         if (!s || !sec) throw new CommandError("NOT_FOUND", NOT_FOUND);
         const actor = actorFor(input.bearer, sec);
         let applied: ReturnType<typeof applyCommand>;
+        // A transfer can allocate two lines. Reset the sequence for each transaction attempt.
+        let allocatedLines = 0;
         try {
           applied = applyCommand(s, cmd, {
             actor,
             now,
             kiosk: getKiosk(s.kioskId),
-            newLineId: () => lineId,
+            newLineId: () => ++allocatedLines === 1 ? lineId : `${lineId}_${allocatedLines}`,
             newOrderNumber: () => orderNumber,
             confirmTapOnly: process.env.CONFIRM_TAP_ONLY === "1",
             voiceGuard,

@@ -1,3 +1,4 @@
+import { TRANSFER_COMPLETE, TRANSFER_UNSPECIFIED } from "@/lib/kiosk/transfer";
 import type { Locale } from "@/types/menu";
 
 // "Try saying" sentences per kiosk, on /assistant and /demo (docs/UX.md Flow C2). Names come from each kiosk's data
@@ -57,6 +58,10 @@ const BY_KIOSK: Record<string, { phone: Examples; demo?: Examples }> = {
   airport_rail: { phone: AIRPORT_RAIL },
   bunsik: { phone: BUNSIK },
   jp_metro: { phone: JP_METRO },
+  jp_transfer: { phone: {
+    ko: [TRANSFER_COMPLETE.ko, TRANSFER_UNSPECIFIED.ko, "공항까지 환승 한 번으로 가는 방법을 알려 주세요.", "결제할게요."],
+    en: [TRANSFER_COMPLETE.en, TRANSFER_UNSPECIFIED.en, "How can I get to the airport with one transfer?", "I'll pay."],
+  } },
 };
 
 export function examplesFor(kioskId: string, locale: Locale, surface: "phone" | "demo" = "phone"): string[] {

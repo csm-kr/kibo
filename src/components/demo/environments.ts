@@ -9,7 +9,7 @@ import type { Locale } from "@/types/menu";
 
 /** A /demo place: what the top bar, the kiosk column's caption and the D1 note say about it. */
 export interface DemoPlace {
-  kioskId: "malo" | "airport_rail" | "jp_metro" | "doughhouse" | "bunsik";
+  kioskId: "malo" | "airport_rail" | "jp_metro" | "jp_transfer" | "doughhouse" | "bunsik";
   /** The kind of place, the card title. */
   place: Record<Locale, string>;
   /** For link text: "Try the burger shop". */
@@ -25,6 +25,8 @@ export interface DemoPlace {
   caption: { name: string; note: string; noteWide?: boolean };
   /** A kiosk KIBO Learn learned: not offered on D1, the top bar, D3 or the landing; open by its own link only. */
   learned?: true;
+  /** A development place shown only when its direct link is selected. */
+  preview?: true;
 }
 
 /** A D1 place card: a place with the capture of its kiosk. */
@@ -63,6 +65,16 @@ export const DEMO_ENVIRONMENTS: DemoEnvironment[] = [
     image: "/landing/place-jp_metro.webp",
   },
   {
+    kioskId: "jp_transfer",
+    place: { en: "Japan rail connections", ko: "일본 환승 발권기" },
+    short: "Japan rail connections",
+    how: "KOHAKU METRO · connecting tickets",
+    persona: "Choose a transfer station for the same destination and see the fare change.",
+    caption: { name: "Ticket machine", note: "connecting tickets", noteWide: true },
+    image: "/kiosks/jp_transfer/station.webp",
+    preview: true,
+  },
+  {
     kioskId: "doughhouse",
     // One-line titles keep the cards' lines level (I-123); "no integration" moves to the second line.
     place: { en: "Pizza shop", ko: "피자 가게" },
@@ -91,7 +103,7 @@ export const DEFAULT_ENVIRONMENT = DEMO_ENVIRONMENTS[0];
 
 /** The places offered: the direct kiosks, and a learned kiosk only while it is the selected one (I-426). */
 export function offeredPlaces(kioskId?: string): DemoEnvironment[] {
-  return DEMO_ENVIRONMENTS.filter((e) => !e.learned || e.kioskId === kioskId);
+  return DEMO_ENVIRONMENTS.filter((e) => (!e.learned && !e.preview) || e.kioskId === kioskId);
 }
 
 export function demoHref(kioskId: string): string {

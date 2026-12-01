@@ -104,6 +104,7 @@ A laptop stands in for the kiosk and a real phone orders (USER_JOURNEY J1, J2). 
   remains for production and the finale (about 400 orders at about ₩130). The owner is told at ₩150,000 (panes
   report at ₩140,000). The owner's own phone orders on the test addresses count in the ledger
   (`owner-phone-test` in `logs/spend-other.json`).
+- **Cap raised to ₩170,000 on the ledger** (owner 11-29, added ₩20,000 to the ₩150,000 cap). The Japanese rail noise test runs under this ledger with a separate batch limit within the ₩20,000 increment.
 - **Why it matters:** experiments use production's API key. Used-up credit answers 402 and a reached cap 429; then
   production voice falls back to the relay (above). An experiment must never be what empties the finale's budget.
 - **Rules:** (1) no Gemini Live session for an experiment without a number from the owner; text-only scoring first.

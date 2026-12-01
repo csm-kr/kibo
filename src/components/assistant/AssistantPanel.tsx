@@ -371,7 +371,9 @@ export function AssistantPanel(props: Props) {
 
   function pickChoice(choice: ChoiceRef, label: string) {
     // Dine choices go straight to the session; any other tap is the user's answer to the agent's question.
-    if (choice.kind === "dine") void chooseDine(choice.id as DineOption);
+    if (choice.kind === "item" && session?.railTrip?.routeIds.includes(choice.id)) {
+      void command("bookRailRoute", { routeId: choice.id, quoteAt: session.railTrip.at });
+    } else if (choice.kind === "dine") void chooseDine(choice.id as DineOption);
     // The same command as the header's [Call staff].
     else if (choice.kind === "staff") void command("callStaff", { reasonCode: "user_request" });
     else say(label);
@@ -674,6 +676,7 @@ export function AssistantPanel(props: Props) {
                 <Choices
                   kiosk={kiosk}
                   pending={session.pendingChoice!}
+                  railTrip={session.railTrip}
                   locale={locale}
                   disabled={busy}
                   onPick={pickChoice}

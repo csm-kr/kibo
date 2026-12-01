@@ -1,3 +1,4 @@
+import { MAX_TRANSFER_PASSENGERS, TRANSFER_KIOSK_ID } from "@/lib/kiosk/transfer";
 import { LANGUAGES, lt, type SpeechLanguage } from "@/lib/i18n/languages";
 import { takesCardOnly } from "@/lib/kiosk/payment";
 import { PHONE_NOTE } from "@/lib/voice/dineNote";
@@ -151,6 +152,7 @@ function parts(kiosk: KioskData, opts: OrderOptions): { rules: string[]; order: 
   const cart = opts.cart ?? [];
   const brand = kiosk.brand.name.en;
   const ticket = kiosk.domain === "ticket";
+  const transfer = kiosk.kioskId === TRANSFER_KIOSK_ID;
   const vocabulary = kiosk.vocabulary;
   // A ticket machine whose tickets are single rides from its own station to the station in each item's name.
   const station = ticket ? kiosk.station : undefined;
@@ -230,8 +232,10 @@ function parts(kiosk: KioskData, opts: OrderOptions): { rules: string[]; order: 
     station
       ? "When the user replaces a ticket with one to another place, keep the ticket kind and the count of the replaced line unless the user changes them."
       : "When the user replaces an item with another (a different burger, set or size), carry over the side size, the drink and the removals (no pickles, no onion) of the replaced line that the new item still has, unless the user changes them; pass them in addToCart's options, then ask only for what the new item still needs.",
-    "A removeFromCart followed by addToCart in the same response already keeps the replaced line's choices for every group you leave out; to drop one, send that group with an empty optionIds list.",
-    "When one request orders several lines, call addToCart for every line in the same response, before you say anything.",
+    ...(transfer ? [] : [
+      "A removeFromCart followed by addToCart in the same response already keeps the replaced line's choices for every group you leave out; to drop one, send that group with an empty optionIds list.",
+      "When one request orders several lines, call addToCart for every line in the same response, before you say anything.",
+    ]),
     "Never say you will add something later: add it now, or ask what is missing.",
     // I-412: "One zero cola, please." came back from speech recognition as "10 cola, please." and 10 were added.
     "When the user's words give 5 or more of one item, add nothing yet: say the quantity back and ask with offerChoices (yes_no) whether that many is right.",
@@ -306,7 +310,20 @@ function parts(kiosk: KioskData, opts: OrderOptions): { rules: string[]; order: 
         ]
       : []),
     "",
-    ...(station
+    ...(transfer
+      ? [
+          "## Connecting tickets",
+          "This machine sells connecting tickets. Talk about tickets, destinations and passengers.",
+          "The network starts at Kohaku Central. For any destination or fare request use planRailTrip. Its result, not the catalog excerpt below, is the authority on routes, times, transfers, prices and whether a station is sold.",
+          "Send the two passenger counts separately (zero when none, one adult by default). Use round_trip for a return. Translate 'at most one transfer' to maxTransfers: 1 and 'no express' to allowExpress: false; put a requested transfer station in via; keep the constraints in a changed search unless the person changes them.",
+          "planRailTrip shows the available routes on the phone and the kiosk. Read back the choice briefly by time, fare and transfer station. If the person specified fastest, cheapest or a route unambiguously and asked to buy, bookRailRoute may select that option; otherwise ask which one and wait before booking. Do not call offerChoices for routes already displayed by planRailTrip.",
+          "A route answer like 'the cheapest', 'the first one', or the spoken transfer station uses bookRailRoute with the exact corresponding id and quoteAt from the latest result. It retains the original party and trip. If no route matches, say so and ask which constraint to relax, without selecting or booking.",
+          "Use requestCheckout when the person asks to pay. Only confirmCheckout after a fresh spoken yes to the displayed ticket review. Never tell the customer that payment has already happened.",
+          `Tickets for ${MAX_TRANSFER_PASSENGERS} passengers at a time. Refuse unknown destinations, routes, and operators; use only menu names and server totals.`,
+          "A cart line already on screen is a ticket of the chosen kind, not a new request. Update an existing line by lineId when changing only its quantity.",
+          "",
+        ]
+      : station
       ? stationTicketLines(kiosk, station)
       : ticket
       ? [

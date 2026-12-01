@@ -14,9 +14,10 @@ import type {
   OptionGroup,
   Variant,
 } from "@/types/menu";
+import { railMenuItem, TRANSFER_KIOSK_ID, transferKiosk } from "@/lib/kiosk/transfer";
 import { learnedToKiosk, skillSchema } from "./learned";
 
-export type KioskId = "malo" | "doughhouse" | "airport_rail" | "bunsik" | "jp_metro";
+export type KioskId = "malo" | "doughhouse" | "airport_rail" | "bunsik" | "jp_metro" | typeof TRANSFER_KIOSK_ID;
 
 export class CatalogError extends Error {
   constructor(message: string) {
@@ -114,6 +115,7 @@ const sources: Record<KioskId, () => KioskData> = {
   airport_rail: () => kioskSchema.parse(airportRail),
   bunsik: () => learnedToKiosk(skillSchema.parse(bunsik)),
   jp_metro: () => kioskSchema.parse(jpMetro),
+  [TRANSFER_KIOSK_ID]: () => kioskSchema.parse(transferKiosk(kioskSchema.parse(jpMetro))),
 };
 const cache = new Map<KioskId, KioskData>();
 
@@ -146,7 +148,8 @@ export function getKiosk(kioskId: string): KioskData {
 }
 
 export function findItem(k: KioskData, itemId: string): MenuItem | undefined {
-  return k.items.find((i) => i.itemId === itemId);
+  return k.items.find((i) => i.itemId === itemId) ??
+    (k.kioskId === TRANSFER_KIOSK_ID ? railMenuItem(itemId) : undefined);
 }
 
 export function groupsFor(item: MenuItem, variant: Variant): OptionGroup[] {

@@ -1,7 +1,9 @@
 import type { FunctionDeclaration } from "@google/genai";
+import { MAX_RAIL_TRANSFERS } from "@/lib/kiosk/railNetwork";
+import { MAX_TRANSFER_PASSENGERS, TRANSFER_KIOSK_ID, TRANSFER_TRIPS } from "@/lib/kiosk/transfer";
 import type { KioskData } from "@/types/menu";
 
-// The 10 agent tools (docs/ARCHITECTURE.md "Agent tools"), shared by Gemini Live and /api/chat.
+// Tool declarations shared by Gemini Live and /api/chat (docs/ARCHITECTURE.md "Agent tools").
 // Enums come from the catalog so the model can only name real ids; the server still validates everything.
 
 const VARIANTS = ["single", "set", "largeSet"];
@@ -21,6 +23,8 @@ export function toolDeclarations(k: KioskData): FunctionDeclaration[] {
   const qty = { type: "integer", minimum: 1, maximum: 10 };
   const variant = { type: "string", enum: VARIANTS.filter((v) => k.items.some((i) => i.variants.some((x) => x.variant === v))) };
   // A kiosk without dine options (a ticket machine) never asks eat-in or take-out; the server refuses it there too.
+  const transfer = k.kioskId === TRANSFER_KIOSK_ID;
+  const passengerCount = { type: "integer", minimum: 0, maximum: MAX_TRANSFER_PASSENGERS };
   const dine = k.dineOptions !== undefined;
   const variants = variant.enum;
   // Every id the server takes for some choice kind (isValidChoice); a free string got a bare 400 (10-17).
@@ -59,6 +63,18 @@ export function toolDeclarations(k: KioskData): FunctionDeclaration[] {
     ["addToCart", "Add a new line to the cart; leave variant out if the user did not say single or set.", object(
       { itemId: { type: "string", enum: k.items.map((i) => i.itemId) }, variant, qty, options },
       ["itemId"],
+    )],
+    ["planRailTrip", "Search the fictional rail network from this machine's station. Returns priced routes for the party and puts those choices on the phone. This does not book tickets.", object({
+      destination: { type: "string", description: "Destination station name as the customer says it, without surrounding words." },
+      via: { type: "string", description: "Optional station the customer specifically wants to change trains at." },
+      adults: passengerCount,
+      children: passengerCount,
+      trip: { type: "string", enum: TRANSFER_TRIPS },
+      maxTransfers: { type: "integer", minimum: 0, maximum: MAX_RAIL_TRANSFERS },
+      allowExpress: { type: "boolean" },
+    }, ["destination", "adults", "children", "trip"])],
+    ["bookRailRoute", "Add tickets for the latest quoted party, only on a route the customer chose. Use its exact id from planRailTrip.", object(
+      { routeId: { type: "string" }, quoteAt: { type: "integer", description: "The unchanged quoteAt value from planRailTrip." } }, ["routeId", "quoteAt"],
     )],
     ["updateCart", "Change an existing cart line (quantity, single or set, options) instead of adding a new one.", object(
       { lineId, qty, variant, options },
@@ -104,6 +120,7 @@ export function toolDeclarations(k: KioskData): FunctionDeclaration[] {
   // A learned kiosk changes a line by remove + add, the user pays on the kiosk itself, and its own page shows its menu
   // (ARCHITECTURE "Agent tools"). A screen with one language (every learned page) has nothing to switch to.
   const omit = [
+    ...(transfer ? ["addToCart"] : ["planRailTrip", "bookRailRoute"]),
     ...(k.kind === "learned" ? ["updateCart", "confirmCheckout", "showMenu"] : []),
     ...(dine ? [] : ["setDineOption"]),
     ...(k.locales.length > 1 ? [] : ["setKioskLanguage"]),

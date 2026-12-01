@@ -25,6 +25,7 @@ describe("offeredPlaces (I-426)", () => {
   });
 
   it("keeps every place routable", () => {
-    expect(DEMO_ENVIRONMENTS.map((e) => e.kioskId)).toEqual(["malo", "airport_rail", "jp_metro", "doughhouse", "bunsik"]);
+    expect(DEMO_ENVIRONMENTS.map((e) => e.kioskId)).toEqual(["malo", "airport_rail", "jp_metro", "jp_transfer", "doughhouse", "bunsik"]);
+    expect(offeredPlaces("jp_transfer").map((e) => e.kioskId)).toEqual(["malo", "airport_rail", "jp_metro", "jp_transfer"]);
   });
 });

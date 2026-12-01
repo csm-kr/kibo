@@ -48,6 +48,21 @@ Tools: `snapshot`, `act`, `reload`, `record` / `records` (findings survive memor
 - Payment and checkout controls are never tapped while learning or replaying (13-blind-kiosks:4).
 - Since round 4 the option-name lint takes numbers and one-word choices as names (`0%`, `2`, `곱빼기`; it refused them before, I-300), refuses a recipe step that taps an option name, and the gate stops asking for `review` on a device whose order button sends the order (I-303).
 
+### Japanese rail ticket recipe
+
+`spikes/kibo-learn/learn-rail.mjs` uses the same browser driver to learn a fare-search recipe from the Japanese accessibility tree. It binds the search query, station, party, trip type, transfer limit, transfer station, express setting and result rank to the controls it found. The driver can fill a native search input, select a visible option from a native dropdown and clear a checkbox.
+
+From the repository root, point the learner at a running preview. The first command uses Gemini on Vertex AI and writes the artifact after three fresh browser replays. The second command replays the captured procedure with no model calls.
+
+```sh
+export KIOSK_URL='http://127.0.0.1:3499/kiosk?k=jp_transfer'
+export KIOSK_VIEWPORT=1080x1920
+node spikes/kibo-learn/learn-rail.mjs /tmp/learned-rail.json
+node spikes/kibo-learn/learn-rail.mjs /tmp/replayed-rail.json spikes/kibo-learn/results/jp-transfer.json
+```
+
+Each replay checks the destination, passenger counts, journey type, transfer constraint and whether the displayed yen fare matches the cart. The route recipe currently runs in the offline learner. The product bridge and the static menu coverage audit use the catalog skill format described above.
+
 ## Coverage audit (`audit.mjs`, no AI)
 Starts an order with the skill's own recipe, opens every category (following pager arrows), and checks:
 - every **priced tile** is in the catalog (a tile counts if its label or any line of its text is a catalog name, because sold-out overlays are often the biggest text);

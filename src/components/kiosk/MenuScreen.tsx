@@ -5,6 +5,7 @@ import type { CommandReply } from "@/lib/client/api";
 import { findItem, isAvailableNow, localName } from "@/lib/adapters/catalog";
 import type { CommandType } from "@/lib/commands/schemas";
 import { aiSubtitle, kt, type KioskTextKey } from "@/lib/i18n/kiosk";
+import { TRANSFER_KIOSK_ID } from "@/lib/kiosk/transfer";
 import { formatPrice, lineLabel, tilePrice } from "@/lib/kiosk/menu";
 import type { KioskData, KioskLocale, MenuItem } from "@/types/menu";
 import type { CartLine, ChangeKind, LineInput, Session } from "@/types/session";
@@ -15,6 +16,7 @@ import { isSign, signReading } from "./PlaceSign";
 import { KioskToolbar } from "./KioskToolbar";
 import { ModalLayer } from "./ModalLayer";
 import { ProductSheet } from "./ProductSheet";
+import { TransferMenu } from "./TransferMenu";
 import { UpsellPopup } from "./UpsellPopup";
 import { CARD_SHADOW, FOCUS, FOCUS_INSIDE, SCRIM } from "./styles";
 
@@ -224,68 +226,73 @@ export function MenuScreen(props: {
         working={props.working}
       />
 
-      <div className="relative flex min-h-0 flex-1">
-        {/* Keyboard focus scrolls a control clear of the fade below and its own ring clear of the edges (#1 22). */}
-        <nav ref={rail} aria-label={kt("categories", locale, domain)} className="flex w-65 flex-none scroll-pb-24 flex-col gap-2 overflow-y-auto bg-(--k-panel) py-4">
-          {kiosk.categories.map((c) => {
-            const current = c.categoryId === category;
-            return (
-              <button
-                key={c.categoryId}
-                type="button"
-                aria-current={current || undefined}
-                onClick={() => setCategory(c.categoryId)}
-                // A tab without a picture (the metro's fare bands) is its label alone, in a box tall enough to tap and
-                // short enough that six stay in view under the AI's two rows, with larger text too (a label of two
-                // lines then: py-2).
-                className={`flex flex-none flex-col items-center justify-center gap-2 border-l-8 px-4 ${c.icon ? "py-4" : "min-h-36 py-2"} ${
-                  current ? "border-(--k-primary) bg-white font-bold text-(--k-primary-dark)" : "border-transparent text-[#33302B]"
-                } ${FOCUS_INSIDE}`}
-              >
-                {c.icon && (
-                  <span className={`relative size-20 overflow-hidden rounded-full bg-white ${current ? "ring-4 ring-(--k-primary)" : ""}`}>
-                    <KioskImage src={c.icon} sizes={ICON_SIZES} inset="p-3" />
-                  </span>
-                )}
-                <span className="k-text-40">{localName(c.name, locale)}</span>
-              </button>
-            );
-          })}
-        </nav>
-
-        <div ref={grid} className="min-h-0 flex-1 scroll-pt-4 scroll-pb-28 overflow-y-auto p-8">
-          <div className={`grid grid-cols-2 gap-8 ${rows ? "in-data-large:grid-cols-1" : ""}`}>
-            {items.map((item) => {
-              const ring = flash?.itemId === item.itemId;
+      {kiosk.kioskId === TRANSFER_KIOSK_ID ? (
+        <TransferMenu locale={locale} session={session} onPlan={(args) => send("planRailTrip", args)} onBook={(routeId, quoteAt) => send("bookRailRoute", { routeId, quoteAt })} />
+      ) : (
+        <div className="relative flex min-h-0 flex-1">
+          {/* Keyboard focus scrolls a control clear of the fade below and its own ring clear of the edges (#1 22). */}
+          <nav ref={rail} aria-label={kt("categories", locale, domain)} className="flex w-65 flex-none scroll-pb-24 flex-col gap-2 overflow-y-auto bg-(--k-panel) py-4">
+            {kiosk.categories.map((c) => {
+              const current = c.categoryId === category;
               return (
-                <ProductTile
-                  key={ring ? `${item.itemId}:${flash?.key}` : item.itemId}
-                  kiosk={kiosk}
-                  item={item}
-                  available={isAvailableNow(item, now)}
-                  ring={ring}
-                  nameStyle={nameStyle}
-                  rowWhenLarge={rows}
-                  onOpen={() => setSheetItem(item)}
-                />
+                <button
+                  key={c.categoryId}
+                  type="button"
+                  aria-current={current || undefined}
+                  onClick={() => setCategory(c.categoryId)}
+                  // A tab without a picture (the metro's fare bands) is its label alone, in a box tall enough to tap and
+                  // short enough that six stay in view under the AI's two rows, with larger text too (a label of two
+                  // lines then: py-2).
+                  className={`flex flex-none flex-col items-center justify-center gap-2 border-l-8 px-4 ${c.icon ? "py-4" : "min-h-36 py-2"} ${
+                    current ? "border-(--k-primary) bg-white font-bold text-(--k-primary-dark)" : "border-transparent text-[#33302B]"
+                  } ${FOCUS_INSIDE}`}
+                >
+                  {c.icon && (
+                    <span className={`relative size-20 overflow-hidden rounded-full bg-white ${current ? "ring-4 ring-(--k-primary)" : ""}`}>
+                      <KioskImage src={c.icon} sizes={ICON_SIZES} inset="p-3" />
+                    </span>
+                  )}
+                  <span className="k-text-40">{localName(c.name, locale)}</span>
+                </button>
               );
             })}
+          </nav>
+
+          <div ref={grid} className="min-h-0 flex-1 scroll-pt-4 scroll-pb-28 overflow-y-auto p-8">
+            <div className={`grid grid-cols-2 gap-8 ${rows ? "in-data-large:grid-cols-1" : ""}`}>
+              {items.map((item) => {
+                const ring = flash?.itemId === item.itemId;
+                return (
+                  <ProductTile
+                    key={ring ? `${item.itemId}:${flash?.key}` : item.itemId}
+                    kiosk={kiosk}
+                    item={item}
+                    available={isAvailableNow(item, now)}
+                    ring={ring}
+                    nameStyle={nameStyle}
+                    rowWhenLarge={rows}
+                    onOpen={() => setSheetItem(item)}
+                  />
+                );
+              })}
+            </div>
           </div>
+          {/* A tile or category cut at the cart bar read as broken (#1 item 3): fade both columns out while they hold
+              more below. Overlays beside the scroll areas, so they stay put and let taps through. */}
+          {railMore && (
+            <div aria-hidden data-menu-more="rail" className="pointer-events-none absolute bottom-0 left-0 h-24 w-65 bg-linear-to-b from-(--k-panel)/0 to-(--k-panel)" />
+          )}
+          {gridMore && (
+            <div aria-hidden data-menu-more="grid" className="pointer-events-none absolute right-0 bottom-0 left-65 h-24 bg-linear-to-b from-(--k-bg)/0 to-(--k-bg)" />
+          )}
         </div>
-        {/* A tile or category cut at the cart bar read as broken (#1 item 3): fade both columns out while they hold
-            more below. Overlays beside the scroll areas, so they stay put and let taps through. */}
-        {railMore && (
-          <div aria-hidden data-menu-more="rail" className="pointer-events-none absolute bottom-0 left-0 h-24 w-65 bg-linear-to-b from-(--k-panel)/0 to-(--k-panel)" />
-        )}
-        {gridMore && (
-          <div aria-hidden data-menu-more="grid" className="pointer-events-none absolute right-0 bottom-0 left-65 h-24 bg-linear-to-b from-(--k-bg)/0 to-(--k-bg)" />
-        )}
-      </div>
+      )}
 
       <CartBar
         kiosk={kiosk}
         lines={lines}
         total={total}
+        compactWhenEmpty={kiosk.kioskId === TRANSFER_KIOSK_ID}
         ringLineId={flash?.lineId ?? null}
         ringKey={flash?.key ?? null}
         onClear={() => setClearOpen(true)}

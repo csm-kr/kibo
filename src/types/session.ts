@@ -1,4 +1,5 @@
 import type { ChoiceRef, TemplateId } from "@/lib/commands/errors";
+import type { TransferTrip } from "@/lib/kiosk/transfer";
 import type { KioskLocale, Variant } from "./menu";
 
 export type Source = "voice" | "text" | "button" | "touch";
@@ -32,6 +33,8 @@ export interface Session {
    */
   kioskLanguage?: { code: KioskLocale; at: number } | null;
   lastChange: { lineId: string | null; kind: ChangeKind; source: Source; at: number } | null;
+  /** A transfer quote holds only catalog ids and passenger counts. The cart changes when a route is selected. */
+  railTrip?: RailTrip | null;
   pendingChoice: { templateId: TemplateId; choices: ChoiceRef[] } | null;
   staffCalled: { reasonCode: StaffReason; at: number } | null;
   /** Last 5 carts, newest last. */
@@ -64,6 +67,18 @@ export interface Session {
   createdAt: number;
   lastSeenAt: number;
   expiresAt: number;
+}
+
+export interface RailTrip {
+  at: number;
+  destinationId: string;
+  viaId?: string;
+  maxTransfers: number;
+  allowExpress: boolean;
+  routeIds: string[];
+  adults: number;
+  children: number;
+  trip: TransferTrip;
 }
 
 export interface CartLine {

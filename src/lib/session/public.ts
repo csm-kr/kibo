@@ -17,6 +17,7 @@ export function toPublicSession(s: Session): Session {
     screen: s.screen,
     kioskLanguage: s.kioskLanguage ?? null,
     lastChange: s.lastChange,
+    ...(s.railTrip === undefined ? {} : { railTrip: s.railTrip }),
     pendingChoice: s.pendingChoice,
     staffCalled: s.staffCalled,
     undoStack: s.undoStack,

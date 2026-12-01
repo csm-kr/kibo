@@ -90,7 +90,7 @@ describe.each(allKioskIds())("kiosk %s (generic checks)", (id) => {
 
   it("points every image at a file under public/", () => {
     // A tab has a picture, except the metro's fare bands: their label is the yen range.
-    if (id !== "jp_metro") for (const c of k.categories) expect(c.icon, c.categoryId).toBeDefined();
+    if (id !== "jp_metro" && id !== "jp_transfer") for (const c of k.categories) expect(c.icon, c.categoryId).toBeDefined();
     const paths = k.categories.flatMap((c) => (c.icon ? [c.icon] : []));
     if (k.dineOptions) paths.push(k.dineOptions.eat_in.image, k.dineOptions.take_out.image);
     if (k.hero) paths.push(k.hero);
@@ -793,7 +793,7 @@ describe("catalog helpers", () => {
   });
 
   it("allKioskIds lists every kiosk", () => {
-    expect(allKioskIds()).toEqual(["malo", "doughhouse", "airport_rail", "bunsik", "jp_metro"]);
+    expect(allKioskIds()).toEqual(["malo", "doughhouse", "airport_rail", "bunsik", "jp_metro", "jp_transfer"]);
     for (const id of allKioskIds()) expect(isKioskId(id)).toBe(true);
   });
 

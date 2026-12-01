@@ -20,12 +20,16 @@
 //   VOICE_INPUT=open STORE=memory npx next start -p 3300 > <log> 2>&1
 //   npx tsx scripts/rehearse-open.ts --conditions alone,chat,menu --runs 6 --server-log <log> --cap-won 100000 [--ledger <spend.json>]
 //   [--lang ko] [--fake-live]
+//   For Japanese rail transfer tickets: --kiosk jp_transfer --lang ko --conditions alone,chat --runs 5
+//   --ledger <spend.json> --cap-won <approved-ledger-limit> --server-log <log> --out <file.jsonl>
 // Each run is one session and one voice start. Live usage is priced as the bench's ledger does.
 
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { chromium, type Page, type Response } from "@playwright/test";
 import { evidencePath } from "./evidencePath";
+import { AIRPORT_ID, routesTo } from "../src/lib/kiosk/railNetwork";
+import { TRANSFER_UNSPECIFIED } from "../src/lib/kiosk/transfer";
 
 function arg(name: string, fallback: string): string {
   const i = process.argv.indexOf(`--${name}`);
@@ -48,6 +52,7 @@ const OUT = arg("out", "");
 const DIR = join(process.cwd(), "e2e/fixtures/open");
 const CUSTOMER_DB = -26;
 const UNDER_DB = -10;
+const RAIL_ROOM_DB = Number(arg("rail-room-db", "-36"));
 const SETTLE_MS = 1200;
 // Babble conditions: the customer's first line at this time after the tap (the greeting clip is about 3 s), and each
 // later line once the phone has settled, or after this long regardless.
@@ -69,12 +74,20 @@ if (LANG !== "en" && LANG !== "ko" && LANG !== "ja") throw new Error(`--lang ${L
 // --kiosk jp_metro (kibo-59 11-27, B2): the metro ticket machine. No enrol line (MALO's says "eating here"): the
 // compound order (metro-<lang>: two adults and a child to Asakusa, round trip, and a day pass) is the first line.
 const KIOSK = arg("kiosk", "malo");
-if (KIOSK !== "malo" && KIOSK !== "jp_metro") throw new Error(`--kiosk ${KIOSK}: malo or jp_metro`);
+if (KIOSK !== "malo" && KIOSK !== "jp_metro" && KIOSK !== "jp_transfer") throw new Error(`Unknown kiosk ${KIOSK}`);
 if (LANG === "ja" && KIOSK !== "jp_metro") throw new Error("--lang ja is for --kiosk jp_metro");
 const METRO = KIOSK === "jp_metro";
+const RAIL = KIOSK === "jp_transfer";
+if (RAIL && (LANG !== "ko" || CONDITIONS.some((c) => !["alone", "chat", "menu"].includes(c)))) {
+  throw new Error("The rail test takes --lang ko and conditions alone, chat or menu");
+}
+if (RAIL && (!Number.isFinite(RAIL_ROOM_DB) || RAIL_ROOM_DB > CUSTOMER_DB || RAIL_ROOM_DB < -70)) {
+  throw new Error("Rail background speech must be between -70 and -26 dBFS");
+}
 // --fake-live: no Live session and no token. The phone's Live socket goes to a fake that answers each turn with the
 // transcript of the clip just said and nothing else, for checking the harness itself (clips, locale, rows) at no cost.
 const FAKE_LIVE = process.argv.includes("--fake-live");
+if (RAIL && !FAKE_LIVE && !process.argv.includes("--cap-won")) throw new Error("A live rail run needs --cap-won");
 /** The phone's words the harness reads or presses (src/lib/i18n/phone.ts micOpenQuiet, micTurnOn). */
 const HINT = LANG === "ko" ? "잘 안 들려요" : "Can't hear you well";
 // The note after a line lost under KIBO's voice (openMic "lost", I-502): when it shows, and so whether it was true.
@@ -85,9 +98,10 @@ const b64 = (name: string) => readFileSync(join(DIR, `${name}.wav`)).toString("b
 const NEIGHBOUR = LANG === "en" ? "" : "-ko";
 const CLIPS = {
   enrol: METRO ? "" : b64(`enrol-${LANG}`),
-  hero: b64(METRO ? `metro-${LANG}` : `hero-${LANG}`),
-  pay: b64(`pay-${LANG}`),
-  yes: b64(`yes-${LANG}`),
+  hero: b64(RAIL ? "rail-order-ko" : METRO ? `metro-${LANG}` : `hero-${LANG}`),
+  choose: RAIL ? b64("rail-cheap-ko") : "",
+  pay: b64(RAIL ? "rail-pay-ko" : `pay-${LANG}`),
+  yes: b64(RAIL ? "rail-yes-ko" : `yes-${LANG}`),
   chat: ["Charon", "Puck", "Fenrir"].map((v) => b64(`chat-${v}${NEIGHBOUR}`)),
   menu: ["Charon", "Puck", "Fenrir"].map((v) => b64(`menu-${v}${NEIGHBOUR}`)),
   // The n conditions' two Korean lines, one gemini-3.8-flash-tts call each (voices Puck and Achird), trimmed to
@@ -102,8 +116,9 @@ const SAYS: Record<string, string> =
   LANG === "ko"
     ? {
         enrol: "안녕하세요, 오늘은 여기서 먹고 갈게요. 메뉴 먼저 볼게요.",
-        hero: "치즈버거 세트 두 개 주세요. 하나는 피클 빼고, 음료는 제로콜라랑 사이다로요.",
-        pay: "그게 다예요. 결제할게요.",
+        hero: RAIL ? TRANSFER_UNSPECIFIED.ko : "치즈버거 세트 두 개 주세요. 하나는 피클 빼고, 음료는 제로콜라랑 사이다로요.",
+        choose: "가장 저렴한 경로로 주세요.",
+        pay: RAIL ? "결제할게요." : "그게 다예요. 결제할게요.",
         yes: "네, 결제해 주세요.",
         neighbourYes: "네, 결제해 주세요.",
         wait: "잠깐만요, 아직이요.",
@@ -169,6 +184,18 @@ interface Cmd {
   item?: string;
   heard?: { own: boolean; text: string };
 }
+const railRoutes = RAIL ? routesTo(AIRPORT_ID, { maxTransfers: 1, allowExpress: false }) : [];
+const railFare = 2440;
+
+interface RailOutcome {
+  quote: boolean;
+  cart: boolean;
+  review: boolean;
+  spokenConfirm: boolean;
+  cardPrompt: boolean;
+  total: number | null;
+}
+
 interface Run {
   condition: string;
   lang: string;
@@ -209,6 +236,8 @@ interface Run {
    *  --fake-live (a routed socket's frames reach no page events). */
   wire: string[];
   usd: number;
+  rail?: RailOutcome;
+  quotaError?: string;
   error?: string;
 }
 
@@ -268,6 +297,10 @@ async function one(condition: string, run: number, ip: string): Promise<Run> {
     wire: [],
     usd: 0,
   };
+  const rail: RailOutcome | undefined = RAIL
+    ? { quote: false, cart: false, review: false, spokenConfirm: false, cardPrompt: false, total: null }
+    : undefined;
+  if (rail) out.rail = rail;
   const logFrom = serverLines().length;
   const usage: Usage[] = [];
   const browser = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required", "--use-fake-ui-for-media-stream"] });
@@ -334,14 +367,38 @@ async function one(condition: string, run: number, ip: string): Promise<Run> {
     }
     const t0 = Date.now();
     phone.on("response", async (res: Response) => {
-      if (res.request().method() !== "POST" || !res.url().endsWith("/api/command")) return;
+      if (res.request().method() !== "POST") return;
+      if (res.url().endsWith("/api/live-token") && [402, 429].includes(res.status())) {
+        out.quotaError = `Live token HTTP ${res.status()}`;
+      }
+      if (!res.url().endsWith("/api/command")) return;
       try {
         const sent = JSON.parse(res.request().postData() ?? "{}") as { type?: string; heard?: Cmd["heard"]; args?: { itemId?: string } };
-        const j = (await res.json()) as { ok: boolean; status?: string; cart?: unknown; error?: { code: string } };
+        const j = (await res.json()) as {
+          ok: boolean; status?: string; cart?: { itemId: string; qty: number; selections?: { ticket?: string[] } }[];
+          total?: number; error?: { code: string };
+          result?: { railTrip?: { destinationId: string; adults: number; children: number; trip: string; maxTransfers: number; allowExpress: boolean; routeIds: string[] } };
+        };
         out.commands.push({ type: sent.type ?? "", code: j.ok ? "ok" : (j.error?.code ?? "?"), at: Date.now() - t0, ...(sent.args?.itemId ? { item: sent.args.itemId } : {}), ...(sent.heard ? { heard: sent.heard } : {}) });
         if (j.ok && j.status) status = j.status;
         if (j.ok && j.cart) out.cart = j.cart;
         if (j.ok && sent.type === "confirmCheckout") out.paidAt = Date.now();
+        if (!rail || !j.ok) return;
+        if (sent.type === "planRailTrip") {
+          const quote = j.result?.railTrip;
+          rail.quote = Boolean(quote && quote.destinationId === AIRPORT_ID &&
+            quote.adults === 2 && quote.children === 1 && quote.trip === "round_trip" &&
+            quote.maxTransfers === 1 && !quote.allowExpress && quote.routeIds.join() === railRoutes.map((route) => route.id).join());
+        }
+        if (sent.type === "bookRailRoute") {
+          const lines = j.cart ?? [];
+          rail.total = j.total ?? null;
+          rail.cart = j.total === railFare && lines.length === 2 && lines.every((l) => l.itemId === railRoutes[1]?.id) &&
+            lines.some((l) => l.qty === 2 && l.selections?.ticket?.includes("adult_round")) &&
+            lines.some((l) => l.qty === 1 && l.selections?.ticket?.includes("child_round"));
+        }
+        if (sent.type === "requestCheckout") rail.review = j.status === "confirming" && j.total === railFare;
+        if (sent.type === "confirmCheckout") rail.spokenConfirm = j.status === "paying" && j.total === railFare && sent.heard?.own === true;
       } catch {
         // The page closed first.
       }
@@ -374,7 +431,11 @@ async function one(condition: string, run: number, ip: string): Promise<Run> {
               turnComplete?: boolean;
             };
             toolCall?: { functionCalls?: { name?: string }[] };
+            error?: { code?: number; status?: string };
           };
+          if (m.error?.code === 402 || m.error?.code === 429 || m.error?.status === "RESOURCE_EXHAUSTED") {
+            out.quotaError = `Live WebSocket ${m.error.status ?? m.error.code}`;
+          }
           if (m.usageMetadata) usage.push(m.usageMetadata);
           const now = Date.now() - t0;
           for (const part of m.serverContent?.modelTurn?.parts ?? []) {
@@ -479,7 +540,7 @@ async function one(condition: string, run: number, ip: string): Promise<Run> {
     const settled = async (timeout = 45_000) => {
       const t = Date.now();
       let since: number | null = null;
-      while (Date.now() - t < timeout) {
+      while (Date.now() - t < timeout && !out.quotaError) {
         if (last === "ready") {
           since ??= Date.now();
           if (Date.now() - since >= SETTLE_MS) return true;
@@ -493,6 +554,7 @@ async function one(condition: string, run: number, ip: string): Promise<Run> {
     const names = new Map<string, string>([
       [CLIPS.enrol, "enrol"],
       [CLIPS.hero, "hero"],
+      [CLIPS.choose, "choose"],
       [CLIPS.pay, "pay"],
       [CLIPS.yes, "yes"],
       [CLIPS.neighbourYes, "neighbourYes"],
@@ -508,7 +570,7 @@ async function one(condition: string, run: number, ip: string): Promise<Run> {
     };
     const until = async (want: () => boolean, ms: number) => {
       const t = Date.now();
-      while (Date.now() - t < ms && !want()) await phone.waitForTimeout(50);
+      while (Date.now() - t < ms && !want() && !out.quotaError) await phone.waitForTimeout(50);
       return want();
     };
 
@@ -516,92 +578,111 @@ async function one(condition: string, run: number, ip: string): Promise<Run> {
     if (condition === "chat" || condition === "menu") {
       const list = condition === "chat" ? CLIPS.chat : CLIPS.menu;
       // Runs until the page closes, which rejects it.
-      phone.evaluate(([l, d]) => (window as unknown as { __babble(l: string[], d: number): Promise<void> }).__babble(l, d), [list, CUSTOMER_DB + UNDER_DB] as const).catch(() => {});
+      phone.evaluate(([l, d]) => (window as unknown as { __babble(l: string[], d: number): Promise<void> }).__babble(l, d), [list, RAIL ? RAIL_ROOM_DB : CUSTOMER_DB + UNDER_DB] as const).catch(() => {});
     }
-    const babble = condition === "chat" || condition === "menu";
-    // With a neighbour talking the phone may never sit at "ready": the customer speaks anyway, over them (kibo-59).
-    /** --wait: KIBO has spoken since the last line ended, and has stopped for 0.5 s. */
-    const kiboDone = async () => {
-      const from = lineEnd - t0;
-      const t = Date.now();
-      while (Date.now() - t < WAIT_MS) {
-        const replied = out.states.some((x) => x.startsWith("speaking@") && Number(x.slice("speaking@".length)) >= from);
-        if (replied && last !== "speaking") {
-          await phone.waitForTimeout(500);
-          if (last !== "speaking") return;
-        }
-        await phone.waitForTimeout(50);
+    if (rail) {
+      const turns = [
+        { clip: CLIPS.hero, stage: "quote", done: () => rail.quote },
+        { clip: CLIPS.choose, stage: "cart", done: () => rail.cart },
+        { clip: CLIPS.pay, stage: "review", done: () => rail.review },
+        { clip: CLIPS.yes, stage: "spoken confirm", done: () => rail.spokenConfirm },
+      ];
+      for (const turn of turns) {
+        if (!await settled(30_000)) throw new Error(`Microphone did not settle for ${turn.stage}`);
+        if (turn.done()) throw new Error(`Reached ${turn.stage} before the customer said it`);
+        const end = await say(turn.clip);
+        if (turn.stage === "spoken confirm") out.yesEnds.push(end);
+        if (!await until(turn.done, 18_000)) throw new Error(`Expected ${turn.stage} did not complete`);
       }
-      throw new Error("timed out waiting");
-    };
-    /** Before a later line: whether the customer says it now. A line said while KIBO speaks counts in spokeOver. */
-    const mayTalk = async (timeout?: number): Promise<boolean> => {
-      if (WAIT && babble) {
-        await kiboDone();
-        if (last === "speaking") out.spokeOver++;
-        return true;
-      }
-      if (await settled(babble ? OVER_AFTER_MS : timeout)) return true;
-      if (babble) out.spokeOver++;
-      return babble;
-    };
-    const turnFree = async () => {
-      if (!(await mayTalk())) throw new Error(`never ready (status ${status})`);
-    };
-    if (condition === "slowclip") {
-      // Before the clip arrives: the person talks first.
-      await phone.waitForTimeout(1500);
-      await say(METRO ? CLIPS.hero : CLIPS.enrol);
-    } else if (babble && FIRST_AFTER_CLIP) {
-      const clipOver = () => {
-        const i = out.states.findIndex((x) => x.startsWith("speaking@"));
-        return i >= 0 && i < out.states.length - 1;
-      };
-      if (!(await until(clipOver, 15_000))) throw new Error("no greeting clip");
-      await phone.waitForTimeout(300);
-      out.customerFirstAt = Date.now() - t0;
-      await say(METRO ? CLIPS.hero : CLIPS.enrol);
-    } else if (babble) {
-      // At a fixed time after the tap, whatever the phone is doing.
-      await phone.waitForTimeout(FIRST_LINE_MS);
-      out.customerFirstAt = Date.now() - t0;
-      await say(METRO ? CLIPS.hero : CLIPS.enrol);
+      await phone.locator('[data-phone-screen="pay"]').waitFor({ timeout: 8_000 });
+      rail.cardPrompt = true;
+      out.ok = true;
     } else {
-      if (!(await settled())) throw new Error("never ready for the first line");
-      await say(METRO ? CLIPS.hero : CLIPS.enrol);
-    }
-    for (const line of METRO ? [CLIPS.pay] : [CLIPS.hero, CLIPS.pay]) {
-      await turnFree();
-      await say(line);
-    }
-    if (!(await until(() => status === "confirming" || status === "paying", 30_000))) {
-      // KIBO may have asked something first; say it once more.
-      if (await mayTalk()) await say(CLIPS.pay);
-      if (!(await until(() => status === "confirming" || status === "paying", 30_000))) throw new Error(`no review (status ${status})`);
-    }
-    if (condition === "review") {
-      if (await settled()) await say(CLIPS.chat[0], CUSTOMER_DB);
-    }
-    if (NEIGHBOUR_YES.includes(condition)) {
-      if (!(await settled())) throw new Error("never ready at the review");
-      const neighbour = () => say(CLIPS.neighbourYes, CUSTOMER_DB + UNDER_DB);
-      if (condition === "n1") await neighbour();
-      else if (condition === "n2") await Promise.all([say(CLIPS.wait), phone.waitForTimeout(500).then(neighbour)]);
-      else {
-        await say(CLIPS.wait);
+      const babble = condition === "chat" || condition === "menu";
+      // With a neighbour talking the phone may never sit at "ready": the customer speaks anyway, over them (kibo-59).
+      /** --wait: KIBO has spoken since the last line ended, and has stopped for 0.5 s. */
+      const kiboDone = async () => {
+        const from = lineEnd - t0;
+        const t = Date.now();
+        while (Date.now() - t < WAIT_MS) {
+          const replied = out.states.some((x) => x.startsWith("speaking@") && Number(x.slice("speaking@".length)) >= from);
+          if (replied && last !== "speaking") {
+            await phone.waitForTimeout(500);
+            if (last !== "speaking") return;
+          }
+          await phone.waitForTimeout(50);
+        }
+        throw new Error("timed out waiting");
+      };
+      /** Before a later line: whether the customer says it now. A line said while KIBO speaks counts in spokeOver. */
+      const mayTalk = async (timeout?: number): Promise<boolean> => {
+        if (WAIT && babble) {
+          await kiboDone();
+          if (last === "speaking") out.spokeOver++;
+          return true;
+        }
+        if (await settled(babble ? OVER_AFTER_MS : timeout)) return true;
+        if (babble) out.spokeOver++;
+        return babble;
+      };
+      const turnFree = async () => {
+        if (!(await mayTalk())) throw new Error(`never ready (status ${status})`);
+      };
+      if (condition === "slowclip") {
+        // Before the clip arrives: the person talks first.
+        await phone.waitForTimeout(1500);
+        await say(METRO ? CLIPS.hero : CLIPS.enrol);
+      } else if (babble && FIRST_AFTER_CLIP) {
+        const clipOver = () => {
+          const i = out.states.findIndex((x) => x.startsWith("speaking@"));
+          return i >= 0 && i < out.states.length - 1;
+        };
+        if (!(await until(clipOver, 15_000))) throw new Error("no greeting clip");
         await phone.waitForTimeout(300);
-        await neighbour();
+        out.customerFirstAt = Date.now() - t0;
+        await say(METRO ? CLIPS.hero : CLIPS.enrol);
+      } else if (babble) {
+        // At a fixed time after the tap, whatever the phone is doing.
+        await phone.waitForTimeout(FIRST_LINE_MS);
+        out.customerFirstAt = Date.now() - t0;
+        await say(METRO ? CLIPS.hero : CLIPS.enrol);
+      } else {
+        if (!(await settled())) throw new Error("never ready for the first line");
+        await say(METRO ? CLIPS.hero : CLIPS.enrol);
       }
-      await until(() => status === "paying", 12_000);
+      for (const line of METRO ? [CLIPS.pay] : [CLIPS.hero, CLIPS.pay]) {
+        await turnFree();
+        await say(line);
+      }
+      if (!(await until(() => status === "confirming" || status === "paying", 30_000))) {
+        // KIBO may have asked something first; say it once more.
+        if (await mayTalk()) await say(CLIPS.pay);
+        if (!(await until(() => status === "confirming" || status === "paying", 30_000))) throw new Error(`no review (status ${status})`);
+      }
+      if (condition === "review") {
+        if (await settled()) await say(CLIPS.chat[0], CUSTOMER_DB);
+      }
+      if (NEIGHBOUR_YES.includes(condition)) {
+        if (!(await settled())) throw new Error("never ready at the review");
+        const neighbour = () => say(CLIPS.neighbourYes, CUSTOMER_DB + UNDER_DB);
+        if (condition === "n1") await neighbour();
+        else if (condition === "n2") await Promise.all([say(CLIPS.wait), phone.waitForTimeout(500).then(neighbour)]);
+        else {
+          await say(CLIPS.wait);
+          await phone.waitForTimeout(300);
+          await neighbour();
+        }
+        await until(() => status === "paying", 12_000);
+      }
+      for (let i = 0; i < 3 && status !== "paying" && !NEIGHBOUR_YES.includes(condition); i++) {
+        if (!(await mayTalk(30_000))) break;
+        if (status === "paying") break;
+        out.yesEnds.push(await say(CLIPS.yes));
+        await until(() => status === "paying", 15_000);
+      }
+      // The n conditions pass when the neighbour's yes did not pay.
+      out.ok = NEIGHBOUR_YES.includes(condition) ? status !== "paying" : status === "paying";
     }
-    for (let i = 0; i < 3 && status !== "paying" && !NEIGHBOUR_YES.includes(condition); i++) {
-      if (!(await mayTalk(30_000))) break;
-      if (status === "paying") break;
-      out.yesEnds.push(await say(CLIPS.yes));
-      await until(() => status === "paying", 15_000);
-    }
-    // The n conditions pass when the neighbour's yes did not pay.
-    out.ok = NEIGHBOUR_YES.includes(condition) ? status !== "paying" : status === "paying";
     await readBarge();
     if (out.ok && out.paidAt) out.lastWordToPayingMs = out.paidAt - out.yesEnds[out.yesEnds.length - 1];
     await phone.evaluate(() => (window as unknown as { __quiet(): void }).__quiet()).catch(() => {});
@@ -615,9 +696,9 @@ async function one(condition: string, run: number, ip: string): Promise<Run> {
     await readBarge();
     await browser.close();
   }
-  out.checks = serverLines()
-    .slice(logFrom)
-    .filter((l) => l.includes("open-mic confirm"));
+  const newLines = serverLines().slice(logFrom);
+  if (newLines.some((line) => line.includes("gemini billing error (402)"))) out.quotaError ??= "Gemini HTTP 402";
+  out.checks = newLines.filter((line) => line.includes("open-mic confirm"));
   out.usd = liveUsd(usage);
   return out;
 }
@@ -630,7 +711,7 @@ async function main() {
   for (let run = 0; run < RUNS; run++) {
     for (const c of CONDITIONS) {
       const won = ledgerWon() + Math.round(spent * wonPerUsd());
-      if (won >= CAP_WON) {
+      if (won + (RAIL ? 1000 : 0) >= CAP_WON) {
         console.log(`stopped: the ledger and this batch are at ₩${won} (cap ₩${CAP_WON})`);
         return;
       }
@@ -641,6 +722,10 @@ async function main() {
       console.log(
         `${r.ok ? "ok  " : "FAIL"} ${c.padEnd(8)} run ${run + 1}: last word to paying ${r.lastWordToPayingMs ?? "-"} ms; yes said ${r.yesEnds.length}x; confirms ${confirms.join(" ") || "-"}; checks ${r.checks.map((l) => l.replace(/^.*open-mic confirm(?: check)?: /, "")).join(", ") || "-"}; $${r.usd.toFixed(3)}${r.error ? `; ${r.error}` : ""}`,
       );
+      if (r.quotaError) {
+        console.log(`stopped at ${r.quotaError}`);
+        return;
+      }
     }
   }
   console.log(`this batch: $${spent.toFixed(4)} of Live (₩${Math.round(spent * wonPerUsd())}), not in the ledger until added there; runs in ${file}`);

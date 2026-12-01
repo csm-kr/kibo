@@ -337,6 +337,8 @@ Pages: `/kiosk?k=<kioskId>` (`&demo=1` shows the tap counter and timer; on a lan
 | `startTouch` | | ✓ | `idle → ordering`; in `connected` or `ordering` accepted without a change |
 | `setDineOption` | ✓ | ✓ | `connected → ordering` (kiosk also from `idle`), or update in `ordering` or `confirming`; a change in `confirming` adds 1 to `cartVersion`, because the confirm card shows the dine option. `BAD_REQUEST` on a kiosk without `dineOptions` (tickets); `offerChoices` with a dine choice is refused there too |
 | `addToCart`, `updateCart`, `removeFromCart` | ✓ | ✓ | `ordering`; from `connected` the first cart change moves to `ordering` (the dine option can come later; `requestCheckout` asks for it); in `confirming` the change sends the session back to `ordering` |
+| `planRailTrip`, `bookRailRoute` | ✓ | ✓ | `jp_transfer` only. A search compares routes from Kohaku Central with the customer's transfer and express constraints; it keeps the cart unchanged. A booking must select an id and timestamp from the current quote. It adds a party of one to seven passengers in one cart change. |
+| `addTransferTickets` | ✓ | ✓ | Legacy development quotes at `jp_transfer`. This command serves only the two original catalog items. |
 | `clearCart` | | ✓ | `ordering` or `confirming` → `ordering` with an empty cart (kiosk "clear all") |
 | `undoLastChange` | ✓ | ✓ | not in `paying` or `paid` |
 | `offerChoices` | ✓ | | any state before `paying` |
@@ -468,6 +470,8 @@ Mutating tools return the updated cart, so no separate summary tool is needed. T
 |---|---|---|
 | `setDineOption(option)` | Dine-in / take-out | A4 |
 | `addToCart(itemId, variant, qty, selections)` | Add; server checks option rules (required, counts, hours, sold out) and price. Missing choices come back structured so the AI can call `offerChoices` | A6 |
+| `planRailTrip(destination, via?, adults, children, trip, maxTransfers?, allowExpress?)` | Return and show the latest quote, using the same named stations, line graph and party fares as the kiosk. | A6 |
+| `bookRailRoute(routeId, quoteAt)` | Add the quoted party on the chosen route in one transaction. The dynamic route item resolves from the network, so the cart and its receipt show the original route and amounts. | A6 |
 | `updateCart(lineId, changes{qty?, variant?, selections?})` | **Edit an existing line** ("make the fries large") | A7 |
 | `removeFromCart(lineId)` | Remove | |
 | `undoLastChange()` | Revert the last change; the phone's [Undo] uses the same path | Heuristic 3 |

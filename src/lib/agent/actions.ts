@@ -52,6 +52,10 @@ export function agentAction(name: string, rawArgs: unknown, outcome: ActionOutco
     const cmd = toolCallToCommand(name, rawArgs);
     tool = cmd.type;
     args = idsOnly(cmd.args) as Record<string, unknown>;
+    if (cmd.type === "planRailTrip") {
+      delete args.destination;
+      delete args.via;
+    }
   } catch {
     // A made-up tool name or bad arguments: the name is model text, so it is not shown.
   }

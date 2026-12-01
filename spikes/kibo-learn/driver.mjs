@@ -201,7 +201,7 @@ export async function newTappables(page, before) {
   return page.evaluate(NEW_TAPPABLES, [...before]);
 }
 
-// One primitive step. Ops: click, check, clickIfVisible, openReview. Target by label (preferred), role+name, or text,
+// One primitive step. Target by label (preferred), role+name, or text,
 // optionally narrowed by "within". A payment or checkout control is never clicked (isForbidden in plan.mjs, plus
 // opts.forbidden). openReview is the one exception: it taps only the kiosk's order button (isReviewOpener).
 export async function act(page, step, opts = {}) {
@@ -225,6 +225,14 @@ export async function act(page, step, opts = {}) {
   if (opts.inspect) await opts.inspect(page, loc, step, opts.kind ?? 'step');
   if (step.op === 'clickIfVisible') return loc.click({ timeout: 2000 });
   if (step.op === 'check') return loc.check({ timeout: 3000 });
+  if (step.op === 'uncheck') return loc.uncheck({ timeout: 3000 });
+  if (step.op === 'fill') {
+    if (!await loc.and(page.locator('input[type="search"], input[type="text"], input:not([type])')).count()) {
+      throw new Error('fill requires a search or text input');
+    }
+    return loc.fill(step.value, { timeout: 3000 });
+  }
+  if (step.op === 'select') return loc.selectOption({ label: step.value }, { timeout: 3000 });
   return loc.click({ timeout: 3000 });
 }
 

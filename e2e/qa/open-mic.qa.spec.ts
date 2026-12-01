@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { command } from "../helpers";
+import { TRANSFER_UNSPECIFIED } from "../../src/lib/kiosk/transfer";
 import { PHONE, qaState, type Findings } from "./checks";
 
 // VOICE_INPUT=open (ADR-014, docs/ARCHITECTURE.md "Speaker-aware listening"): the phone listens without a press. The
@@ -86,6 +87,7 @@ async function fakeLive(page: Page) {
   // A reply spoken (speak) and not yet ended: like Live, the first audio from the phone during it interrupts it
   // (serverContent.interrupted, about 0.2 s later, as Live's own voice activity detection does; run 1, 11-27).
   let replying = false;
+  let callId = 0;
   await page.routeWebSocket(/generativelanguage\.googleapis\.com/, (ws) => {
     let setup = false;
     ws.onMessage((m) => {
@@ -135,9 +137,9 @@ async function fakeLive(page: Page) {
       }
     },
     /** Live heard the words and calls a tool for them. */
-    call: (heard: string, name: string) => {
+    call: (heard: string, name: string, args: object = {}) => {
       send({ serverContent: { inputTranscription: { text: heard } } });
-      send({ toolCall: { functionCalls: [{ id: "c1", name, args: {} }] } });
+      send({ toolCall: { functionCalls: [{ id: `c${++callId}`, name, args }] } });
     },
   };
 }
@@ -655,3 +657,54 @@ test.describe("the metro ticket machine with the open microphone (VOICE_INPUT=op
     expect((await confirm).postDataJSON().heard).toMatchObject({ own: true, text: "네." });
   });
 });
+
+for (const room of ["quiet", "nearby chatter"] as const) {
+  test(`the rail trip reaches the card prompt through spoken checkout in ${room}`, async ({ page, request }) => {
+    const live = await fakeLive(page);
+    await openPhone(page, request, "jp_transfer");
+    const start = page.getByRole("button", { name: /Turn on the microphone|마이크 켜기/ });
+    await start.click();
+
+    async function turn(clipName: string, words: string, type: string, args: object = {}, status = 200) {
+      await expect(mic(page)).toHaveAttribute("data-voice-state", "ready");
+      const endsBefore = live.sent().filter((entry) => entry === "end").length;
+      const speech = say(page, clipName, -26);
+      if (room === "nearby chatter") {
+        await Promise.all([speech, say(page, "chat-Fenrir-ko", -36)]);
+      } else {
+        await speech;
+      }
+      await expect.poll(() => live.sent().filter((entry) => entry === "end").length, { timeout: 6000 }).toBeGreaterThan(endsBefore);
+      const sent = page.waitForResponse((r) => r.url().endsWith("/api/command") && r.request().postDataJSON()?.type === type);
+      live.call(words, type, args);
+      const result = await sent;
+      expect(result.status(), type).toBe(status);
+      if (type === "confirmCheckout") {
+        expect(result.request().postDataJSON().heard).toMatchObject({ own: true, text: words });
+      }
+      live.answer(words);
+      return result.json();
+    }
+
+    // The real audio drives the microphone and gate. The fake Live supplies the transcript and tools.
+    const quote = await turn("rail-order-ko", TRANSFER_UNSPECIFIED.ko, "planRailTrip", {
+      destination: "시라나미 공항", adults: 2, children: 1, trip: "round_trip", maxTransfers: 1, allowExpress: false,
+    });
+    expect(quote.cart).toEqual([]);
+    expect(quote.result.railTrip.routeIds).toHaveLength(3);
+    const chosen = await turn("rail-cheap-ko", "가장 저렴한 경로로 주세요.", "bookRailRoute", {
+      routeId: quote.result.railTrip.routeIds[1], quoteAt: quote.result.railTrip.at,
+    });
+    expect(chosen.cart.map((line: { qty: number }) => line.qty)).toEqual([2, 1]);
+    expect(chosen.total).toBe(2440);
+    await turn("rail-pay-ko", "결제할게요.", "requestCheckout");
+    await expect(page.locator("[data-phone-screen]")).toHaveAttribute("data-phone-screen", "confirm");
+    if (room === "nearby chatter") {
+      const mixed = await turn("rail-yes-ko", "네, 결제해 주세요. 점심은 뭐 먹을까?", "confirmCheckout", {}, 409);
+      expect(mixed.error.code).toBe("CONFLICT");
+      await expect(page.locator("[data-phone-screen]")).toHaveAttribute("data-phone-screen", "confirm");
+    }
+    await turn("rail-yes-ko", "네, 결제해 주세요.", "confirmCheckout");
+    await expect(page.locator("[data-phone-screen]")).toHaveAttribute("data-phone-screen", "pay");
+  });
+}

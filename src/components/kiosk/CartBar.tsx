@@ -27,6 +27,7 @@ export function CartBar(props: {
   onOrder(): void;
   /** Standalone /kiosk: [처음으로], first in the button row (bottom left). */
   startOver?: ReactNode;
+  compactWhenEmpty?: boolean;
 }) {
   const { kiosk, lines } = props;
   const { locale, domain } = kiosk;
@@ -59,6 +60,15 @@ export function CartBar(props: {
     if (top - 8 < el.scrollTop) el.scrollTop = top - 8;
     else if (bottom + 8 > el.scrollTop + el.clientHeight) el.scrollTop = bottom + 8 - el.clientHeight;
   }, [props.ringLineId, props.ringKey, lines.length]);
+  if (props.compactWhenEmpty && lines.length === 0) {
+    return (
+      <section aria-label={localName(vocabularyOf(kiosk).cart, locale)}
+        className="relative z-10 flex flex-none flex-wrap items-center justify-between gap-4 rounded-t-[32px] bg-white px-6 py-4 shadow-card">
+        <p className="k-text-40 text-[#4B463F]">{kt("cartEmpty", locale, domain)}</p>
+        {props.startOver}
+      </section>
+    );
+  }
   return (
     // A white panel lifted over the menu, like a real kiosk's cart drawer (14-final:2).
     <section

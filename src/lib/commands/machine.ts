@@ -1,4 +1,6 @@
 import { findItem, isAvailableNow } from "@/lib/adapters/catalog";
+import { MAX_RAIL_TRANSFERS, ORIGIN_ID, routesTo, stationByName } from "@/lib/kiosk/railNetwork";
+import { TRANSFER_KIOSK_ID, transferTicketLines } from "@/lib/kiosk/transfer";
 import type { KioskData } from "@/types/menu";
 import type {
   Actor,
@@ -7,6 +9,7 @@ import type {
   ChangeKind,
   DineOption,
   PendingBridgeCommand,
+  RailTrip,
   Session,
   SessionStatus,
   Source,
@@ -46,6 +49,8 @@ export interface CommandContext {
 export const CONFIRM_AGAIN = "That did not sound like a yes from the customer. Ask once whether to pay now.";
 
 export interface CommandResult {
+  railTrip?: RailTrip;
+  railSearch?: "unknown_destination" | "no_matching_route";
   upsell?: { offerItemIds: string[] };
   lineId?: string;
   /** Learned kiosks: accepted and waiting for the bridge to replay it. */
@@ -150,6 +155,23 @@ function isConfirmed(s: Session, cmd: Command, ctx: CommandContext): boolean {
   );
 }
 
+function addParty(
+  s: Session,
+  cmd: Pick<Command, "source" | "utteranceSeq">,
+  ctx: CommandContext,
+  routeId: string,
+  { adults, children, trip }: Pick<RailTrip, "adults" | "children" | "trip">,
+): Session {
+  let cart = s.cart;
+  let lineId: string | null = null;
+  for (const line of transferTicketLines(trip, adults, children)) {
+    const added = addLine(ctx.kiosk, cart, { itemId: routeId, qty: line.qty, selections: { ticket: [line.optionId] } }, ctx.now, ctx.newLineId);
+    cart = added.cart;
+    lineId = added.lineId;
+  }
+  return withCart(s, cmd.source, ctx, { cart, undoStack: pushUndo(s), lineId, kind: "add", itemId: routeId, turn: cmd.utteranceSeq });
+}
+
 function transition(s: Session, cmd: Command, ctx: CommandContext): { next: Session; result: CommandResult } {
   const k = ctx.kiosk;
   switch (cmd.type) {
@@ -164,7 +186,53 @@ function transition(s: Session, cmd: Command, ctx: CommandContext): { next: Sess
       return { next: withDineOption(s, cmd.args.option), result: {} };
     }
 
+    case "planRailTrip": {
+      if (k.kioskId !== TRANSFER_KIOSK_ID) throw new CommandError("BAD_REQUEST", "This machine does not plan rail connections.");
+      requireStatus(s, CART_EDITABLE, "Please start an order first.");
+      const { destination, via, maxTransfers = MAX_RAIL_TRANSFERS, allowExpress = true, adults, children, trip } = cmd.args;
+      const station = stationByName(destination);
+      const transfer = via ? stationByName(via) : undefined;
+      if (!station || station.id === ORIGIN_ID || (via && !transfer)) {
+        return { next: { ...s, railTrip: null, pendingChoice: null }, result: { railSearch: "unknown_destination" } };
+      }
+      const routes = routesTo(station.id, { maxTransfers, allowExpress, viaId: transfer?.id });
+      if (!routes.length) {
+        return { next: { ...s, status: "ordering", railTrip: null, pendingChoice: null }, result: { railSearch: "no_matching_route" } };
+      }
+      const routeIds = routes.map((route) => route.id);
+      const railTrip = { at: ctx.now, destinationId: station.id, ...(transfer ? { viaId: transfer.id } : {}), maxTransfers, allowExpress, routeIds, adults, children, trip };
+      const pendingChoice: Session["pendingChoice"] = {
+        templateId: "pick_item",
+        choices: routeIds.map((id) => ({ kind: "item", id })),
+      };
+      return { next: { ...s, status: "ordering", railTrip, pendingChoice }, result: { railTrip } };
+    }
+
+    case "bookRailRoute": {
+      if (k.kioskId !== TRANSFER_KIOSK_ID) throw new CommandError("BAD_REQUEST", "This machine does not sell connecting tickets.");
+      requireStatus(s, CART_EDITABLE, "Please start an order first.");
+      if (!s.railTrip || s.railTrip.at !== cmd.args.quoteAt || !s.railTrip.routeIds.includes(cmd.args.routeId)) throw new CommandError("CONFLICT", "Choose a route from the latest search.");
+      return { next: { ...addParty(s, cmd, ctx, cmd.args.routeId, s.railTrip), railTrip: null }, result: {} };
+    }
+
+    case "addTransferTickets": {
+      if (k.kioskId !== TRANSFER_KIOSK_ID) throw new CommandError("BAD_REQUEST", "This machine does not sell connecting tickets.");
+      requireStatus(s, CART_EDITABLE, "Please start an order first.");
+      const { routeId } = cmd.args;
+      if (routeId === undefined) {
+        throw new CommandError("NEEDS_CHOICE", "Which station would you like to transfer at?", {
+          templateId: "pick_item",
+          choices: k.items.map((item) => ({ kind: "item", id: item.itemId })),
+        });
+      }
+      if (!k.items.some((item) => item.itemId === routeId)) throw new CommandError("BAD_REQUEST", "That connection is not sold here.");
+      return { next: addParty(s, cmd, ctx, routeId, cmd.args), result: {} };
+    }
+
     case "addToCart": {
+      if (k.kioskId === TRANSFER_KIOSK_ID && cmd.args.itemId.startsWith("rail_")) {
+        throw new CommandError("BAD_REQUEST", "Choose a route from the latest search.");
+      }
       requireStatus(s, CART_EDITABLE, "Please start an order first.");
       const { cart, lineId } = addLine(k, s.cart, cmd.args, ctx.now, ctx.newLineId);
       let next = withCart(s, cmd.source, ctx, { cart, undoStack: pushUndo(s), lineId, kind: "add", itemId: cmd.args.itemId, turn: cmd.utteranceSeq });
@@ -445,6 +513,7 @@ export function applyCommand(
   // showMenu answers nothing: the AI shows the burgers on the kiosk while it asks which one. Nor does setKioskLanguage.
   const keepsChoice =
     cmd.type === "offerChoices" ||
+    cmd.type === "planRailTrip" ||
     cmd.type === "showMenu" ||
     cmd.type === "setKioskLanguage" ||
     cmd.type === "bridgeReport" ||

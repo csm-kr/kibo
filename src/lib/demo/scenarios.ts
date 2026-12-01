@@ -1,3 +1,4 @@
+import { TRANSFER_KIOSK_ID, TRANSFER_UNSPECIFIED } from "@/lib/kiosk/transfer";
 import type { TemplateId } from "@/lib/commands/errors";
 import type { Session, SessionStatus } from "@/types/session";
 
@@ -332,7 +333,30 @@ const BUNSIK: Scenario[] = [
   },
 ];
 
-const BY_KIOSK: Record<string, Scenario[]> = { malo: MALO, airport_rail: AIRPORT_RAIL, doughhouse: DOUGHHOUSE, bunsik: BUNSIK, jp_metro: JP_METRO };
+const JP_TRANSFER: Scenario[] = [{
+  id: "choose-transfer",
+  kioskId: TRANSFER_KIOSK_ID,
+  persona: JIHO,
+  title: { en: "Two fares to one station", ko: "한 역, 두 가지 운임" },
+  goal: { en: "Choose a transfer for two adults and one child.", ko: "어른 두 명과 어린이 한 명이 갈아탈 역을 골라요." },
+  tags: ["ordering", "grounding"],
+  steps: [
+    {
+      say: TRANSFER_UNSPECIFIED,
+      watch: { en: "KIBO compares eligible connections. The ticket cart stays empty.", ko: "기보가 조건에 맞는 환승 경로를 비교해요. 승차권은 아직 담기지 않아요." },
+      done: { kind: "choicesOffered", templateId: "pick_item" },
+    },
+    {
+      say: { en: "Book the cheaper route, please.", ko: "더 저렴한 경로로 주세요." },
+      watch: { en: "The adult and child tickets appear for the selected route.", ko: "선택한 경로의 어른과 어린이 승차권이 표시돼요." },
+      done: { kind: "cartLines", count: 2 },
+    },
+    { say: { en: "I'll pay.", ko: "결제할게요." }, watch: CONFIRM_CARD, done: { kind: "status", status: "confirming" } },
+  ],
+  stopBeforePay: true,
+}];
+
+const BY_KIOSK: Record<string, Scenario[]> = { malo: MALO, airport_rail: AIRPORT_RAIL, doughhouse: DOUGHHOUSE, bunsik: BUNSIK, jp_metro: JP_METRO, [TRANSFER_KIOSK_ID]: JP_TRANSFER };
 
 export function scenariosFor(kioskId: string): Scenario[] {
   return Object.hasOwn(BY_KIOSK, kioskId) ? BY_KIOSK[kioskId] : [];
