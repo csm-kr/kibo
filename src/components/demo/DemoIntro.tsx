@@ -34,7 +34,8 @@ export function DemoIntro(props: {
   onStart(): void;
 }) {
   const places = offeredPlaces(props.kioskId);
-  const showLearn = !places.some((env) => env.learned);
+  // The KIBO Learn card takes the fourth place only while no learned or preview kiosk is selected (I-568).
+  const showLearn = places.every((env) => !env.learned && !env.preview);
   return (
     // Inside the /demo frame, whose top bar carries the KIBO mark and the place tabs.
     // py-4 and the gaps below keep D1 whole at 1280×720 under the top bar (#1 E). The intro column is 360px, so the

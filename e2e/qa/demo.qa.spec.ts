@@ -775,3 +775,16 @@ const learnedEndInView = (page: Page) => async () => {
     .toEqual({ gapToAppBar: true, aboveFade: true });
   await expectPhoneEdgeFaded(page, "D3 learned");
 };
+
+test.describe(() => {
+  test.use({ extraHTTPHeaders: { "X-Forwarded-For": "192.0.2.232" } });
+
+  // The connecting-ticket machine is a preview place opened by its own link: its card takes the fourth place and the
+  // KIBO Learn card gives way, as for a learned kiosk (I-568).
+  test("D1 with the connecting-ticket machine selected", async ({ page }, info) => {
+    await page.goto("/demo?k=jp_transfer");
+    await expect(page.locator("[data-place-card][aria-current]")).toContainText("Japan rail connections", { timeout: 60_000 });
+    await expect(page.locator("[data-place-card]")).toHaveCount(4);
+    await check(page, info, "D1-intro-transfer", undefined, [{ width: 1280, height: 720 }, { width: 1366, height: 768 }, VIEWPORTS[0]]);
+  });
+});
