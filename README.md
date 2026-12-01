@@ -31,6 +31,18 @@ Self-order kiosks leave many people out: older adults, people with low vision, t
 
 <sub>The live `/demo` with "Try it on this screen": kiosk, phone and every Gemini tool call side by side. With **Start**, the laptop is the kiosk and you order on your own phone.</sub>
 
+## What the finale build adds (12-01)
+
+Production has served the finale build since 2026-12-01 (Cloud Run revision `kibo-00065-sap`). Everything above and below that carries a date before 11-27 was measured on the round-1 build and has not been re-measured.
+
+- **Talk without pressing.** A queue is loud. The phone listens on its own: your first turn sets your level, the greeting only sets the room's floor, and quieter speech nearby is kept from Gemini (`src/lib/voice/openMic.ts`). Holding the mic button still works and wins over the gate.
+- **Talk over KIBO.** While you order, your voice stops KIBO's reply. Not at the payment review: in the 11-27 run a short pay line said over KIBO was cut 0 of 9 times, and echo on a real phone is not measured.
+- **Hello at the tap.** Once the microphone is allowed, a recorded greeting plays at the tap while Gemini Live connects.
+- **A spoken yes is checked.** At the review, Gemini Flash-Lite must find a confirmation and nothing else in the words before the payment step opens (`src/lib/agent/confirmCheck.ts`; 105 of 105 right on text fixtures, [`evidence/confirm-check.json`](evidence/confirm-check.json)). **It does not prove who spoke:** with the customer silent, a neighbour's yes was accepted 4 of 4 times in our test (open, I-517 in [`docs/ISSUE.md`](docs/ISSUE.md)). The customer still puts their own card in.
+- **A third place.** KOHAKU METRO, a Japanese-subway-style ticket machine in Japanese, English and Korean: `/kiosk?k=jp_metro`.
+
+What we measured, and its limits (synthetic voices, no room, no phone; [`docs/plan/BLOG.md`](docs/plan/BLOG.md)): on the bench of 11-27 (a script feeding Gemini Live directly, bystanders 10 dB quieter) a perfect press was right in 64 of 80 orders and the gate without a press in 45 of 80, so a press still does better; the gate as shipped has only a small run (12 of 24). With a neighbour talking from the tap, KIBO answered the neighbour first 0 of 24 times (24 of 24 before).
+
 ## Why it matters
 
 - **1 in 6** people in the world will be 60 or over by 2030 ([WHO, 2025](https://www.who.int/news-room/fact-sheets/detail/ageing-and-health)).
@@ -84,7 +96,7 @@ Full table, methods and limits: [Results](#results), [Known limits](#known-limit
 ## Try it in 60 seconds
 
 **With your own phone (`/demo`, the default):**
-1. On a laptop, open [`/demo`](https://kibo-407514467119.asia-northeast3.run.app/demo), pick a place (the burger shop or the airport rail ticket machine) and press **Start**. The laptop becomes the kiosk: it shows the kiosk alone, with its QR and 6-digit code.
+1. On a laptop, open [`/demo`](https://kibo-407514467119.asia-northeast3.run.app/demo), pick a place (the burger shop, the airport rail ticket machine or the metro ticket machine) and press **Start**. The laptop becomes the kiosk: it shows the kiosk alone, with its QR and 6-digit code.
 2. Scan the QR with your phone's camera (or open **kibo-2026.web.app** and type the code), and allow the microphone.
 3. Talk. On the burger shop, for example: "Two cheeseburger sets for here, with large fries: one zero cola, no pickles, the other a cider." Then "That's all, I'll pay." The AI opens the order review on both screens, and confirms it on your next "yes" ("Yes, pay now.") or your tap on **Yes, pay now**, never by itself.
 4. Pay on the kiosk: after your yes on the phone, the kiosk picks 카드 (Card) by itself and shows its card step; tap 카드 넣기 (Insert card). The caption above the kiosk says each step in English. No real payment happens.
@@ -94,7 +106,7 @@ In one recorded take on production (10-16, `/kiosk` and the phone web app, a syn
 
 **No phone at hand: "Try it on this screen"** on `/demo` opens the same place with a phone drawn beside the kiosk. Tap an example sentence, say it or type your own. What the AI changed lights up on the kiosk, with an English subtitle under the Korean screen, and "What the AI did" lists every Gemini tool call and the server's answer. Tap **Yes, pay now** yourself, then the card stand-in under the kiosk.
 
-The kiosk on its own is at [`/kiosk`](https://kibo-407514467119.asia-northeast3.run.app/kiosk); `/kiosk?k=airport_rail` is the ticket machine, whose start screen also offers 日本語.
+The kiosk on its own is at [`/kiosk`](https://kibo-407514467119.asia-northeast3.run.app/kiosk); `/kiosk?k=airport_rail` is the ticket machine, whose start screen also offers 日本語; `/kiosk?k=jp_metro` is the metro ticket machine.
 
 ## What Gemini does, and where
 
@@ -249,6 +261,7 @@ All test kiosks are synthetic web kiosks built by separate AI agents, one run ea
 - **Learned kiosks support fewer edits:** no line edits (remove and add instead), undo only of the last add, payment on the kiosk itself; per-person prices and count options are still weak ([`docs/KIBO_LEARN.md`](docs/KIBO_LEARN.md)).
 - **Languages:** the seven AI-only languages were tested by typing ([`evidence/live-languages.json`](evidence/live-languages.json)); of them, Japanese is also tested by voice (3 runs; one reply came in Korean, I-377), and the other six are not tested by speech. On the ticket machine's 日本語 screen, KIBO's English step line still names the Korean payment buttons (I-389).
 - **Virtual payment.** No real payment, POS, coupons or memberships.
+- **Loud places.** The no-press listening is measured with synthetic voices mixed digitally, not with a phone in a room; a spoken yes is not tied to the speaker (I-517). See "What the finale build adds".
 - **Automated measurements.** Voice latency used a synthetic voice on a laptop; real-phone and human touch-vs-voice timings are not measured yet. The voice-only order through payment is one recorded take with a synthetic voice ([`evidence/voice-only-hero.json`](evidence/voice-only-hero.json)).
 - Open issues are logged in [`docs/ISSUE.md`](docs/ISSUE.md).
 
