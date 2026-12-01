@@ -76,5 +76,11 @@
   "calls": 19,
   "usd": 0.01,
   "note": "12-02 KST 07:26 to 07:28, kibo-0b: production-shaped text calls timed on both paths while the deep-health probe timed out (12 planned; the first run's API-key lines were lost to an output filter, so the 7 key calls ran again). gemini-3.8-flash thinking low (9 calls, under 300 tokens each), gemini-3.5-flash-lite JSON confirm (6), 1-token probe on the key (4). Upper bound $0.01, not metered."
+ },
+ "promotion-checks-1202": {
+  "sessions": 28,
+  "calls": 122,
+  "usd": 2.02,
+  "note": "12-02 07:33 to 08:37 KST, the two production moves (kibo-00077-dac, kibo-00084-qix) and the vertex-first build on the 0% tag. Live, metered by rehearse-open, 12 sessions = $0.9744: production 07:35 (3, $0.2966), kibo-00080-piq (3, $0.244), kibo-00083-yan (3, $0.249), production 08:31 (3, $0.225); their 12 confirm checks at $0.001 each, not metered. npm run rehearse on production twice, 16 short sessions, not metered, estimated at $0.03 each = $0.48. Text agent, not metered: two interleaved timing runs (40 typed turns, about 80 calls), 9 typed orders on deployed revisions (about 25 calls) and 5 single asks, about 110 calls at the 12-01 night's upper-bound rate of $0.005 a call = $0.55."
  }
 }
