@@ -370,7 +370,7 @@ test.describe(() => {
   });
 });
 
-test("D1: three equal place cards two to a row, the direct kiosks only, descriptions on one line, no dark outlines, a balanced headline (#1 6, I-414, I-426)", async ({ page }) => {
+test("D1: the three direct kiosks and the learning run as four equal cards two to a row, descriptions on one line, no dark outlines, a balanced headline (#1 6, I-414, I-426, I-556)", async ({ page }) => {
   await page.goto("/demo");
   await expect(page.getByRole("button", { name: "Try it on this screen" })).toBeVisible({ timeout: 60_000 });
   for (const vp of SIZES) {
@@ -395,7 +395,7 @@ test("D1: three equal place cards two to a row, the direct kiosks only, descript
           titleLines: Math.round(title.getBoundingClientRect().height / lh),
         };
       });
-      // No card or link leads to a learned kiosk or its /learn run from the default D1 (I-426).
+      // No card or link leads to a learned kiosk from the default D1 (I-426); the one /learn link is the learning run card (I-556).
       const learnedLinks = [...intro.querySelectorAll("a")]
         .map((a) => a.getAttribute("href") ?? "")
         .filter((h) => /doughhouse|bunsik|^\/learn/.test(h));
@@ -435,16 +435,17 @@ test("D1: three equal place cards two to a row, the direct kiosks only, descript
         lone,
       };
     });
-    expect(m.cards, at).toBe(3);
-    expect(m.names, at).toEqual(["Burger shop", "Airport rail", "Japan metro"]);
-    expect(m.learnedLinks, `${at}: links to learned kiosks`).toEqual([]);
+    expect(m.cards, at).toBe(4);
+    expect(m.names, at).toEqual(["Burger shop", "Airport rail", "Japan metro", "KIBO Learn"]);
+    expect(m.learnedLinks, `${at}: links to learned kiosks or runs`).toEqual(["/learn/bunsik"]);
     expect(m.hidden, `${at}: D1 cut under the fold`).toBeLessThanOrEqual(0);
     if (vp.width >= 900) {
-      const [a, b, c] = m.each;
-      // Side by side: a row of two cards, and the third under the first.
-      expect(a.top === b.top, `${at}: card tops ${m.each.map((e) => e.top).join(", ")}`).toBe(true);
+      const [a, b, c, d] = m.each;
+      // Side by side: two rows of two cards.
+      expect(a.top === b.top && c.top === d.top, `${at}: card tops ${m.each.map((e) => e.top).join(", ")}`).toBe(true);
       expect(c.top, `${at}: the third card starts a second row`).toBeGreaterThan(a.top + a.h);
       expect(Math.abs(a.persona - b.persona), `${at}: description tops of the row ${a.persona}, ${b.persona}`).toBeLessThanOrEqual(1);
+      expect(Math.abs(c.persona - d.persona), `${at}: description tops of the row ${c.persona}, ${d.persona}`).toBeLessThanOrEqual(1);
       for (const e of m.each) {
         expect(Math.abs(e.w - a.w), `${at}: card widths ${m.each.map((x) => x.w).join(", ")}`).toBeLessThanOrEqual(1);
         expect(Math.abs(e.h - a.h), `${at}: card heights ${m.each.map((x) => x.h).join(", ")}`).toBeLessThanOrEqual(1);
@@ -460,4 +461,24 @@ test("D1: three equal place cards two to a row, the direct kiosks only, descript
   // The secondary button follows the phone design: tinted, no border (I-165).
   const phone = page.getByRole("button", { name: "Try it on this screen" });
   expect(await phone.evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el).borderTopWidth])).toEqual(["rgb(238, 240, 253)", "0px"]);
+});
+
+test("D1: the learning run card opens the bunsik shop's recorded run, never selects a place, and Back returns to D1 (I-556)", async ({ page }) => {
+  await page.goto("/demo?k=jp_metro");
+  await expect(page.getByRole("button", { name: "Try it on this screen" })).toBeVisible({ timeout: 60_000 });
+  const learn = page.locator("[data-learn-card]");
+  await expect(learn).toHaveAttribute("href", "/learn/bunsik");
+  await expect(learn).not.toHaveAttribute("aria-current", /.+/);
+  // Said on the card, so a judge does not take it for a live run; the heading does not call it a place (I-557).
+  await expect(learn).toContainText("recorded learning run");
+  await expect(page.getByRole("heading", { level: 2, name: "Try one of three places, or watch KIBO learn a fourth." })).toBeVisible();
+  // The selected place stays the metro, and the top bar's tabs stay the three places.
+  await expect(page.locator("[data-place-card][aria-current]")).toContainText("Japan metro");
+  const tabs = page.locator("[data-demo-topbar]").getByRole("navigation", { name: "Places" }).getByRole("link");
+  await expect(tabs).toHaveText(["Burger shop", "Airport rail", "Japan metro"]);
+  await learn.click();
+  await expect(page).toHaveURL(/\/learn\/bunsik$/, { timeout: 30_000 });
+  await page.goBack();
+  await expect(page).toHaveURL(/\/demo\?k=jp_metro$/);
+  await expect(page.locator("[data-learn-card]")).toBeVisible({ timeout: 30_000 });
 });
