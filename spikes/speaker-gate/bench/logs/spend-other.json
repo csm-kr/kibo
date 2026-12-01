@@ -60,9 +60,9 @@
   "note": "12-01 KST 14:55, after production moved to kibo-00067-mat (kibo-00065-sap plus VOICE_DAILY_PER_ADDRESS=120, the owner's value): npm run rehearse --runs 1 on the public address, 8 of 8 (4 cases x ko, en), short sessions not metered by the script, estimated at the bench's $0.03 a session ($0.09 a session would be the upper bound, $0.72)."
  },
  "transfer-relearn-1201": {
-  "sessions": 8,
-  "calls": 750,
-  "usd": 4.18,
-  "note": "12-01 KST evening, feat/jp-transfer-ticket (220 stations, the relearned recipe, the burger rule). Live, metered by rehearse-open: 2 sessions on the 0% tag kibo-00071-tuw ($0.1629), 3 on production kibo-00069-jev with the burger ($0.2907), 3 on the tag kibo-00072-yuc ($0.2254) = $0.679, plus 8 confirm checks at $0.001. Text on Vertex, not metered, estimated: about 750 calls (station-name sweeps, question lists for the two machines and the burger, two eval runs of 98 and 13 cases, typed whole orders) at the upper bound of about $0.0047 a call = $3.5; the learner's one exploration was 5,340 input and 292 output tokens (under $0.01). The usd figure is the upper bound."
+  "sessions": 28,
+  "calls": 1130,
+  "usd": 7.28,
+  "note": "12-01 evening to 12-02 01:30 KST, feat/jp-transfer-ticket (220 stations, the relearned recipe, the burger rules). Live, metered by rehearse-open, 20 sessions = $1.709: connecting tickets on the 0% tag 9 (kibo-00071-tuw 2, kibo-00072-yuc 3, kibo-00073-hab 2, kibo-00074-xef 2), burger on the tag 8 (3 Korean, 5 English), burger on production kibo-00069-jev 3; plus 21 confirm checks at $0.001. npm run rehearse on the tag: 8 short sessions not metered by the script, estimated at the bench's $0.03 a session ($0.24). Text on Vertex, not metered, estimated: about 1,130 calls (station-name sweeps, question lists for the two machines and the burger, full evals of 98 cases at 22:13, 00:00, 00:24 and 00:55 plus reruns of single cases, typed whole orders) at the upper bound of about $0.0047 a call = $5.31; the learner's one exploration was 5,340 input and 292 output tokens (under $0.01). The usd figure is the upper bound."
  }
 }
