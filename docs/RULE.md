@@ -197,3 +197,14 @@ When an issue class in `docs/ISSUE.md` is seen for the **3rd time**, it becomes 
 - From: `out-of-data-request` — I-258 (seen 10-15/15-judge-fixes:1), I-398 (10-17/session), I-551 (12-01/session)
 - Why: three times the model took the "information the data lacks: call staff" rule for something the kiosk knew or could say plainly: a destination by its common name, cash at a card-only kiosk, and the ticket machine's own station. Telling the model a fact ("this machine is in Ueno") is not telling it to answer the question about it.
 - Check: when a kiosk or a kind of kiosk data is added or changed, list the questions a customer at that machine asks first (where am I, where can I go, how much, how long, how do I pay, where is the toilet), write for each either the instruction line that answers it from the data or its place in the list that goes to staff, and ask each one on the real model in Korean before the change is called done.
+
+### R-042 (proposed): Every command the agent can call has a server-written sentence for its success; a turn that changed the order never ends in the generic line
+- From: `generic-fallback` — I-253 (seen 10-14/15-judge-fixes:0), I-268 (10-15/15-judge-fixes:6), I-562 (12-01/session)
+- Why: three times an order that the server had applied was answered with "Sorry, could you say that again?" because the model gave no text (a deadline, a refusal after a first call) and the server had no words of its own for what was done; the third time the command was new (`bookRailRoute`) and nobody had added it to `summaryReply`. A user who repeats the order then doubles it or books against a quote that is gone.
+- Check: when a command is added to the agent's tools (`src/lib/agent/tools.ts`), add its case to `sentencesFor` in `src/lib/agent/quickReply.ts` and a test in `quickReply.test.ts` that an ok call with no model text gives a sentence naming what changed, in Korean and English.
+
+### R-043 (proposed): After changing a wording, a screen or a behaviour, find the assertions on the old one and run the whole suite of that kind before the commit
+- From: `stale-assertion` — I-277 (seen 10-15/16-judge-r3-fixes:3), I-527 (11-27/session), I-540 (11-28/session), I-560 (12-01/session)
+- Why: four times a change went in while a test still asserted what was there before (a reworded card, a QR that now covers a button, a hook that rightly sends nothing, an instruction sentence), and each was found later by someone running the full suite for another reason. On 12-01 a scripted edit to the test matched nothing and only one test file was run before the commit.
+- Check: before committing a change to user-facing text or to what a screen shows first, `git grep` the old text in `src/`, `e2e/` and `scripts/`; after a scripted edit count the new text (`grep -c`) instead of trusting the script; run `npm run test` whole (and the E2E spec of the touched screen), not one file.
+
