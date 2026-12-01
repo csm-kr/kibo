@@ -70,8 +70,8 @@
   ],
   "exploration": {
     "journey": {
-      "query": "白波空港",
-      "destination": "白波空港",
+      "query": "成田",
+      "destination": "成田",
       "adults": "2",
       "children": "1",
       "trip": "往復",
@@ -82,14 +82,14 @@
     },
     "fare": "3,140",
     "transfers": 1,
-    "option": "最速 39分 乗換 1回 3,140円 青葉線 朝日線 · 白帆 乗換",
+    "option": "最速 39分 乗換 1回 3,140円 青葉線 朝日線 · 錦糸町 乗換",
     "cartTotal": "3,140"
   },
   "model": "gemini-3.8-flash",
   "usage": {
-    "turns": 6,
-    "inputTokens": 8604,
-    "outputTokens": 479
+    "turns": 4,
+    "inputTokens": 5340,
+    "outputTokens": 292
   },
   "observations": [
     {
@@ -102,12 +102,12 @@
       "role": "searchbox",
       "name": "駅名から探す",
       "bind": "query",
-      "value": "白波空港"
+      "value": "成田"
     },
     {
       "op": "click",
       "role": "button",
-      "name": "白波空港",
+      "name": "成田",
       "bind": "destination"
     },
     {
@@ -159,12 +159,6 @@
     {
       "op": "click",
       "role": "button",
-      "name": "経路と運賃を比較",
-      "error": "nothing matches {\"op\":\"click\",\"role\":\"button\",\"name\":\"経路と運賃を比較\"} on this screen"
-    },
-    {
-      "op": "click",
-      "role": "button",
       "name": "最速",
       "bind": "rank",
       "exact": false
@@ -173,21 +167,13 @@
       "op": "click",
       "role": "button",
       "name": "この経路のきっぷを追加"
-    },
-    {
-      "op": "click",
-      "role": "button",
-      "name": "最速",
-      "bind": "rank",
-      "exact": false,
-      "error": "locator.waitFor: Timeout 5000ms exceeded."
     }
   ],
   "runs": [
     {
       "journey": {
-        "query": "白波空港",
-        "destination": "白波空港",
+        "query": "成田",
+        "destination": "成田",
         "adults": "2",
         "children": "1",
         "trip": "往復",
@@ -198,30 +184,30 @@
       },
       "fare": "3,140",
       "transfers": 1,
-      "option": "最速 39分 乗換 1回 3,140円 青葉線 朝日線 · 白帆 乗換",
+      "option": "最速 39分 乗換 1回 3,140円 青葉線 朝日線 · 錦糸町 乗換",
       "cartTotal": "3,140"
     },
     {
       "journey": {
-        "query": "白波空港",
-        "destination": "白波空港",
+        "query": "成田",
+        "destination": "成田",
         "adults": "1",
         "children": "0",
         "trip": "片道",
         "maxTransfers": "2",
         "expressOp": "check",
-        "via": "乗換駅 · 杜ヶ丘",
+        "via": "乗換駅 · 赤羽",
         "rank": "最安"
       },
       "fare": "490",
       "transfers": 1,
-      "option": "最安 48分 乗換 1回 490円 月見線 藤見線 · 杜ヶ丘 乗換",
+      "option": "最安 48分 乗換 1回 490円 月見線 藤見線 · 赤羽 乗換",
       "cartTotal": "490"
     },
     {
       "journey": {
-        "query": "なぎはま",
-        "destination": "凪浜",
+        "query": "ちば",
+        "destination": "千葉",
         "adults": "1",
         "children": "2",
         "trip": "片道",
@@ -232,7 +218,7 @@
       },
       "fare": "2,250",
       "transfers": 1,
-      "option": "最速 35分 乗換 1回 2,250円 月見線 空港特急 · 杜ヶ丘 乗換",
+      "option": "最速 35分 乗換 1回 2,250円 月見線 空港特急 · 赤羽 乗換",
       "cartTotal": "2,250"
     }
   ]

@@ -19,6 +19,8 @@ export async function openKiosk() {
   const browser = await chromium.launch({
     executablePath: process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
     headless: true,
+    // KIOSK_SLOWMO waits that many milliseconds between actions, so a recording can be followed by eye.
+    slowMo: Number(process.env.KIOSK_SLOWMO) || 0,
   });
   // KIOSK_VIDEO_DIR records the kiosk screen of this browser to a .webm there (written when the browser closes).
   const video = process.env.KIOSK_VIDEO_DIR;
