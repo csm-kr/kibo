@@ -1,6 +1,6 @@
 # KIBO goal
 
-Updated: 2026-11-27 · Next check: 2026-11-27 22:00 KST (results cut-off for the blog), 2026-11-29 (phone test), 2026-12-01 (freeze)
+Updated: 2026-12-01 · Next check: 2026-12-02 (the owner's phone test, then the freeze), 2026-12-04 08:00 SGT (warm-up order)
 
 - **Readers:** every session and agent working on KIBO (before choosing work, and after finishing it), and the owner.
 - **Purpose:** every task is chosen and judged against the same goal and number. The method is the `goal-lens` skill.
@@ -46,6 +46,7 @@ Updated: 2026-11-27 · Next check: 2026-11-27 22:00 KST (results cut-off for the
 | A3 | Recorded greeting played at the tap (11-27) | Tap to first sound: median 3,569 ms to 27 ms | Local server, headless Chromium, real Live; no phone yet | branch `feat/fast-hello`, `evidence/` |
 | B7 | Phone build with the open microphone, neighbour talking from the start (11-27) | Confirmed by voice 1 of 12, then 0 of 12 with the first rise rule and 0 of 12 with the mid-turn rise rule and the near reach-back (right cart 1 of 12); alone 6 of 6. Live answered the neighbour before the customer's first line in 12 of 12 each time, and in 11 of 12 of the last run the customer's order line lost its start under that reply | Local `next start`, synthetic voices, the harness speaks on a fixed clock; evidence not committed yet | branch `feat/field-open`, `evidence/open-mic-live/` (worktree) |
 | A4 | Phone build, the greeting clip's seconds taken as the room (bar 4 dB over it), same neighbour from the start (11-27) | KIBO answered the neighbour first 0 of 12 (was 12 of 12). A customer who waits for KIBO: right order confirmed by voice 10 of 12 (first line at 6.4 s) and 12 of 12 (first line 0.3 s after the greeting), no neighbour item, no wrong cart confirmed. Margin thin: the chat neighbour sits within about 2 dB of the bar in replays. A customer who talks over KIBO's reply: order line lost its start 12 of 12, right order confirmed 0 of 12 and 6 wrong carts confirmed (strict cart count; the reader's 1 of 12 counted a cart with no pickles on both sets). Korean, waiting customer (11-27): 12 of 12 confirmed by voice, neighbour first 0, not a gain over English (same tool-call pause). Voice barge-in on Live, synthetic voices with no echo of KIBO (11-27): after the interrupted fix `eeec73a`, cut orders whole 10 of 10, right order confirmed 10 of 12, wrong 0, neighbour-only cuts 0; a short pay line over KIBO never cut (9 of 9); offline the echo rule fails its bar (R2 to R4), so it is on only on the `barge` test tag (confirmed: the spoken yes accepted and the kiosk asked for the card; the runs stop there) | Local `next start`, headless (no echo cancellation, gain control or speaker path), synthetic voices, neighbour 10 dB under; pass lines set before the runs; the 4 dB margin was chosen on replays of the same conditions, so not a held-out result | branch `feat/field-open` `42d2522`, `evidence/open-mic-live/neighbour-first-ambient-lead{,-waits,-early}.jsonl` (`9f1548b`) |
+| A5 | The finale build promoted to production (12-01): no press, talk over KIBO, greeting clip, ticket machine | Scripted orders on the public address 8 of 8 (`npm run rehearse`), deep health all ok. No person has ordered on it with a phone | Headless browser, quiet, `kibo-00067-mat` | `docs/plan/OPERATIONS.md` "Production state", `phases/HANDOFF.md` |
 | — | Finale format | "A live demo in front of Google Cloud leaders and industry experts"; minutes per team, and whether all 50 present, not stated | Read 11-22 | aibuildercup.com (home, rewards, FAQ) |
 
 Missing: a real phone in a real loud room (none yet); real users other than the owner (none recorded); the finale's
@@ -73,6 +74,23 @@ time per team and scoring sheet (ask the organizer or a mentor).
   AI feature; license, size, iOS Safari and the Google AI score).
 
 ## 5. Experiment now
+
+### Finale week (12-01 to 12-04): the score is given at the table
+
+The participant guide of 11-27: 100 points "scored on what you present on the day", 10 minutes demo + 2 minutes
+Q&A per jury at the team's table, 50 teams in one hall. So the submission form (due 12-03 03:29 KST) is a gate, and
+the main number above is what the jury watches. Nothing that can fail live is added after the 12-02 freeze.
+
+1. **The owner's phone test on production, with a talker beside it** (the main number; never run on
+   `kibo-00067-mat`). Script: `~/kibo-data/finale/PHONE-TEST.ko.md`. Its result decides, by the owner's word, the
+   table default (no press, or hold the mic button) and whether the talk-over segment at 03:20 of
+   `docs/plan/FINALE.md` stays live.
+2. **The ten minutes and the two.** `docs/plan/FINALE.md` now matches production. A mock jury (an agent that saw only
+   the criteria, the deck and the script) scores each criterion line; its largest losses are fixed in words and order,
+   not in code.
+3. **Submission** after the phone test, since the description names this build.
+4. **Not now:** new features, a new deck design, a new video cut. Reopen only if the phone test fails in a way a
+   setting can fix before the freeze.
 
 ### Speaker-aware listening: no pressing, and the customer's words only (planned; ADR-014)
 

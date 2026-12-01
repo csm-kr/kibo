@@ -22,39 +22,39 @@ matches a press, or that voice confirm is safe with an open microphone
 
 ## 0. Which build, which address
 
-Whether the finale build is promoted to production is the owner's decision; it is not in any file yet. The run sheet
-works on either build. Steps that need the finale build are marked **[finale build]** with the round-1 alternative
-beside them.
+Since 12-01 14:52 KST the finale build is production: revision `kibo-00067-mat` (`docs/plan/OPERATIONS.md`
+"Production state"). Steps marked **[finale build]** are the ones to run; the round-1 alternative beside each is
+for the case where production is put back on `kibo-00041-gow`.
 
 | | Round-1 build | Finale build |
 |---|---|---|
 | What | Production `kibo-00041-gow`: the submitted code plus the Next.js 16.4.6 patch (`docs/plan/OPERATIONS.md`) | Branch `feat/field-open`: no-press listening with a loudness gate, greeting clip at the tap, talk over KIBO (barge-in), Gemini Flash-Lite check on a spoken yes, the KOHAKU METRO ticket machine (`jp_metro`) |
 | Listening | Open microphone as submitted, half-duplex (deaf while KIBO speaks) | `VOICE_INPUT=open`, barge-in on unless `VOICE_BARGE_IN=off`; a press on the mic always wins over the gate (`src/lib/voice/openMic.ts`) |
 | Places on `/demo` | MALO BURGER, SKYLINE AIRPORT RAIL | MALO BURGER, SKYLINE AIRPORT RAIL, KOHAKU METRO |
-| Address | https://kibo-407514467119.asia-northeast3.run.app/demo; short https://kibo-2026.web.app/demo (Firebase Hosting, goes to production) | Since 12-01 the `final` tag, `kibo-00063-yik` (`53e2202`), 0% traffic, no `VOICE_TRACE`: https://final---kibo-407514467119.asia-northeast3.run.app/demo (`phases/HANDOFF.md` in the main checkout, "FINAL SUBMISSION RUN"; scan the QR there, a typed code at the short address lands on production). Never the `barge` tag: it logs what the phone hears. If promoted, the production addresses above |
+| Address | Until 12-01 12:56 KST the production addresses; now the rollback target only (`kibo-00041-gow`, 0% traffic) | Production since 12-01: https://kibo-407514467119.asia-northeast3.run.app/demo; short https://kibo-2026.web.app/demo (Firebase Hosting, goes to production). Never the `barge` tag: it logs what the phone hears |
 
-`FINALE_ADDRESS` = ______________________ (the owner fills this in at the 12-02 freeze; every step below means this
-address). Keep the other build's address in the browser history as the fallback.
+`FINALE_ADDRESS` = https://kibo-407514467119.asia-northeast3.run.app/demo (every step below means this address;
+the short one lands on the same build).
 
 ### Preparation list (before 12-02 freeze, then 12-04 morning)
 
-1. **Build settings (owner).** On the finale build: `VOICE_TRACE` unset (on the 11-28 `barge` revision it was `1`,
-   which logs the customer's words to Cloud Run logs, `src/lib/voice/input.ts`; with it on, the privacy answer in
-   Q4 is false). Minimum instances 1 (test tags run `--min-instances 0`, so the first request after a pause is a cold
-   start). `VOICE_DAILY_PER_ADDRESS`: the owner's value (I-442, open); see item 4.
+1. **Build settings.** Read on `kibo-00067-mat` on 12-01: `VOICE_TRACE` unset (`/api/trace` answers 404, so the
+   privacy answer in Q4 holds), minimum instances 1, `VOICE_DAILY_PER_ADDRESS=120` (I-442, the owner's value).
 2. **Network.** The laptop runs on the owner's phone as a hotspot, not on venue Wi-Fi; check before 12-04 that the
    phone's roaming data and tethering work in Singapore. Judges' phones may use venue Wi-Fi or their mobile data;
    either works.
 3. **Offline video** `~/Downloads/kibo-youtube/kibo-submission-v4.8.mp4` (3:00.6) on the laptop (QuickTime, paused at
    0:00) and downloaded onto the owner's phone (Files, not a stream). Also open in browser tabs: the video link from
    the submission, the deployed prototype link and the GitHub repository (participant guide section 6).
-4. **Voice starts.** Each new phone session that turns on voice is one start. Default cap: 24 starts per address per
-   KST day per instance, and 200 a day for the whole service (`src/lib/limits/ip.ts`, `src/lib/agent/live.ts`). The
-   whole finale day is one KST day (08:00 SGT = 09:00 KST). About 10 juries x 3 sessions is over 24 on one address.
-   Without a raised value: count starts on a paper tally, put the owner's phone on mobile data (its own address), and
-   type the ticket-machine order when the tally passes 20.
-5. **Money.** Read the prepaid Gemini credit on 12-03; automatic top-up is off, and an empty balance answers HTTP
-   402 to production too (`phases/HANDOFF.md` line 19, main checkout).
+4. **Voice starts.** Each new phone session that turns on voice is one start. Cap on production: 120 starts per
+   address per KST day per instance, and 200 a day for the whole service (`src/lib/limits/ip.ts`,
+   `src/lib/agent/live.ts`). The whole finale day is one KST day (08:00 SGT = 09:00 KST). About 10 juries x 3
+   sessions is about 30, so the address cap is not the limit; the 200 a day is shared with everyone who opens the
+   link that day. The 120 is covered by the unit test only, not by 120 real starts.
+5. **Money.** Prepaid Gemini credit read 12-01 16:10 KST: ₩93,796, automatic top-up off (`phases/HANDOFF.md`,
+   main checkout). Read it again on 12-03. When the key cannot pay (HTTP 402), voice starts go to the Vertex AI Live
+   relay and text calls retry on Vertex (`src/lib/agent/liveBackend.ts`, `src/lib/agent/model.ts`); the relay path
+   ran 2 of 2 rehearsal orders on 12-01 with the backend pinned, but an empty key has not been tried on this build.
 6. **Warm-up.** On 12-04 before 10:30 SGT, one full order on `FINALE_ADDRESS` to the order number. The first
    spoken-yes check on a fresh server process is slow (1.9 s to over 3 s, `src/lib/agent/confirmCheck.ts`).
 7. **Owner's phone.** Microphone already allowed on `FINALE_ADDRESS`, on mobile data, battery over 60%: the backup
@@ -116,7 +116,7 @@ stray items in 7 of 24; small n). Neither is a run of the finale build itself.
 ## 1b. Ten-minute table run sheet
 
 Before each jury: Y presses [Start] on Tab 1 fresh (an order session ends after 10 minutes without activity), so it
-shows the burger kiosk alone with its QR; the sentence card on the table; the tally (item 4) updated. Y watches the
+shows the burger kiosk alone with its QR; the sentence card on the table; Y watches the
 clock and gives S a hand sign at 03:20, 05:45 and 08:30.
 
 Spoken lines are timed at about 120 words a minute. Lines marked *(if on time)* are the first to go.
@@ -326,13 +326,13 @@ without a press, and we measured where it still falls short." Then the bench lin
 |---|---|---|
 | Microphone blocked | "The microphone isn't available. Please type instead." or no prompt | **Type instead**; or the owner's phone |
 | Venue Wi-Fi bad | the phone spins or "Reconnecting…" | Laptop is on the hotspot; ask the judge to switch to mobile data, or use the owner's phone |
-| Voice cap (I-442) | "Voice is busy right now. Please type instead." | Type; next session on the owner's phone on mobile data; tally |
+| Voice cap (120 per address, 200 a day for all) | "Voice is busy right now. Please type instead." | Type; next session on the owner's phone on mobile data |
 | Stream limit | "Busy right now. Reconnecting…" | Wait 5 s; close spare KIBO tabs |
 | Live slow | no reply for 5 s, or "One moment" stays | Say it once more; then **Type instead** |
 | Spoken yes refused | "Let's confirm once more…" | Say "Yes, please pay." again; then tap **Yes, pay now** |
 | Loud room **[finale build]** | KIBO misses lines, or answers someone else | "Hold the mic button while you speak." Round-1: type |
 | Cold start (test tag) | first request slow | the warm-up order (prep item 6) |
-| Credit empty | errors on voice and text (HTTP 402) | Offline video; tell the owner |
+| Credit empty | nothing, if the fall-over to Vertex works (not tried with an empty key); else errors on voice and text | Say it once more; if it still fails, offline video and tell the owner |
 | Nothing works | — | **S** says the live demo is not working; **Y** plays `kibo-submission-v4.8.mp4` (3:00.6) from 0:00; resume at 05:45 |
 
 **Main stage (Top 10).** Same order of segments, 10 min pitch and live demo, then 5 min Q&A. Stage sound and echo are
@@ -508,10 +508,7 @@ Talk to your own phone, and the self-order kiosk already there fills its own car
 
 ## 2. Not backed by a file (do not say until it is)
 
-- Which build and address serve on 12-04, and whether `VOICE_TRACE` is off there (owner).
 - Korean speech on the ticket machine (rehearse; Live runs are English and Japanese).
 - Cost per order, latency and the eval on the finale build (all quoted numbers are round-1 or local).
 - A real phone in a real loud room, and the deployed service under load.
 - Screen-reader use by blind people.
-- The Firebase Hosting short address (`kibo-2026.web.app`) for the finale build: it goes to production, so it
-  serves the finale build only if that build is promoted.
