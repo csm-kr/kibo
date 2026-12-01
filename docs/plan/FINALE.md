@@ -121,9 +121,11 @@ clock and gives S a hand sign at 03:20, 05:45 and 08:30.
 
 Spoken lines are timed at about 120 words a minute. Lines marked *(if on time)* are the first to go.
 
-**Cut order when behind:** (1) the *(if on time)* lines; (2) the ticket machine's card step (stop at its review);
-(3) the ticket machine itself (15 s on the deck's picture instead); (4) the talk-over session (say its numbers at
-07:15 instead). Never cut: order 1 to the order number, "It cannot pay", the stated limit at 07:15, the close.
+**Cut order when behind** (talk goes before demos; a mock jury on 12-01 timed 05:45 and 07:15 as over their slots
+before anything fails): (1) the *(if on time)* lines; (2) 07:15 down to its neighbour sentence and the limit;
+(3) the ticket machine's card step (stop at its review); (4) the talk-over session (say its numbers at 07:15
+instead; a real phone's echo of KIBO is unmeasured). Never cut: order 1 to the order number, "It cannot pay", the
+stated limit at 07:15, the ticket machine to its review, the close.
 
 **The second language.** Finale build: Y speaks Korean on the ticket machine (04:30). If that line failed in
 rehearsal (prep item 11), Y is the Korean customer in the talk-over session instead (03:20, lines below; Live run in
@@ -134,9 +136,6 @@ English. Round-1 build: Y orders in Korean at 03:20 (the Korean hero line, run o
 ### 00:00 to 00:40 · Hook (criteria: problem and user 5, theme 10)
 
 - **S** says the 30-second pitch (1a), pointing at the Korean kiosk on the laptop.
-- *(if on time)* "On this burger kiosk the same order took 24 taps by touch. By voice it took 3 sentences and 2 taps,
-  in one recorded take." (Round-1 build, 10-16: `evidence/touch-hero-efficient.json`, automated taps;
-  `evidence/voice-only-hero.json`, one take with a synthetic voice.)
 
 ### 00:40 to 01:10 · Pairing on the judge's own phone (UX usability 10)
 
@@ -174,6 +173,10 @@ order confirmed by voice 10 of 12 and 12 of 12, synthetic voices, local server,
 4. "Yes, please pay."
    → the kiosk asks for the card. **Y** taps 카드, then 카드 넣기 → the order number on both screens.
    **S:** "The one thing done by hand is the card."
+   Then, every time: "By touch, this same order took 24 taps on this kiosk. By voice it took 3 sentences and 2
+   taps, in one recorded take." (Round-1 build, 10-16: `evidence/touch-hero-efficient.json`, automated taps;
+   `evidence/voice-only-hero.json`, one take with a synthetic voice. The live run has four spoken lines with the
+   hello, so say "in one recorded take".)
 
 If it fails:
 - KIBO says nothing for 5 s: say the line once more. Still nothing: **Type instead**, type the line.
@@ -268,23 +271,24 @@ If it fails: as in order 1; or narrate the deck's ticket-machine picture.
 
 ### 07:15 to 08:30 · Noise, honestly (innovation in GenAI 10, technical merit)
 
-**[finale build]** **S**:
+**[finale build]** **S** (about 110 words; the two *(if on time)* lines are answers to Q9, not part of the run):
 - "A kiosk stands where people queue and talk. So we built listening without a press. While KIBO says hello, the
-  phone listens to the room. After that, it follows how loud you speak, and Gemini is told to act on what continues
-  your order and nothing else."
+  phone listens to the room. After that, it follows how loud you speak."
 - "With a simulated neighbour talking from the start, KIBO used to answer the neighbour first in 24 of 24 sessions;
-  now in none of 24. Saying the order over KIBO's reply, the right order was confirmed in 10 of 12. A short line like
-  'I'll pay' said over KIBO was not caught, so you say it after KIBO stops."
+  now in none of 24."
   (`evidence/open-mic-live/neighbour-first-rise-at-close.jsonl`, `neighbour-first-rise-mid-turn.jsonl` before;
-  `neighbour-first-ambient-lead.jsonl`, `neighbour-first-ambient-lead-waits.jsonl` after;
-  `neighbour-first-barge-in-1b.jsonl`; voices fed into the microphone, no echo of KIBO.)
-- "But on our test bench, a script sending mixed recordings to Gemini Live, a perfect press got 64 of 80 orders
-  right and our gate 45 of 80. The settings closest to this build got 12 of 24, a small run. So the button stays:
-  hold it, and it wins."
-  (`spikes/speaker-gate/bench/logs/final-table-2026-11-27.md` section 1, the bench's gate pick, 11-27; 8 recordings
-  replayed, so the ranges are narrower than the truth; section 7, batch Z, 12 of 24 right, stray items 7 of 24.)
+  `neighbour-first-ambient-lead.jsonl`, `neighbour-first-ambient-lead-waits.jsonl` after; voices fed into the
+  microphone, no echo of KIBO.)
+- "A held button still wins. On our bench of mixed recordings, a perfect press got 64 of 80 orders right and our
+  bench gate 45 of 80. So the button stays: hold it, and it wins."
+  (`spikes/speaker-gate/bench/logs/final-table-2026-11-27.md` section 1, the bench's gate pick, 11-27, a neighbour
+  10 dB quieter; 8 recordings replayed, so the ranges are narrower than the truth.)
 - "One limit we state: while the review is open, a nearby voice saying yes can open the card step. Nothing is paid
   until you put your card in." (I-517; `evidence/open-mic-live/neighbour-yes-ko.jsonl`, 4 of 4.)
+- *(if on time)* "Saying the order over KIBO's reply, the right order was confirmed in 10 of 12. A short line like
+  'I'll pay' said over KIBO was not caught, so you say it after KIBO stops." (`neighbour-first-barge-in-1b.jsonl`.)
+- *(if on time)* "The settings closest to this build got 12 of 24 on that bench, a small run." (Same file, section
+  7, batch Z; stray items 7 of 24.)
 
 *Round-1 alternative:* "Our submitted build listens with an open microphone. With people talking nearby it got 0 of
 12 orders right in our test, so in a loud room you type, and the kiosk gets the same order. Our next build listens
@@ -297,8 +301,10 @@ without a press, and we measured where it still falls short." Then the bench lin
   or over." (S44)
 - "Why it can spread: no new kiosk, no new hardware. The store adds a QR code. The person brings their own phone,
   language and text size."
-- "Why it scales: the voice goes from the phone to Gemini, our server checks small commands, and a learned kiosk
-  replays orders without AI."
+- "Why it scales: the voice goes from the phone to Gemini, and our server checks small commands. On our submitted
+  build a spoken order cost about 9 cents of Gemini and a typed one under 1 cent. Learning two kiosks cost 79
+  cents, once; their orders replay without AI." (Q2: `evidence/cost-per-order.json`, round-1 build, median
+  $0.0885 and $0.0080, 3 runs each; `evidence/learn-cost.json`, $0.79. The finale build is not costed.)
 - "How it grows: kiosk operators pay per kiosk, public places like stations and hospitals next, users pay nothing.
   We have no partners yet. Our next step is a pilot with one operator."
 
@@ -342,6 +348,10 @@ unmeasured: have **Type instead** ready on the phone and the video cued on the l
 
 Answer in two or three sentences; offer the evidence file if asked. Numbers measured on the round-1 build keep their
 date.
+
+**How to answer (mock jury, 12-01).** Two minutes is about four answers. Say the first two sentences of an answer
+and stop; the rest is for a follow-up. Q9 in two sentences: "Not yet as good as pressing: on our bench 45 of 80
+orders right against 64 of 80 with a perfect press. In a loud room you hold the button."
 
 **Q1. How does it scale?**
 The heavy part, the voice, goes from the phone straight to Gemini Live with a one-use token (the Cloud Run relay is the
@@ -475,6 +485,27 @@ older adults with a partner store.
 Evidence: `docs/GOAL.md` "Missing"; `docs/plan/BLOG.md` line 361, main checkout (four phone orders: Cloud Run log and
 Firestore of `kibo-00057-dis`, `540a1f1`; no evidence file); `docs/TESTING.md` "Field test
 in a loud place". Update this answer if the owner's phone test ran after 11-29.
+
+**Q16. Someone who cannot use a kiosk has to scan a QR code and allow a microphone?**
+Pairing is the hard step, and it happens once: a QR code or the six-digit code. After it, 3 sentences and 2 taps
+did what took 24 taps by touch, in one recorded take. We have not tested it with older adults.
+Evidence: the taps line at order 1; Q15.
+
+**Q17. Your slide says the cart was right in 2 of 3.**
+That is the round-1 build, 3 spoken hero orders. A wrong cart is shown, not charged: the kiosk shows every change,
+and paying needs your yes and your card.
+Evidence: deck page 10 (`evidence/cost-per-order.json`); deck pages 5 and 6.
+
+**Q18. Gemini Live already turns speech into tool calls. What is yours?**
+Three things around it: a server that refuses the AI's payment, 37 of 37 forged commands on our submitted build;
+listening that cut "answers the neighbour first" from 24 of 24 to none of 24 on synthetic voices; and KIBO Learn,
+whose learned orders replay without AI.
+Evidence: `evidence/forged-commands.json`; `evidence/open-mic-live/neighbour-first-ambient-lead.jsonl`;
+`spikes/blind-kiosks/ROUND4.md`.
+
+**No stronger honest answer today (mock jury, 12-01):** a kiosk we did not build (Q3: synthetic web kiosks only),
+a price (Q8), and measurements on a real phone (Q15: four orders by one person). The owner's phone test on
+production before the freeze is the one of the three that can still get a number.
 
 ## 1d. Brief description for the final submission form (≤ 1,024 characters)
 
