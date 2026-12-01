@@ -243,9 +243,9 @@ export const railStops: Record<string, readonly RailStop[]> = {
   nagisa: [
     ["外神田", "소토칸다", "Sotokanda", "そとかんだ"],
     ["小川町", "오가와마치", "Ogawamachi", "おがわまち"],
-    ["丸の内", "마루노우치", "Marunouchi", "まるのうち"],
+    ["内神田", "우치칸다", "Uchikanda", "うちかんだ"],
     ["八重洲", "야에스", "Yaesu", "やえす"],
-    ["有楽町", "유라쿠초", "Yurakucho", "ゆうらくちょう"],
+    ["銀座", "긴자", "Ginza", "ぎんざ"],
     ["新富", "신토미", "Shintomi", "しんとみ"],
     ["入船", "이리후네", "Irifune", "いりふね"],
     ["枝川", "에다가와", "Edagawa", "えだがわ"],

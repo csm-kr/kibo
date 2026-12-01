@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { AIRPORT_ID, ORIGIN_ID, railLines, railStations, resolveRailRoute, routesTo, stationByName, transferStations } from "./railNetwork";
+import { getKiosk } from "@/lib/adapters/catalog";
+import { realTransitIn } from "@/lib/adapters/realTransit.testdata";
+import { buildInstructions, chatInstructions } from "@/lib/agent/instructions";
 import { railNotes } from "./railNotes";
 import { railStops, STOPS_PER_LINE } from "./railStops";
 
@@ -88,5 +91,19 @@ describe("the notes on what a place is known for", () => {
       for (const word of ["tower", "temple", "shrine", "market", "museum", "park", "dome", "castle", "crossing", "station"]) expect(note.split(/[\s,]+/), `${name} ${word}`).not.toContain(word);
     }
     expect(Object.keys(railNotes).length).toBeGreaterThanOrEqual(12);
+  });
+});
+
+// The same list of real operators, lines, services and passes the Ueno machine is held to (R-015).
+describe("the connecting-ticket machine names no real operator, line, service or pass", () => {
+  it("in its station names, its lines and operators, its notes, its data or what the assistant is told", () => {
+    const names = railStations.flatMap((station) => [station.name.ja, station.name.ko, station.name.en, station.kana]).join(" | ");
+    expect(realTransitIn(names)).toEqual([]);
+    expect(realTransitIn(JSON.stringify(railLines.map((line) => [line.name, line.operator])))).toEqual([]);
+    expect(realTransitIn(JSON.stringify(railNotes))).toEqual([]);
+    const kiosk = getKiosk("jp_transfer");
+    expect(realTransitIn(JSON.stringify({ ...kiosk, about: undefined, theme: undefined }))).toEqual([]);
+    expect(realTransitIn(buildInstructions(kiosk, { locale: "ko" }))).toEqual([]);
+    expect(realTransitIn(chatInstructions(kiosk, { locale: "en" }).system)).toEqual([]);
   });
 });
