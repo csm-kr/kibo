@@ -66,9 +66,20 @@ A laptop stands in for the kiosk and a real phone orders (USER_JOURNEY J1, J2). 
 - 10/1–10/11: about KRW 10k net on Gemini, almost all from KIBO Learn experiments that resent the whole conversation every turn.
 - Fixes: memory tool, last 4 screens only, per-run token cap, finish gate. Experiments now run on OpenAI development credits; published numbers are re-measured with Gemini.
 
-## Production state (12-01 12:56 KST)
+## Production state (12-01 14:52 KST)
 
-- **Serving 100%: `kibo-00065-sap` (tag `finale`)**, the finale build: `feat/field-open` at `53e2202` (image
+- **Serving 100%: `kibo-00067-mat` (tag `cap120`)** = `kibo-00065-sap` (below) plus `VOICE_DAILY_PER_ADDRESS=120`, on
+  the owner's word ("120으로 올려줘", 12-01; I-442). Diffed against `kibo-00065-sap` before traffic moved: that
+  variable only. The relay got the same variable (`kibo-voice-00014-p9h`, same image as `kibo-voice-00013-leh`); the
+  relay's `final` tag, which `VOICE_RELAY_URL` names, now points at it. Checked on the public address after the move:
+  deep health all ok; `/demo`, `/kiosk` (three kiosks), `/assistant`, `/learn` 200; the Firebase short address lands on
+  it; `/api/trace` 404 on POST; `npm run rehearse` 8 of 8 (ko, en). The cap itself is covered by the unit test, not by
+  a production run. One step back: `--to-revisions kibo-00065-sap=100` (24 a day again; its relay tag is the new
+  revision, which only differs by the cap).
+
+## Production state before the cap (12-01 12:56 KST)
+
+- **Served 100% until 14:52: `kibo-00065-sap` (tag `finale`)**, the finale build: `feat/field-open` at `53e2202` (image
   `kibo@sha256:1dcf47ed…`), promoted on the owner's word ("운영으로 올려줘", 12-01). Its configuration differs from
   `kibo-00041-gow` in four things only (diffed before traffic moved): the image, `VOICE_INPUT=open`,
   `VOICE_BARGE_IN=on`, and `VOICE_RELAY_URL` = the relay's `final` tag
