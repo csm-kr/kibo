@@ -383,6 +383,26 @@ describe("buildInstructions", () => {
       }
     });
 
+    // I-551, the owner's phone test of 12-01: "which station is this?" got an offer to call staff.
+    it("answers which station this is and where one can go from the data, and keeps staff for what the data lacks", () => {
+      expect(t).toContain('If the user asks where this machine is, which station this is or where they are, say "This is Ueno station." in their language. Never call callStaff for that.');
+      expect(t).toMatch(/If the user asks where they can go from here[^\n]*name up to 5 destinations from the menu data[^\n]*Never call callStaff for that\./);
+      expect(t).toMatch(/Questions about a ride from this station to a destination in the menu data[^\n]*answer them from the menu data and never call callStaff\./);
+      expect(t).toContain("(toilets, exits, lockers, platform numbers, departure times or timetables, delays, luggage rules, connections)");
+    });
+
+    it("the connecting-ticket machine (jp_transfer) answers its station, its major stations and rides between stations itself", () => {
+      const x = buildInstructions(getKiosk("jp_transfer"), { locale: "en" });
+      expect(x).toContain('If the user asks where this machine is, which station this is or where they are, say "This is Ueno station." in their language. Never call callStaff for that.');
+      expect(x).toMatch(/Major stations: [^\n]*Narita Airport \(나리타 공항, 成田空港\)/);
+      expect(x).toMatch(/If the user asks where they can go from here, name up to 6 of the major stations[^\n]*Never call callStaff for that\./);
+      expect(x).toMatch(/Any question about a ride between stations \(route, line, transfer station, minutes, fare\) is answered with planRailTrip[^\n]*never call callStaff/);
+      // Routes are this machine's job, so "connections" is not on its list of things to hand to staff.
+      expect(x).toContain("(toilets, exits, lockers, platform numbers, departure times or timetables, delays, luggage rules)");
+      expect(x).not.toContain("Kohaku Central");
+      for (const word of ["Yamanote", "Ginza Line", "Suica", "Pasmo", "JR", "Toei", "Tokyo Metro", "Subway"]) expect(x).not.toContain(word);
+    });
+
     it("other kiosks' menus carry no aliases", () => {
       for (const id of ["malo", "airport_rail", "doughhouse", "bunsik"]) expect(JSON.stringify(menuForModel(getKiosk(id)))).not.toContain('"aliases"');
     });

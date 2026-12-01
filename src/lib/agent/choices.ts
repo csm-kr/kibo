@@ -2,6 +2,7 @@ import { findItem } from "@/lib/adapters/catalog";
 import type { ChoiceRef, TemplateId } from "@/lib/commands/errors";
 import { aiOnly, SPEECH_LANGUAGES, type SpeechLanguage } from "@/lib/i18n/languages";
 import { formatPrice, tilePrice } from "@/lib/kiosk/menu";
+import { TRANSFER_KIOSK_ID } from "@/lib/kiosk/transfer";
 import type { KioskData, Locale, Variant } from "@/types/menu";
 
 // Labels and questions for choice buttons (pendingChoice). They come from menu data and fixed words,
@@ -81,6 +82,19 @@ const QUESTION: Record<TemplateId, Text> = {
 const TICKET_QUESTION: Partial<Record<TemplateId, Text>> = {
   pick_item: { ko: "어떤 승차권으로 드릴까요?", en: "Which ticket would you like?", ja: "どの乗車券にしますか？", zh: "您要哪张车票？", es: "¿Qué billete quiere?", vi: "Bạn muốn vé nào?", fr: "Quel billet voulez-vous ?", th: "ต้องการตั๋วใบไหน", id: "Mau tiket yang mana?" },
   alternatives: { ko: "이 승차권은 어떠세요?", en: "How about one of these?", ja: "こちらの乗車券はいかがですか？", zh: "这些车票怎么样？", es: "¿Qué tal uno de estos billetes?", vi: "Bạn xem các vé này nhé?", fr: "Et l'un de ces billets ?", th: "ลองตั๋วเหล่านี้ไหม", id: "Bagaimana kalau salah satu tiket ini?" },
+};
+
+// The connecting-ticket machine's pick_item choices are the routes of the latest search (planRailTrip).
+const ROUTE_QUESTION: Text = {
+  ko: "경로와 운임이 화면에 나왔어요. 어느 경로로 하시겠어요?",
+  en: "The routes and fares are on the screen. Which route would you like?",
+  ja: "経路と運賃を画面に表示しました。どの経路にしますか？",
+  zh: "路线和票价已显示在屏幕上。您要哪条路线？",
+  es: "Las rutas y tarifas están en la pantalla. ¿Qué ruta quiere?",
+  vi: "Các tuyến và giá vé đã hiện trên màn hình. Bạn muốn tuyến nào?",
+  fr: "Les itinéraires et les tarifs sont à l'écran. Quel itinéraire voulez-vous ?",
+  th: "เส้นทางและค่าโดยสารแสดงบนหน้าจอแล้ว ต้องการเส้นทางไหน",
+  id: "Rute dan tarif sudah ada di layar. Mau rute yang mana?",
 };
 
 // pick_option for the ticket groups (data/kiosks/airport_rail.json, jp_metro.json); other groups keep the general question.
@@ -176,6 +190,7 @@ export function choiceQuestion(
     const groupId = first ? groupOf(k, first.id) : undefined;
     if (groupId && Object.hasOwn(GROUP_QUESTION, groupId)) return pick(GROUP_QUESTION[groupId], locale, language);
   }
+  if (k.kioskId === TRANSFER_KIOSK_ID && templateId === "pick_item") return pick(ROUTE_QUESTION, locale, language);
   if (k.domain === "ticket") {
     const q = TICKET_QUESTION[templateId];
     if (q) return pick(q, locale, language);

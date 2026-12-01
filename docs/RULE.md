@@ -193,3 +193,7 @@ When an issue class in `docs/ISSUE.md` is seen for the **3rd time**, it becomes 
 - Why: three times a short label was true in the writer's sense and wrong in the reader's: "on the right" for a column that had moved, "busy" for a per-address limit, and "unchanged" beside a kiosk that changes with every order (it meant "not modified by us").
 - Check: read each new label on the screenshot next to the element it names, as a judge who has not read the code; if a word can mean a state the screen contradicts, use the word for what is meant ("as installed", not "unchanged").
 
+### R-041 (proposed): A kiosk's instructions say how to answer every question its own data can answer, and name the kinds that go to staff
+- From: `out-of-data-request` — I-258 (seen 10-15/15-judge-fixes:1), I-398 (10-17/session), I-551 (12-01/session)
+- Why: three times the model took the "information the data lacks: call staff" rule for something the kiosk knew or could say plainly: a destination by its common name, cash at a card-only kiosk, and the ticket machine's own station. Telling the model a fact ("this machine is in Ueno") is not telling it to answer the question about it.
+- Check: when a kiosk or a kind of kiosk data is added or changed, list the questions a customer at that machine asks first (where am I, where can I go, how much, how long, how do I pay, where is the toilet), write for each either the instruction line that answers it from the data or its place in the list that goes to staff, and ask each one on the real model in Korean before the change is called done.

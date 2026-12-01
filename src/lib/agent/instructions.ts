@@ -1,3 +1,4 @@
+import { ORIGIN_ID, railHubs, railLines, stationCount } from "@/lib/kiosk/railNetwork";
 import { MAX_TRANSFER_PASSENGERS, TRANSFER_KIOSK_ID } from "@/lib/kiosk/transfer";
 import { LANGUAGES, lt, type SpeechLanguage } from "@/lib/i18n/languages";
 import { takesCardOnly } from "@/lib/kiosk/payment";
@@ -110,6 +111,12 @@ function paymentLines(kiosk: KioskData): string[] {
  * must match the place the user said to the data and never guess one. The ticket kinds (adult or child, one way or
  * round trip) and the pass's passengers come from the data.
  */
+// I-551, the owner's phone test of 12-01: "which station is this?" took the rule for information the data lacks and
+// offered staff. The station is in the data, so the model says it.
+function whereLine(station: LocalizedName): string {
+  return `If the user asks where this machine is, which station this is or where they are, say "This is ${station.en} station." in their language. Never call callStaff for that.`;
+}
+
 function stationTicketLines(kiosk: KioskData, station: LocalizedName): string[] {
   const groups = kiosk.items.flatMap((i) => i.optionGroups);
   const ticket = groups.find((g) => g.groupId === "ticket");
@@ -120,6 +127,9 @@ function stationTicketLines(kiosk: KioskData, station: LocalizedName): string[] 
     "## Tickets",
     "This is a ticket machine. Talk about tickets, destinations and passengers; never about food, and never ask eat here or take out.",
     `This machine is in ${station.en} (${station.ko}): every destination ticket is a ride from here to the place in its name, and the fare depends on that place.`,
+    whereLine(station),
+    "If the user asks where they can go from here, or which places this machine sells tickets to, name up to 5 destinations from the menu data, say the others are on the kiosk screen by fare, and ask where they are going. Never call callStaff for that.",
+    "Questions about a ride from this station to a destination in the menu data (the fare, one way or round trip, adult or child, which places cost less): answer them from the menu data and never call callStaff.",
     ...(ticket
       ? [
           `Each destination has one option group, ticket, and it sets the fare: ${kinds(ticket)}; ${ticket.defaultOptionIds.join(", ")} is the default.`,
@@ -197,7 +207,7 @@ function parts(kiosk: KioskData, opts: OrderOptions): { rules: string[]; order: 
       : "\"Popular\" or \"recommended\" means items with the best badge; say so plainly, for example \"The soft cone is marked as a best seller.\"",
     ...(ticket
       ? [
-          "If the user asks for information that is not in it (platform numbers, departure times or timetables, delays, luggage rules, connections):",
+          `If the user asks for information that is not in it (toilets, exits, lockers, platform numbers, departure times or timetables, delays, luggage rules${transfer ? "" : ", connections"}):`,
           "say the machine does not have that information, call callStaff with unknown_info, and say staff is coming.",
         ]
       : [
@@ -314,7 +324,12 @@ function parts(kiosk: KioskData, opts: OrderOptions): { rules: string[]; order: 
       ? [
           "## Connecting tickets",
           "This machine sells connecting tickets. Talk about tickets, destinations and passengers.",
-          "The network starts at Kohaku Central. For any destination or fare request use planRailTrip. Its result, not the catalog excerpt below, is the authority on routes, times, transfers, prices and whether a station is sold.",
+          `This machine is in ${station?.en} (${station?.ko}, ${station?.ja}): every route starts here. The network has ${stationCount} stations on ${railLines.length} lines.`,
+          ...(station ? [whereLine(station)] : []),
+          `Major stations: ${railHubs.filter((h) => h.id !== ORIGIN_ID).map((h) => `${h.name.en} (${h.name.ko}, ${h.name.ja})`).join("; ")}.`,
+          "If the user asks where they can go from here, name up to 6 of the major stations, say any other station can be found by its name, and ask where they are going. Never call callStaff for that.",
+          "Any question about a ride between stations (route, line, transfer station, minutes, fare) is answered with planRailTrip and its result: never say the machine does not have it, and never call callStaff for it.",
+          "For any destination or fare request use planRailTrip. Its result, not the catalog excerpt below, is the authority on routes, times, transfers, prices and whether a station is sold.",
           "Send the two passenger counts separately (zero when none, one adult by default). Use round_trip for a return. Translate 'at most one transfer' to maxTransfers: 1 and 'no express' to allowExpress: false; put a requested transfer station in via; keep the constraints in a changed search unless the person changes them.",
           "planRailTrip shows the available routes on the phone and the kiosk. Read back the choice briefly by time, fare and transfer station. If the person specified fastest, cheapest or a route unambiguously and asked to buy, bookRailRoute may select that option; otherwise ask which one and wait before booking. Do not call offerChoices for routes already displayed by planRailTrip.",
           "A route answer like 'the cheapest', 'the first one', or the spoken transfer station uses bookRailRoute with the exact corresponding id and quoteAt from the latest result. It retains the original party and trip. If no route matches, say so and ask which constraint to relax, without selecting or booking.",

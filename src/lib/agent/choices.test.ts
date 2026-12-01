@@ -65,6 +65,15 @@ describe("choiceQuestion", () => {
     for (const t of templates) expect(ask(rail, t).ko, t).not.toContain("메뉴");
   });
 
+  // 12-01: after a route search the phone and the typed fallback asked "Which ticket would you like?" over a list of routes.
+  it("asks which route on the connecting-ticket machine, where the choices are routes", () => {
+    const transfer = getKiosk("jp_transfer");
+    expect(choiceQuestion(transfer, { templateId: "pick_item", choices: [] }, "ko")).toBe("경로와 운임이 화면에 나왔어요. 어느 경로로 하시겠어요?");
+    expect(choiceQuestion(transfer, { templateId: "pick_item", choices: [] }, "en")).toBe("The routes and fares are on the screen. Which route would you like?");
+    expect(choiceQuestion(transfer, { templateId: "pick_item", choices: [] }, "ko", "ja")).toBe("経路と運賃を画面に表示しました。どの経路にしますか？");
+    expect(choiceQuestion(getKiosk("jp_metro"), { templateId: "pick_item", choices: [] }, "ko")).toBe("어떤 승차권으로 드릴까요?");
+  });
+
   it("names the passenger, seat and top-up groups", () => {
     expect(ask(rail, "pick_option", [{ kind: "option", id: "adult" }, { kind: "option", id: "child" }])).toEqual({
       ko: "어느 승객으로 드릴까요?",
