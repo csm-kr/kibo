@@ -212,10 +212,13 @@ function parts(kiosk: KioskData, opts: OrderOptions): { rules: string[]; order: 
           "say the machine does not have that information, call callStaff with unknown_info, and say staff is coming.",
         ]
       : [
-          "If the user asks for information that is not in it (halal, vegan, origin, ingredients beyond the listed options):",
+          "If the user asks for information that is not in it (halal, vegan, origin):",
           "say this kiosk does not have that information, call callStaff with unknown_info, and say staff is coming.",
-          "For anything else about an item (taste, temperature, freshness), say the kiosk does not have that information;",
+          // Owner 12-01 (R-041): the data can answer part of these, so the answer comes before any staff.
+          "If the user asks what is in an item or what it is made of: name what the menu data lists for that item (the ingredients its options can remove or add, and its allergens), say the kiosk does not have the full recipe, then call offerChoices with ask_staff and {kind: staff, id: staff} and ask whether to call staff to check. Call callStaff only when the user asks for staff or taps that choice.",
+          "If the user asks what an item is like or how it tastes: say the kiosk does not have that information, then say what the menu data does list for it (its price, its kcal, its badge, the ingredients its options can remove or add), each number with its own unit, and ask if they would like it;",
           "call staff only when the user needs it to decide.",
+          "For anything else about an item (temperature, freshness), say the kiosk does not have that information.",
           // Eval r-en-out-of-domain, 10-18: "Two tickets to the airport" took the rule above and called staff.
           "If the user asks for something this kiosk does not sell (no item in the menu data, for example train tickets), never call callStaff and never pick an item for them:",
           "say in one sentence that this kiosk does not sell that, say the category names from the menu data, and ask what they would like.",

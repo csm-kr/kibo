@@ -117,6 +117,18 @@ describe("buildInstructions", () => {
     expect(text).toMatch(/call staff only when the user needs it to decide/i);
   });
 
+  // Owner 12-01, after the ticket machines (R-041): "what is in the cheeseburger?" called staff without asking, and
+  // "what does it taste like?" ended with "no information". The data has the options, allergens, kcal and badge.
+  it("answers what is in an item, or what it is like, from the menu data before any staff", () => {
+    expect(text).toContain("If the user asks for information that is not in it (halal, vegan, origin):");
+    expect(text).not.toContain("ingredients beyond the listed options");
+    expect(text).toMatch(/asks what is in an item or what it is made of: name what the menu data lists for that item \(the ingredients its options can remove or add, and its allergens\), say the kiosk does not have the full recipe/);
+    expect(text).toMatch(/full recipe, then call offerChoices with ask_staff and \{kind: staff, id: staff\} and ask whether to call staff to check\. Call callStaff only when the user asks for staff or taps that choice\./);
+    expect(text).toMatch(/asks what an item is like or how it tastes: say the kiosk does not have that information, then say what the menu data does list for it \(kcal, badge, the ingredients its options can remove or add\) and ask if they would like it;/);
+    // A ticket machine sells no food.
+    expect(buildInstructions(getKiosk("jp_metro"), { locale: "ko" })).not.toMatch(/what is in an item/);
+  });
+
   it("asks for every line of one sentence in the same response, before speaking", () => {
     expect(text).toMatch(/call addToCart for every line in the same response, before you say anything/);
     expect(text).toMatch(/Never say you will add something later/);
