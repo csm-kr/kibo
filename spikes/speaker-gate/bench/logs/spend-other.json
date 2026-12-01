@@ -52,5 +52,11 @@
   "calls": 3,
   "usd": 0.6305,
   "note": "12-01 KST finale candidate checks on the 0% tags (kibo-00063-yik `final`, kibo-00064-dec `finalrelay`, feat/field-open 53e2202): rehearse-open alone + chat, 2 sessions, $0.1793 metered by the script (2 confirm checks at $0.001 each, not metered); npm run rehearse 8 of 8 on `final` and 2 of 2 through the Vertex relay (kibo-voice-00012-teh), 10 short sessions not metered by the script, estimated at the bench's $0.03 a session ($0.30; $0.09 a session would be the upper bound, $0.90). After the promotion to kibo-00065-sap (12:56 KST) on the public address: rehearse-open alone 1 session $0.0882 metered + 1 confirm check, rehearse 2 of 2 estimated at $0.03 each."
+ },
+ "cap120-check-1201": {
+  "sessions": 8,
+  "calls": 0,
+  "usd": 0.24,
+  "note": "12-01 KST 14:55, after production moved to kibo-00067-mat (kibo-00065-sap plus VOICE_DAILY_PER_ADDRESS=120, the owner's value): npm run rehearse --runs 1 on the public address, 8 of 8 (4 cases x ko, en), short sessions not metered by the script, estimated at the bench's $0.03 a session ($0.09 a session would be the upper bound, $0.72)."
  }
 }
