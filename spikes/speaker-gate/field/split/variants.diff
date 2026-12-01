@@ -1,0 +1,279 @@
+# variant gap
+--- a/src/lib/voice/loudGate.ts
++++ b/src/lib/voice/loudGate.ts
+@@ -44,6 +44,8 @@
+ const MIN_OVER_FLOOR_DB = 6;
+ const FLOOR_RISE_DB_PER_S = 1;
+ const SPEECH_OVER_FLOOR_DB = 10;
++const GAP_MS = 600;
++const KEEP_DB = 4;
+ /** Longer than any customer sentence on the bench (8.9 s) plus the pre-roll and the hang-over. */
+ export const MAX_TURN_MS = 10_000;
+ const LEARN_WITHIN_DB = 3;
+@@ -116,6 +118,7 @@
+   let run: number[] = [];
+   let runStart = 0;
+   let prevChunk: number | null = null;
++  let lastSpeechAt = -Infinity;
+   let near: boolean[] = [];
+   let open = false;
+   let start = 0;
+@@ -149,7 +152,9 @@
+         prevChunk = null;
+       }
+       run.push(e);
+-    } else run = [];
++      lastSpeechAt = t;
++      // Scratch (kibo-fd): a run survives gaps up to GAP_MS; the gap's frames are skipped, not counted.
++    } else if (t - lastSpeechAt > GAP_MS) run = [];
+     if (run.length >= COMMIT && run.length % COMMIT === 0) {
+       const chunk = p75(run.slice(-COMMIT));
+       const v = prevChunk === null ? chunk : Math.min(chunk, prevChunk);
+# variant keep
+--- a/src/lib/voice/loudGate.ts
++++ b/src/lib/voice/loudGate.ts
+@@ -44,6 +44,8 @@
+ const MIN_OVER_FLOOR_DB = 6;
+ const FLOOR_RISE_DB_PER_S = 1;
+ const SPEECH_OVER_FLOOR_DB = 10;
++const GAP_MS = 600;
++const KEEP_DB = 4;
+ /** Longer than any customer sentence on the bench (8.9 s) plus the pre-roll and the hang-over. */
+ export const MAX_TURN_MS = 10_000;
+ const LEARN_WITHIN_DB = 3;
+@@ -191,8 +193,11 @@
+       fromCap = capped && start - prevEnd < HANG_MS;
+       hang = HANG;
+     } else if (open) {
+-      if (isNear) hang = HANG;
+-      else hang--;
++      // Scratch (kibo-fd): speech within KEEP_DB under the bar keeps an open turn (it never opens one).
++      if (isNear || (speech && e >= bar - KEEP_DB)) {
++        hang = HANG;
++        lastNearEnd = t + FRAME_MS;
++      } else hang--;
+       if (hang <= 0) closeTurn([start, lastNearEnd + HANG_MS]);
+       // The cap: this frame closes the turn; the next near frame opens a new one from here.
+       else if (t + FRAME_MS - start >= MAX_TURN_MS) closeTurn([start, t + FRAME_MS], true);
+# variant both
+--- a/src/lib/voice/loudGate.ts
++++ b/src/lib/voice/loudGate.ts
+@@ -44,6 +44,8 @@
+ const MIN_OVER_FLOOR_DB = 6;
+ const FLOOR_RISE_DB_PER_S = 1;
+ const SPEECH_OVER_FLOOR_DB = 10;
++const GAP_MS = 600;
++const KEEP_DB = 4;
+ /** Longer than any customer sentence on the bench (8.9 s) plus the pre-roll and the hang-over. */
+ export const MAX_TURN_MS = 10_000;
+ const LEARN_WITHIN_DB = 3;
+@@ -116,6 +118,7 @@
+   let run: number[] = [];
+   let runStart = 0;
+   let prevChunk: number | null = null;
++  let lastSpeechAt = -Infinity;
+   let near: boolean[] = [];
+   let open = false;
+   let start = 0;
+@@ -149,7 +152,9 @@
+         prevChunk = null;
+       }
+       run.push(e);
+-    } else run = [];
++      lastSpeechAt = t;
++      // Scratch (kibo-fd): a run survives gaps up to GAP_MS; the gap's frames are skipped, not counted.
++    } else if (t - lastSpeechAt > GAP_MS) run = [];
+     if (run.length >= COMMIT && run.length % COMMIT === 0) {
+       const chunk = p75(run.slice(-COMMIT));
+       const v = prevChunk === null ? chunk : Math.min(chunk, prevChunk);
+@@ -191,8 +196,11 @@
+       fromCap = capped && start - prevEnd < HANG_MS;
+       hang = HANG;
+     } else if (open) {
+-      if (isNear) hang = HANG;
+-      else hang--;
++      // Scratch (kibo-fd): speech within KEEP_DB under the bar keeps an open turn (it never opens one).
++      if (isNear || (speech && e >= bar - KEEP_DB)) {
++        hang = HANG;
++        lastNearEnd = t + FRAME_MS;
++      } else hang--;
+       if (hang <= 0) closeTurn([start, lastNearEnd + HANG_MS]);
+       // The cap: this frame closes the turn; the next near frame opens a new one from here.
+       else if (t + FRAME_MS - start >= MAX_TURN_MS) closeTurn([start, t + FRAME_MS], true);
+# variant k2
+--- a/src/lib/voice/loudGate.ts
++++ b/src/lib/voice/loudGate.ts
+@@ -44,6 +44,9 @@
+ const MIN_OVER_FLOOR_DB = 6;
+ const FLOOR_RISE_DB_PER_S = 1;
+ const SPEECH_OVER_FLOOR_DB = 10;
++const GAP_MS = 600;
++const KEEP_DB = 2;
++const KEEP_MAX_MS = Infinity;
+ /** Longer than any customer sentence on the bench (8.9 s) plus the pre-roll and the hang-over. */
+ export const MAX_TURN_MS = 10_000;
+ const LEARN_WITHIN_DB = 3;
+@@ -116,6 +119,8 @@
+   let run: number[] = [];
+   let runStart = 0;
+   let prevChunk: number | null = null;
++  let lastSpeechAt = -Infinity;
++  let lastRealNear = -Infinity;
+   let near: boolean[] = [];
+   let open = false;
+   let start = 0;
+@@ -149,7 +154,9 @@
+         prevChunk = null;
+       }
+       run.push(e);
+-    } else run = [];
++      lastSpeechAt = t;
++      // Scratch (kibo-fd): a run survives gaps up to GAP_MS; the gap's frames are skipped, not counted.
++    } else if (t - lastSpeechAt > GAP_MS) run = [];
+     if (run.length >= COMMIT && run.length % COMMIT === 0) {
+       const chunk = p75(run.slice(-COMMIT));
+       const v = prevChunk === null ? chunk : Math.min(chunk, prevChunk);
+@@ -178,7 +185,10 @@
+     const isNear = speech && e >= bar;
+     near.push(isNear);
+     if (near.length > 3) near.shift();
+-    if (isNear) lastNearEnd = t + FRAME_MS;
++    if (isNear) {
++      lastNearEnd = t + FRAME_MS;
++      lastRealNear = t;
++    }
+     if (!open && isNear && near.filter(Boolean).length >= 2) {
+       open = true;
+       const firstNear = t - FRAME_MS * (near.length - 1 - near.indexOf(true));
+@@ -191,8 +201,11 @@
+       fromCap = capped && start - prevEnd < HANG_MS;
+       hang = HANG;
+     } else if (open) {
+-      if (isNear) hang = HANG;
+-      else hang--;
++      // Scratch (kibo-fd): speech within KEEP_DB under the bar keeps an open turn (it never opens one).
++      if (isNear || (speech && e >= bar - KEEP_DB && t - lastRealNear <= KEEP_MAX_MS)) {
++        hang = HANG;
++        lastNearEnd = t + FRAME_MS;
++      } else hang--;
+       if (hang <= 0) closeTurn([start, lastNearEnd + HANG_MS]);
+       // The cap: this frame closes the turn; the next near frame opens a new one from here.
+       else if (t + FRAME_MS - start >= MAX_TURN_MS) closeTurn([start, t + FRAME_MS], true);
+# variant b600
+--- a/src/lib/voice/loudGate.ts
++++ b/src/lib/voice/loudGate.ts
+@@ -44,6 +44,9 @@
+ const MIN_OVER_FLOOR_DB = 6;
+ const FLOOR_RISE_DB_PER_S = 1;
+ const SPEECH_OVER_FLOOR_DB = 10;
++const GAP_MS = 600;
++const KEEP_DB = 4;
++const KEEP_MAX_MS = 600;
+ /** Longer than any customer sentence on the bench (8.9 s) plus the pre-roll and the hang-over. */
+ export const MAX_TURN_MS = 10_000;
+ const LEARN_WITHIN_DB = 3;
+@@ -116,6 +119,8 @@
+   let run: number[] = [];
+   let runStart = 0;
+   let prevChunk: number | null = null;
++  let lastSpeechAt = -Infinity;
++  let lastRealNear = -Infinity;
+   let near: boolean[] = [];
+   let open = false;
+   let start = 0;
+@@ -149,7 +154,9 @@
+         prevChunk = null;
+       }
+       run.push(e);
+-    } else run = [];
++      lastSpeechAt = t;
++      // Scratch (kibo-fd): a run survives gaps up to GAP_MS; the gap's frames are skipped, not counted.
++    } else if (t - lastSpeechAt > GAP_MS) run = [];
+     if (run.length >= COMMIT && run.length % COMMIT === 0) {
+       const chunk = p75(run.slice(-COMMIT));
+       const v = prevChunk === null ? chunk : Math.min(chunk, prevChunk);
+@@ -178,7 +185,10 @@
+     const isNear = speech && e >= bar;
+     near.push(isNear);
+     if (near.length > 3) near.shift();
+-    if (isNear) lastNearEnd = t + FRAME_MS;
++    if (isNear) {
++      lastNearEnd = t + FRAME_MS;
++      lastRealNear = t;
++    }
+     if (!open && isNear && near.filter(Boolean).length >= 2) {
+       open = true;
+       const firstNear = t - FRAME_MS * (near.length - 1 - near.indexOf(true));
+@@ -191,8 +201,11 @@
+       fromCap = capped && start - prevEnd < HANG_MS;
+       hang = HANG;
+     } else if (open) {
+-      if (isNear) hang = HANG;
+-      else hang--;
++      // Scratch (kibo-fd): speech within KEEP_DB under the bar keeps an open turn (it never opens one).
++      if (isNear || (speech && e >= bar - KEEP_DB && t - lastRealNear <= KEEP_MAX_MS)) {
++        hang = HANG;
++        lastNearEnd = t + FRAME_MS;
++      } else hang--;
+       if (hang <= 0) closeTurn([start, lastNearEnd + HANG_MS]);
+       // The cap: this frame closes the turn; the next near frame opens a new one from here.
+       else if (t + FRAME_MS - start >= MAX_TURN_MS) closeTurn([start, t + FRAME_MS], true);
+# variant b1000
+--- a/src/lib/voice/loudGate.ts
++++ b/src/lib/voice/loudGate.ts
+@@ -44,6 +44,9 @@
+ const MIN_OVER_FLOOR_DB = 6;
+ const FLOOR_RISE_DB_PER_S = 1;
+ const SPEECH_OVER_FLOOR_DB = 10;
++const GAP_MS = 600;
++const KEEP_DB = 4;
++const KEEP_MAX_MS = 1000;
+ /** Longer than any customer sentence on the bench (8.9 s) plus the pre-roll and the hang-over. */
+ export const MAX_TURN_MS = 10_000;
+ const LEARN_WITHIN_DB = 3;
+@@ -116,6 +119,8 @@
+   let run: number[] = [];
+   let runStart = 0;
+   let prevChunk: number | null = null;
++  let lastSpeechAt = -Infinity;
++  let lastRealNear = -Infinity;
+   let near: boolean[] = [];
+   let open = false;
+   let start = 0;
+@@ -149,7 +154,9 @@
+         prevChunk = null;
+       }
+       run.push(e);
+-    } else run = [];
++      lastSpeechAt = t;
++      // Scratch (kibo-fd): a run survives gaps up to GAP_MS; the gap's frames are skipped, not counted.
++    } else if (t - lastSpeechAt > GAP_MS) run = [];
+     if (run.length >= COMMIT && run.length % COMMIT === 0) {
+       const chunk = p75(run.slice(-COMMIT));
+       const v = prevChunk === null ? chunk : Math.min(chunk, prevChunk);
+@@ -178,7 +185,10 @@
+     const isNear = speech && e >= bar;
+     near.push(isNear);
+     if (near.length > 3) near.shift();
+-    if (isNear) lastNearEnd = t + FRAME_MS;
++    if (isNear) {
++      lastNearEnd = t + FRAME_MS;
++      lastRealNear = t;
++    }
+     if (!open && isNear && near.filter(Boolean).length >= 2) {
+       open = true;
+       const firstNear = t - FRAME_MS * (near.length - 1 - near.indexOf(true));
+@@ -191,8 +201,11 @@
+       fromCap = capped && start - prevEnd < HANG_MS;
+       hang = HANG;
+     } else if (open) {
+-      if (isNear) hang = HANG;
+-      else hang--;
++      // Scratch (kibo-fd): speech within KEEP_DB under the bar keeps an open turn (it never opens one).
++      if (isNear || (speech && e >= bar - KEEP_DB && t - lastRealNear <= KEEP_MAX_MS)) {
++        hang = HANG;
++        lastNearEnd = t + FRAME_MS;
++      } else hang--;
+       if (hang <= 0) closeTurn([start, lastNearEnd + HANG_MS]);
+       // The cap: this frame closes the turn; the next near frame opens a new one from here.
+       else if (t + FRAME_MS - start >= MAX_TURN_MS) closeTurn([start, t + FRAME_MS], true);

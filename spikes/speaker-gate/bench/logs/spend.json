@@ -1,5 +1,5 @@
 {
- "at": "2026-11-27T07:13:57.423Z",
+ "at": "2026-11-29T13:07:12.510Z",
  "prices": {
   "liveText": 0.75,
   "liveAudioIn": 3,
@@ -61,22 +61,38 @@
    "note": "field-open 11-27, as kibo-1b reported it: scripts/confirm-check.ts, 40 + 40 calls on Vertex and 20 on the API key, 2 probes, 5 on fixture 21; gemini-3.5-flash-lite priced at Flash rates as an upper bound; +105 calls for the saved evidence run of all 21 fixtures x 5 (evidence/confirm-check.json on feat/field-open, 71f3c51), not metered, about $0.07 as an upper bound"
   },
   "field-open-live": {
-   "sessions": 151,
-   "usd": 14.974,
-   "note": "field-open 11-27, as kibo-1b reported it at 04:56 KST: scripts/rehearse-open.ts on the local server (VOICE_INPUT=open), Live usage from its usage messages at the ledger's prices; later reruns not yet added; +12 sessions, $0.9959, the ambient-lead run 06:38 to 06:52 KST (from its usage messages); +12 sessions, $1.0086, the waiting-customer run 07:31 to 07:42 KST; +12 sessions, $1.1200, the early-first-line run (about 07:45 to 08:00 KST); +1 session, $0.0885, the deploy check on the open tag (kibo-00049-yoq) 08:20 KST; +12 sessions, $1.1369, the Korean waiting-customer run (--wait --lang ko, barge code off; rows facfd5c on feat/field-open) about 11:30 to 11:50 KST; +12 sessions, $1.2639, barge-in Live run 1 under the orchestrator's override (rows df4a00f on feat/field-open) about 11:45 to 12:00 KST; +12 sessions, $1.0519, barge-in Live run 1b on the interrupted fix eeec73a (rows d52798e on feat/field-open) about 12:10 to 12:25 KST; +12 sessions, $1.3560, the Korean barge-in Live run on 72c5f6f (--lang ko, no --wait, barge on; rows 6a2e0aa on feat/field-open) 15:15 to 15:27 KST; +2 sessions, $0.1803, the KIBO text-timing check (QA Q6; rows 540a1f1 on feat/field-open, kibo-text-timing.jsonl) about 15:35 KST; +12 sessions, $1.1114, the neighbour-says-yes run N1 to N3 (--lang ko, barge on, build 939d954; rows bfbcab2 on feat/field-open) about 16:00 to 16:15 KST"
+   "sessions": 155,
+   "usd": 15.4837,
+   "note": "field-open 11-27, as kibo-1b reported it at 04:56 KST: scripts/rehearse-open.ts on the local server (VOICE_INPUT=open), Live usage from its usage messages at the ledger's prices; later reruns not yet added; +12 sessions, $0.9959, the ambient-lead run 06:38 to 06:52 KST (from its usage messages); +12 sessions, $1.0086, the waiting-customer run 07:31 to 07:42 KST; +12 sessions, $1.1200, the early-first-line run (about 07:45 to 08:00 KST); +1 session, $0.0885, the deploy check on the open tag (kibo-00049-yoq) 08:20 KST; +12 sessions, $1.1369, the Korean waiting-customer run (--wait --lang ko, barge code off; rows facfd5c on feat/field-open) about 11:30 to 11:50 KST; +12 sessions, $1.2639, barge-in Live run 1 under the orchestrator's override (rows df4a00f on feat/field-open) about 11:45 to 12:00 KST; +12 sessions, $1.0519, barge-in Live run 1b on the interrupted fix eeec73a (rows d52798e on feat/field-open) about 12:10 to 12:25 KST; +12 sessions, $1.3560, the Korean barge-in Live run on 72c5f6f (--lang ko, no --wait, barge on; rows 6a2e0aa on feat/field-open) 15:15 to 15:27 KST; +2 sessions, $0.1803, the KIBO text-timing check (QA Q6; rows 540a1f1 on feat/field-open, kibo-text-timing.jsonl) about 15:35 KST; +12 sessions, $1.1114, the neighbour-says-yes run N1 to N3 (--lang ko, barge on, build 939d954; rows bfbcab2 on feat/field-open) about 16:00 to 16:15 KST; +4 sessions, $0.5097, the ticket machine's compound order on the merged build (English and Japanese, alone and with a neighbour; rows 4c7dc41 on feat/field-open, metro-compound.jsonl) about 19:24 to 19:29 KST"
   },
   "field-open-tts": {
-   "requests": 4,
-   "usd": 0.0081,
-   "note": "field-open 11-27: one TTS request for e2e/fixtures/open/yes-en.wav; +1 request, $0.0004, yes-ko.wav for the Korean fixtures (kibo-fd, 11-27 about 10:00 KST); +10 transcription calls (gemini-3.8-flash, 1,662 tokens in, 153 out), about $0.0057, checking the ten Korean clips (kibo-fd, 11-27); +2 requests, about $0.0014 (kibo-1b's estimate of 2 won), the neighbour's yes and the customer's not-yet line for the neighbour-yes run (11-27 about 16:00 KST)",
+   "requests": 7,
+   "usd": 0.0102,
+   "note": "field-open 11-27: one TTS request for e2e/fixtures/open/yes-en.wav; +1 request, $0.0004, yes-ko.wav for the Korean fixtures (kibo-fd, 11-27 about 10:00 KST); +10 transcription calls (gemini-3.8-flash, 1,662 tokens in, 153 out), about $0.0057, checking the ten Korean clips (kibo-fd, 11-27); +2 requests, about $0.0014 (kibo-1b's estimate of 2 won), the neighbour's yes and the customer's not-yet line for the neighbour-yes run (11-27 about 16:00 KST); +3 requests, about $0.0021 (estimated at the earlier calls' price), the Japanese order, pay and yes lines for the ticket machine check (11-27 about 19:20 KST)",
    "asrCalls": 10
   },
   "owner-phone-test": {
-   "sessions": 0,
-   "usd": 0,
-   "note": "the owner's phone orders on the open and holdmic tags from 11-27; no usage reaches the bench logs, so count the orders the owner reports at about $0.09 each"
+   "sessions": 4,
+   "usd": 0.36,
+   "note": "the owner's phone orders on the open and holdmic tags from 11-27; no usage reaches the bench logs, so count the orders the owner reports at about $0.09 each; 11-27 21:03 to 21:09 KST: 3 voice starts on the barge tag (kibo-00057-dis) counted from its /api/live-token log lines, all three reached the accepted spoken confirm; the third (order 344) was paid at the kiosk page; $0.09 each is the estimate above, not metered; 21:16 to 21:18 KST: a fourth voice start on the same revision (order 972, paid at the kiosk page), same $0.09 estimate"
+  },
+  "eval-agent-1127": {
+   "calls": 267,
+   "usd": 1.25,
+   "note": "field-open 11-27 about 19:30 KST: the 98-case eval-agent on the merged head (4c7dc41, results 75097d8 on feat/field-open, evals/results/2026-11-27T19-30.*), 217 text calls on Vertex AI, not metered by the script; $1.00 is an upper bound, kibo-1b's estimate is well under it; +about 50 text calls, not metered, upper bound $0.25: the rerun of the 12 missed ids about 19:50 to 20:05 KST (b725068 on feat/field-open): 12 on the head with the Gemini API (10 pass), the 2 left on b3ad433 (both fail there too), the 5 timeout ids on Vertex again (no timeout)"
+  },
+  "qa-confirm-check-1128": {
+   "calls": 78,
+   "usd": 0.05,
+   "note": "11-28 KST: the open-mic QA suite's servers called the real confirm-check model (flash-lite) on every spoken confirm; nobody asked for these calls. kibo-fd's kept logs show at least 28 (10 on bc72be4, 18 on 272a464), reaching Vertex through this machine's gcloud credentials; kibo-1b estimates about 25 checks from its 5 runs, 50 calls at most if each fell back to Vertex (from the spec, not server logs). Not metered; $0.05 is an upper bound for 78 calls of a few hundred tokens. Stopped by 3fecb81 on feat/field-open (CONFIRM_CHECK_STUB=1 on the QA servers, I-545)."
+  },
+  "jp-transfer-noise-1129": {
+   "sessions": 12,
+   "calls": 10,
+   "usd": 0.701352,
+   "note": "11-29 KST rail experiment; 2 pilot, 5 quiet and 5 nearby-speech sessions. Live estimated from captured usage at ledger rates ($0.691352), plus $0.001 per unmetered Flash-Lite confirm check. Owner added ₩20,000 to the ₩150,000 experiment ledger limit. Local evidence in jp-transfer-noise-qa/live-*.jsonl."
   }
  },
- "totalUsd": 73.83505044118922,
- "totalWon": 103369
+ "totalUsd": 76.70820244118921,
+ "totalWon": 107391
 }

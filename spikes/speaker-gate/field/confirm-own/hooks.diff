@@ -1,0 +1,80 @@
+# Bench-only patches to 7759e59's src/lib/voice/ that own.mts runs against (scratch copies, never src/).
+# 1. measured: nudge(db) lowers the current anchor (T4's drift), and the close step also gives each frame's speech
+#    flag and the current and highest anchors (judge.mts --family). own is unchanged: 15,232 of 15,232 trials equal.
+--- a/src/lib/voice/loudGate.ts
++++ b/src/lib/voice/loudGate.ts
+@@ -267,6 +267,10 @@
+       if (clipTalk.length >= CLIP_TALK_MIN_FRAMES) ambient = runLevel(clipTalk) ?? p75(clipTalk);
+     },
+     level: () => level,
++    /** Bench only (kibo-fd): the anchor drifts by `db` with no change of hands. */
++    nudge(db: number) {
++      if (anchored !== null) level = anchored += db;
++    },
+     /** The room floor (null before the first frame); speech is SPEECH_OVER_FLOOR_DB over it. */
+     floor: () => floor,
+     closedSegments: () => [...closed],
+--- a/src/lib/voice/openMic.ts
++++ b/src/lib/voice/openMic.ts
+@@ -192,7 +192,7 @@
+     const speech = frames.filter((f) => f.speech);
+     const near = bar === null ? 0 : speech.filter((f) => f.db >= bar).length;
+     const own = t !== null && t.anchored && !t.fromCap && near >= OWN_MIN_FRAMES && near >= rules.ownShare * speech.length;
+-    return { own, turn: { anchor, bar, frames: frames.map((f) => f.db), speech: speech.length, near } };
++    return { own, turn: { anchor, bar, frames: frames.map((f) => f.db), speech: speech.length, near, flags: frames.map((f) => f.speech), cur: g.anchored ? g.level() : null, hi: highest } as TurnLevels };
+   }
+ 
+   /** Counts a frame toward a line being lost; "lost" once the line has ended (I-485). */
+@@ -387,6 +387,7 @@
+       heldLevels = [];
+     },
+     level: () => g.level(),
++    nudge: (db: number) => g.nudge(db),
+     /** A first turn (or a hold) has set the customer's level. */
+     anchored: () => g.anchored,
+     /** Barge-in's checks after a cut in this voice session, and whether it has turned itself off. */
+# 2. nodown: as 1, and the anchor learns only upward.
+--- a/src/lib/voice/loudGate.ts
++++ b/src/lib/voice/loudGate.ts
+@@ -157,7 +157,7 @@
+       prevChunk = chunk;
+       if (open) {
+         if (anchored === null) firstTurnMax = Math.max(firstTurnMax ?? -Infinity, v);
+-        else if (Math.abs(v - anchored) <= LEARN_WITHIN_DB) anchored += Math.max(-LEARN_DB_PER_CHUNK, Math.min(LEARN_DB_PER_CHUNK, v - anchored));
++        else if (Math.abs(v - anchored) <= LEARN_WITHIN_DB) anchored += Math.max(0, Math.min(LEARN_DB_PER_CHUNK, v - anchored));
+         else if (v > anchored) {
+           anchored = v;
+           epoch++;
+# 3. drop8 (drop12: DROP_FRAMES = 12): as 1, and an open turn closes after 8 speech frames under the bar since its last near one.
+--- a/src/lib/voice/loudGate.ts
++++ b/src/lib/voice/loudGate.ts
+@@ -121,6 +121,9 @@
+   let start = 0;
+   let lastNearEnd = 0;
+   let hang = 0;
++  /** Scratch (kibo-fd, N3): speech frames under the bar since the last near one; DROP_FRAMES of them close the turn. */
++  let dropRun = 0;
++  const DROP_FRAMES = 8;
+   const closed: [number, number][] = [];
+   /** The customer's level once known, and the loudest chunk of the first turn while it lasts. */
+   let anchored: number | null = null;
+@@ -190,10 +193,17 @@
+       start = Math.max(prevEnd, from - PRE_ROLL_MS, 0);
+       fromCap = capped && start - prevEnd < HANG_MS;
+       hang = HANG;
++      dropRun = 0;
+     } else if (open) {
+-      if (isNear) hang = HANG;
+-      else hang--;
++      if (isNear) {
++        hang = HANG;
++        dropRun = 0;
++      } else {
++        hang--;
++        if (speech) dropRun++;
++      }
+       if (hang <= 0) closeTurn([start, lastNearEnd + HANG_MS]);
++      else if (dropRun >= DROP_FRAMES) closeTurn([start, t + FRAME_MS]);
+       // The cap: this frame closes the turn; the next near frame opens a new one from here.
+       else if (t + FRAME_MS - start >= MAX_TURN_MS) closeTurn([start, t + FRAME_MS], true);
+     }

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>first-hello</title>
+<link rel="stylesheet" href="fig.css">
+<style>
+  .cols { grid-template-columns: 480px 1fr; }
+  .card h3 { margin: 16px 0 0; }
+  .prod .num { font-size: 104px; margin: 22px 0 6px; }
+  .prod .num small { font-size: 44px; letter-spacing: -0.01em; margin-left: 8px; }
+  .prod .cap { font-size: 23px; font-weight: 600; color: var(--ink); }
+  /* range of the 5 production runs, on its own scale (0 to 6.0 seconds); not shared with the card on the right */
+  .range { margin-top: 26px; }
+  .range .track { position: relative; height: 16px; border-radius: 8px; background: var(--panel); }
+  .range .span { position: absolute; top: 0; bottom: 0; left: 58.33%; right: 0; background: var(--neutral); border-radius: 8px; }
+  .range .med { position: absolute; top: -8px; bottom: -8px; left: 63.33%; width: 5px; margin-left: -2px; background: var(--ink); border-radius: 2px; }
+  .range .ends { text-align: right; margin-top: 14px; color: var(--ink); font-weight: 600; }
+  .prod { display: flex; flex-direction: column; align-items: flex-start; }
+  .prod .range { align-self: stretch; }
+  .prod .how { margin-top: auto; padding-top: 22px; color: var(--grey); }
+  .test .bars { --lbw: 300px; margin-top: 24px; }
+  .test .also { margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--line); display: grid; gap: 14px; }
+  .test .also p b.n { font-family: var(--display); font-size: 28px; font-weight: 700; margin-right: 4px; }
+</style>
+</head>
+<body>
+<main class="fig">
+  <h1>Tap to first sound: a median 3,569 ms to 27 ms on a local server.<br>Not in production, not yet measured on a phone.</h1>
+
+  <div class="cols">
+    <section class="card prod">
+      <span class="pill plain">Production</span>
+      <h3>From the tap on the microphone to KIBO's hello</h3>
+      <div class="num ink" id="p1">3.8<small>seconds</small></div>
+      <p class="cap">median of 5 runs</p>
+      <div class="range">
+        <div class="track"><div class="span"></div><div class="med"></div></div>
+        <div class="ends"><span id="p2">3.5 to 6.0 seconds</span></div>
+      </div>
+      <p class="how">5 runs on November 20, headless Chrome on a laptop with a fake microphone.</p>
+    </section>
+
+    <section class="card test">
+      <span class="pill">The build we are testing, on a local server</span>
+      <h3>Tap to first sound, median, with the microphone already allowed</h3>
+      <div class="bars">
+        <div class="r">
+          <div class="l"><b>Before</b><span>12 runs</span></div>
+          <div class="t"><i class="soft" style="width:72%"></i><span class="v" id="t1">3,569 ms</span></div>
+        </div>
+        <div class="r">
+          <div class="l"><b>The phone plays the greeting itself at the tap</b><span>10 runs</span></div>
+          <div class="t"><i style="width:0.545%; min-width:4px; border-radius:0 2px 2px 0"></i><span class="v" id="t2">27 ms</span></div>
+        </div>
+      </div>
+      <div class="also">
+        <p><b class="n" id="t3">2.2 seconds</b> after the tap, median: Live itself is ready, over our <span style="white-space:nowrap">2-second</span> target.</p>
+        <div><span class="pill plain" id="status">Not in production, not yet measured on a phone</span></div>
+      </div>
+    </section>
+  </div>
+
+  <p class="fn">Two separate readings on different setups. In the build we are testing, the phone plays the greeting itself at the tap, tells Live it was said, and connects underneath: 12 runs before and 10 runs after, on a local server with the microphone already allowed; otherwise the clip plays once the person allows the microphone.</p>
+</main>
+</body>
+</html>

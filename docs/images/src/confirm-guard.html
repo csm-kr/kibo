@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>confirm-guard</title>
+<link rel="stylesheet" href="fig.css">
+<style>
+  .pipe { display: flex; align-items: center; margin-bottom: 22px; }
+  .pipe span { font-size: 22px; font-weight: 600; color: var(--body); background: var(--card); border-radius: 999px; padding: 8px 15px; white-space: nowrap; }
+  .pipe span.bad { background: var(--warn-tint); color: var(--warn); }
+  .pipe i { flex: 1; height: 2px; background: var(--soft); margin: 0 6px; min-width: 14px; position: relative; }
+  .pipe i::after { content: ""; position: absolute; right: -2px; top: -4px; border: 5px solid transparent; border-left: 8px solid var(--soft); border-right: 0; }
+  .cols { grid-template-columns: 1.2fr 1fr 1fr; }
+  .case { display: flex; flex-direction: column; }
+  .case .when { font-size: 24px; line-height: 1.25; font-weight: 700; color: var(--ink); text-wrap: balance; }
+  .case .said { margin-top: 10px; }
+  .case:not(.failed) .when { min-height: 90px; }
+  .case .num { font-size: 120px; margin: 18px 0 8px; }
+  .case .out { font-family: var(--display); font-weight: 700; font-size: 30px; line-height: 1.12; letter-spacing: -0.015em; color: var(--ink); margin: 22px 0 12px; white-space: nowrap; }
+  .case .cap { font-size: 23px; font-weight: 600; color: var(--ink); line-height: 1.25; }
+  .case .why { margin-top: auto; padding-top: 16px; }
+  .case.failed { background: var(--warn-tint); }
+  .case.failed .when, .case.failed .cap { color: var(--warn); }
+  .case.failed .said, .case.failed .why { color: #5A2A12; }
+  .case.failed .said b { color: #5A2A12; }
+  .state { margin-top: 26px; display: flex; align-items: baseline; gap: 22px; flex-wrap: wrap; padding: 24px 32px; }
+  #status { font-family: var(--display); font-weight: 700; font-size: 34px; letter-spacing: -0.015em; color: var(--warn); }
+  #paynote { font-size: 23px; color: var(--body); }
+</style>
+</head>
+<body>
+<main class="fig">
+  <h1>The spoken-confirm guard failed on a neighbour's whole “yes”.<br>Accepted in 4 of 4 sessions. Found, not fixed.</h1>
+
+  <div class="pipe">
+    <span>Spoken “yes”</span><i></i>
+    <span class="bad">Gate: the whole utterance is the customer's</span><i></i>
+    <span>Gemini Flash-Lite: a confirmation, nothing else</span><i></i>
+    <span>Counts</span>
+  </div>
+
+  <div class="cols">
+    <section class="card case failed">
+      <p class="when">The customer is silent</p>
+      <p class="said">A neighbour says <b>“네, 결제해 주세요”</b> <span style="white-space:nowrap">(“yes, please pay”).</span></p>
+      <div class="num warn" id="n1">4 of 4</div>
+      <p class="cap">sessions: the confirmation was accepted</p>
+      <p class="why">The gate opened on the sentence's louder syllables.</p>
+    </section>
+
+    <section class="card case">
+      <p class="when">The customer is saying something else at that moment</p>
+      <p class="out">No confirmation tried</p>
+      <p class="cap"><span id="n2">4 sessions</span>, one timing</p>
+      <p class="why sub">Too few to call it safe.</p>
+    </section>
+
+    <section class="card case">
+      <p class="when">The customer had just finished</p>
+      <p class="out">No confirmation tried</p>
+      <p class="cap"><span id="n3">4 sessions</span>, one timing</p>
+      <p class="why sub">Too few to call it safe.</p>
+    </section>
+  </div>
+
+  <section class="card state">
+    <span id="status">Found, not fixed.</span>
+    <span id="paynote">Nothing is paid until the customer puts the card in.</span>
+  </section>
+
+  <p class="fn">The phone build's gate with the review open; a simulated neighbour 10 dB quieter; synthetic voices, mixed digitally: no room, no phone microphone, no echo cancellation. 4 sessions per case.</p>
+</main>
+</body>
+</html>
