@@ -129,7 +129,16 @@ A laptop stands in for the kiosk and a real phone orders (USER_JOURNEY J1, J2). 
   above ran 07:27 to 07:30.
 - **Deep health fails on both revisions (not from this change):** `textGenerate` and `keyGenerate` time out at 5 s
   (`src/lib/health.ts`), on `kibo-00067-mat` too; Cloud Logging counts per hour (UTC) rose from 1 to 3 (02 to 08) to
-  13 to 18 (11 to 12). Store, model lookups, live token and relay answer. Not investigated further.
+  13 to 18 (11 to 12). Store, model lookups, live token and relay answer. Cause read from Cloud Monitoring
+  (`serviceruntime.googleapis.com/api/request_latencies`, generativelanguage, per hour): GenerateContent on the key
+  slowed all day, median 1.65 to 2.2 s on 11-30, 3.18 s at 09 UTC, 4.07 s at 12, 5.54 s at 13 (p95 about 4 s on
+  11-30, 23.97 s at 12, 26.0 s at 13), while the key's request count stayed flat (about 180 an hour, nearly all the
+  uptime check's own calls, all 2xx, no 429) and GetModel (0.05 s) and CreateToken (0.25 s) did not move: slower
+  answers upstream, not our load. Not a neighbouring session: the `jp-transfer-ticket` agent eval (22:13 KST,
+  `GEMINI_TEXT_BACKEND=vertex`) went to Vertex AI (602 calls in 13 UTC), a different path, and began hours after the
+  slowdown; it does share the project's Vertex quota with the voice relay. Not measured: whether it is the model or
+  the probe's default thinking (the probe sets no thinking level; the agent uses `low`), and what a typed order or a
+  spoken-yes check takes now.
 
 ## Production state (12-01 14:52 KST)
 

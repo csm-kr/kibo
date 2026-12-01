@@ -61,7 +61,9 @@ the short one lands on the same build).
    phone for every step.
 8. **Laptop.** Tab 1 `/demo?k=malo` with [Start] pressed (kiosk alone with its QR and 6-digit code). Tab 2 the deck
    on its architecture page. Tab 3 `/demo?k=jp_metro` **[finale build]** or `/demo?k=airport_rail` (round-1; the
-   kiosk alone is `/kiosk?k=airport_rail`), not started yet. Close every other KIBO tab (each holds a stream).
+   kiosk alone is `/kiosk?k=airport_rail`), not started yet. Close every other KIBO tab (each holds a stream). The
+   KIBO Learn clip `~/Downloads/kibo-finale/kibo-learn-transfer.mp4` (38.2 s, no sound, either build) open in its
+   own QuickTime window, paused at 0:00, in front of the offline video's window (item 3).
 9. **Sentence card** for the judge, printed: the four burger lines of 1b in large type.
 10. **Loud-room line.** **[finale build]** "Hold the mic button while you speak." A press stops the gate and the held
     speech sets the customer's level (`src/lib/voice/openMic.ts`). Round-1 build: no hold; "Tap Type instead."
@@ -122,10 +124,11 @@ clock and gives S a hand sign at 03:20, 05:45 and 08:30.
 Spoken lines are timed at about 120 words a minute. Lines marked *(if on time)* are the first to go.
 
 **Cut order when behind** (talk goes before demos; a mock jury on 12-01 timed 05:45 and 07:15 as over their slots
-before anything fails): (1) the *(if on time)* lines; (2) 07:15 down to its neighbour sentence and the limit;
-(3) the ticket machine's card step (stop at its review); (4) the talk-over session (say its numbers at 07:15
-instead; a real phone's echo of KIBO is unmeasured). Never cut: order 1 to the order number, "It cannot pay", the
-stated limit at 07:15, the ticket machine to its review, the close.
+before anything fails; with the KIBO Learn clip 05:45 runs about 2 minutes, 30 s over its slot): (1) the *(if on
+time)* lines; (2) 07:15 down to its neighbour sentence and the limit; (3) the ticket machine's card step (stop at its
+review); (4) the KIBO Learn clip (say the round-4 sentence alone; the clip is a recording, the talk-over is live); (5)
+the talk-over session (say its numbers at 07:15 instead; a real phone's echo of KIBO is unmeasured). Never cut: order
+1 to the order number, "It cannot pay", the stated limit at 07:15, the ticket machine to its review, the close.
 
 **The second language.** Finale build: Y speaks Korean on the ticket machine (04:30). If that line failed in
 rehearsal (prep item 11), Y is the Korean customer in the talk-over session instead (03:20, lines below; Live run in
@@ -251,7 +254,7 @@ If it fails: as in order 1; or narrate the deck's ticket-machine picture.
 
 **Y** shows Tab 2 (architecture). **S**:
 - "The phone talks to Gemini Live directly, with a one-use key from our server. On that path our server never gets
-  the audio. On the backup path, our relay on Cloud Run passes it through and stores none of it."
+  the audio." *(if on time)* "On the backup path, our relay on Cloud Run passes it through and stores none of it."
   (`docs/SECURITY.md` line 73, `voice-relay/relay.ts`. The 11-27 test tags ran with no relay: check `VOICE_RELAY_URL`
   on the finale revision; with none, say the first two sentences.)
 - "Gemini turns what you say into tool calls, like add to cart." *(if on time)* "There are eleven tools. Typing uses
@@ -267,6 +270,20 @@ If it fails: as in order 1; or narrate the deck's ticket-machine picture.
   had never seen, KIBO handled all 20 test orders safely: 16 finished hands-free, 4 stopped safely (2 handed to staff,
   2 refused), and none was wrong (round 4, synthetic kiosks)." (`spikes/blind-kiosks/ROUND4.md`; the 2 handed to
   staff are the orders where the learned total differed from the kiosk's, R-014.)
+- **The KIBO Learn clip.** **Y** switches to QuickTime and plays it on **S**'s first words; **S** talks over it (68
+  words, about 34 s of the clip's 38 s): "Here is one run, on another practice machine of ours: a connecting-ticket
+  machine, in Japanese only. Gemini reads the screen four times and works out twelve steps. They are saved with blanks
+  for the station, the passengers and the route. Then three different trips replay, with zero model calls. The orders
+  you saw today went to kiosks we connected directly; this recipe runs only in our offline learner."
+  (`spikes/kibo-learn/results/jp-transfer.json` on `feat/jp-transfer-ticket`, written by `learn-rail.mjs` on Vertex
+  AI, `gemini-3.8-flash`: `usage.turns` 4, 5,340 input tokens, `recipe` 12 steps, `runs` 3 trips at 3,140, 490 and
+  2,250 yen. Recorded 12-01 on a local build of our own kiosk; operator and lines are fictional, the station names are
+  real districts. If asked whether it was blind: no; Gemini saw only the screen's text and buttons, no code or manual,
+  but our prompt named the fields to fill and the order (compare, pick a result, add tickets), `learn-rail.mjs`
+  `system`; the blind test is round 4, kiosks a separate agent built. Do not give its numbers to the round-4 claims
+  ("never seen", 20 orders) or the round-4 numbers to it. Its example is Narita, never Asakusa: on this network
+  Asakusa costs more than on the Ueno machine, I-563. If asked how long it took: this run's time was not recorded, and
+  the clip is cut and slowed for reading; the recorded bunsik run took 9.6 minutes, `public/learn/bunsik/run.json`.)
 - *(if on time)* "Firebase Hosting gives the short address, Secret Manager holds the key."
 
 ### 07:15 to 08:30 · Noise, honestly (innovation in GenAI 10, technical merit)
@@ -338,6 +355,7 @@ without a press, and we measured where it still falls short." Then the bench lin
 | Spoken yes refused | "Let's confirm once more…" | Say "Yes, please pay." again; then tap **Yes, pay now** |
 | Loud room **[finale build]** | KIBO misses lines, or answers someone else | "Hold the mic button while you speak." Round-1: type |
 | Cold start (test tag) | first request slow | the warm-up order (prep item 6) |
+| KIBO Learn clip will not play | QuickTime error or a black window | Say the clip's line without it, on the architecture page |
 | Credit empty | nothing, if the fall-over to Vertex works (not tried with an empty key); else errors on voice and text | Say it once more; if it still fails, offline video and tell the owner |
 | Nothing works | — | **S** says the live demo is not working; **Y** plays `kibo-submission-v4.8.mp4` (3:00.6) from 0:00; resume at 05:45 |
 
