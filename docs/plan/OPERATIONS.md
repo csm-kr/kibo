@@ -66,6 +66,46 @@ A laptop stands in for the kiosk and a real phone orders (USER_JOURNEY J1, J2). 
 - 10/1–10/11: about KRW 10k net on Gemini, almost all from KIBO Learn experiments that resent the whole conversation every turn.
 - Fixes: memory tool, last 4 screens only, per-run token cap, finish gate. Experiments now run on OpenAI development credits; published numbers are re-measured with Gemini.
 
+## Production state (12-02 18:19 KST)
+
+- **Serving 100%: `kibo-00088-guf` (tag `cards`)**, image built from `96da870` (`feat/jp-transfer-ticket`): the build
+  of 08:29 plus D1 as one row of three cards (the burger shop, the connecting-ticket machine, the KIBO Learn card with
+  a "Watch only" tag) and the offered places cut to those two; the airport rail and the metro ticket machine open by
+  their own links and stay on the landing page. No change under `src/lib`: instructions, tools, commands and the
+  voice relay are as at 08:29, so the relay was not rebuilt. On the owner's word, 12-02 evening ("다 변경해 가지고
+  운영판에 올려"), after the owner's order by voice on the test address.
+- **How it got there:** `gcloud run deploy kibo --source . --no-traffic --tag cards3` with its own `PUBLIC_ORIGIN` and
+  no `SHORT_APP_URL` gave `kibo-00087-hij` (the test address; differs from `kibo-00084-qix` by the image and those two
+  variables). `kibo-00088-guf` is that image with production's two variables back (`--image … --no-traffic --tag
+  cards`); diffed against `kibo-00084-qix`: the image only (resources, concurrency, timeout, service account, every
+  variable, the secret and the scaling annotations equal).
+- **Checked:** unit tests 1,756 passed, 1 skipped; `tsc`, lint and the production build clean; browser specs 96
+  passed, 1 failed, 26 skipped (the failure is `e2e/learn.spec.ts:128`, I-569, a page this change does not touch); UI
+  QA of the demo, the frame, the landing and the pairing panel 28 passed, D1 without findings at 1280×720, 1366×768,
+  1440×900 and 1920×1080. On the test address at 18:14 the owner ordered connecting tickets by voice on a phone: paid
+  by a spoken yes (1.1 s), two adult and two child round trips, 1,360 yen, no staff call, after four cart corrections
+  and one `bookRailRoute` refused with CONFLICT. After the move: `/api/health` names the revision, 200 on `/demo`,
+  `/demo?k=jp_transfer`, `/demo?k=malo`, `/demo?k=jp_metro`, `/demo?k=airport_rail`, `/assistant`, `/learn/bunsik`
+  and `/`; the short link answers 302 to production's `/demo`; `/api/health?deep=1` ok with all seven checks.
+  **Not checked on this revision:** a burger order by a person's voice (the order path is the image of 08:29's code;
+  the owner's three orders of 17:00 to 17:16 ran on `kibo-00084-qix`), `qa:ui` as a whole, the agent eval.
+- **The owner's phone orders on `kibo-00084-qix`, 17:00 to 17:16 (words not recorded; read from the session
+  documents and the request log):** burger in Korean, quiet, paid at 16,600 won, two large spicy chicken sets as one
+  line, take out; the owner had asked for one to eat here and one to go, which a kiosk order cannot hold (one dine
+  option per order; the kiosk vendors' documents read that evening describe one choice per order on guest kiosks too;
+  the owner, 12-02: leave it, order twice). Burger
+  in English with a television on, paid at 7,900 won, no line from the television. The metro ticket machine in
+  Korean, paid at 1,200 yen; the child line stood at 4 before it was 2. A staff call with `unknown_info` went out
+  seconds into two of the three sessions; what was said is not known. One `updateCart` was refused as BAD_REQUEST
+  and sent again 8 s later. None of this was changed.
+- **Deck:** v6 (`~/Downloads/kibo-finale/KIBO-team-malo-finale-deck.pdf`): page 07 shows the three kiosks behind
+  D1's cards, captured from this revision; v5 is in `old/` there.
+- **Step back:** `gcloud run services update-traffic kibo --to-revisions kibo-00084-qix=100 --project kibo-2026
+  --region asia-northeast3` (the old first screen), then `kibo-00077-dac`, `kibo-00069-jev`, `kibo-00067-mat`,
+  `kibo-00041-gow`. The service template carries production's variables.
+- **At 0%:** `kibo-00087-hij` (tag `cards3`, the test address of this image, minimum 1 instance: remove the tag
+  after the finale), `kibo-00083-yan` (tag `transfer`).
+
 ## Production state (12-02 08:29 KST)
 
 - **Serving 100%: `kibo-00084-qix` (tag `vfirst`)** = `feat/jp-transfer-ticket` at `a9d6603` (image

@@ -33,7 +33,7 @@ Self-order kiosks leave many people out: older adults, people with low vision, t
 
 ## What the finale build adds (12-01)
 
-Production has served the finale build since 2026-12-01 (Cloud Run revision `kibo-00065-sap`, then `kibo-00067-mat` with a higher voice limit per address; since 12-02 08:29 KST `kibo-00084-qix`, which adds the last two points below). Everything above and below that carries a date before 11-27 was measured on the round-1 build and has not been re-measured.
+Production has served the finale build since 2026-12-01 (Cloud Run revision `kibo-00065-sap`, then `kibo-00067-mat` with a higher voice limit per address; since 12-02 08:29 KST `kibo-00084-qix`, which adds the last two points below; since 12-02 18:19 KST `kibo-00088-guf`, the same with the first screen of `/demo` as three cards). Everything above and below that carries a date before 11-27 was measured on the round-1 build and has not been re-measured.
 
 - **Talk without pressing.** A queue is loud. The phone listens on its own: your first turn sets your level, the greeting only sets the room's floor, and quieter speech nearby is kept from Gemini (`src/lib/voice/openMic.ts`). Holding the mic button still works and wins over the gate.
 - **Talk over KIBO.** While you order, your voice stops KIBO's reply. Not at the payment review: in the 11-27 run a short pay line said over KIBO was cut 0 of 9 times, and echo on a real phone is not measured.

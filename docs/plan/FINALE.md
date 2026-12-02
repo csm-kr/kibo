@@ -22,17 +22,17 @@ matches a press, or that voice confirm is safe with an open microphone
 
 ## 0. Which build, which address
 
-Since 12-01 14:52 KST the finale build is production; since 12-02 08:29 KST the revision is `kibo-00084-qix`
-(`docs/plan/OPERATIONS.md` "Production state (12-02 08:29 KST)": it adds the KIBO Learn card on D1, the
-connecting-ticket machine by its own link, the kiosks answering more from their data, and the text agent on Vertex AI
-first with the API key behind it). Steps marked **[finale build]** are the ones to run; the round-1 alternative beside each is
+Since 12-01 14:52 KST the finale build is production; since 12-02 18:19 KST the revision is `kibo-00088-guf`
+(`docs/plan/OPERATIONS.md` "Production state (12-02 18:19 KST)": `kibo-00084-qix` of 08:29, which added the KIBO Learn
+card on D1, the kiosks answering more from their data and the text agent on Vertex AI first with the API key behind
+it, plus D1 as one row of three cards: the burger shop, the connecting-ticket machine and KIBO Learn). Steps marked **[finale build]** are the ones to run; the round-1 alternative beside each is
 for the case where production is put back on `kibo-00041-gow`.
 
 | | Round-1 build | Finale build |
 |---|---|---|
 | What | Production `kibo-00041-gow`: the submitted code plus the Next.js 16.4.6 patch (`docs/plan/OPERATIONS.md`) | Branch `feat/field-open`: no-press listening with a loudness gate, greeting clip at the tap, talk over KIBO (barge-in), Gemini Flash-Lite check on a spoken yes, the KOHAKU METRO ticket machine (`jp_metro`) |
 | Listening | Open microphone as submitted, half-duplex (deaf while KIBO speaks) | `VOICE_INPUT=open`, barge-in on unless `VOICE_BARGE_IN=off`; a press on the mic always wins over the gate (`src/lib/voice/openMic.ts`) |
-| Places on `/demo` | MALO BURGER, SKYLINE AIRPORT RAIL | MALO BURGER, SKYLINE AIRPORT RAIL, KOHAKU METRO; the connecting-ticket machine (220 stations) only by its own link `/demo?k=jp_transfer`, not in the script (the owner, 12-02: no live order on it; its learning clip plays at 05:45) |
+| Places on `/demo` | MALO BURGER, SKYLINE AIRPORT RAIL | Since 12-02 18:19 (the owner, that evening): MALO BURGER and the connecting-ticket machine (KOHAKU METRO, 220 stations, `/demo?k=jp_transfer`), then the KIBO Learn card ("Watch only", the recorded bunsik run). SKYLINE AIRPORT RAIL and the metro ticket machine (`jp_metro`) open by their own links only. This replaces the owner's word of the morning (no live order on the connecting-ticket machine) |
 | Address | Until 12-01 12:56 KST the production addresses; now the rollback target only (`kibo-00041-gow`, 0% traffic) | Production since 12-01: https://kibo-407514467119.asia-northeast3.run.app/demo; short https://kibo-2026.web.app/demo (Firebase Hosting, goes to production). Never the `barge` tag: it logs what the phone hears |
 
 `FINALE_ADDRESS` = https://kibo-407514467119.asia-northeast3.run.app/demo (every step below means this address;
@@ -64,8 +64,8 @@ the short one lands on the same build).
 7. **Owner's phone.** Microphone already allowed on `FINALE_ADDRESS`, on mobile data, battery over 60%: the backup
    phone for every step.
 8. **Laptop.** Tab 1 `/demo?k=malo` with [Start] pressed (kiosk alone with its QR and 6-digit code). Tab 2 the deck
-   on its architecture page. Tab 3 `/demo?k=jp_metro` **[finale build]** or `/demo?k=airport_rail` (round-1; the
-   kiosk alone is `/kiosk?k=airport_rail`), not started yet. Close every other KIBO tab (each holds a stream). The
+   on its architecture page. Tab 3 `/demo?k=jp_transfer` **[finale build]** (the fallback `/demo?k=jp_metro`) or
+   `/demo?k=airport_rail` (round-1; the kiosk alone is `/kiosk?k=airport_rail`), not started yet. Close every other KIBO tab (each holds a stream). The
    KIBO Learn clip `~/Downloads/kibo-finale/kibo-learn-transfer.mp4` (38.2 s, no sound, either build) open in its
    own QuickTime window, paused at 0:00, in front of the offline video's window (item 3).
 9. **Sentence card** for the judge, printed: the four burger lines of 1b in large type.
@@ -238,15 +238,25 @@ answer, KIBO does not guess. It calls staff." (MALO scenario `halal`, `src/lib/d
 **Y** opens Tab 3 and presses [Start]; the judge's phone or the owner's phone scans. Past 04:50 on the clock: cut
 step (3) of the cut order.
 
-**[finale build]** KOHAKU METRO, Japanese screen, yen. **S:** "Now a harder machine: Japan. The screen is in Japanese
-and the fare depends on where you go." **Y** speaks Korean:
-1. "아사쿠사까지 어른 둘, 아이 하나 왕복이요. 그리고 1일권도 한 장 주세요."
-   → three lines: two adult round trips, one child round trip, one day pass, 1,840 yen.
-   English line if the Korean one failed in rehearsal (then the Korean variant ran at 03:20): "Two adults and one
-   child to Asakusa, round trip, and one day pass." (Live, 4 sessions in English and Japanese: right tickets 4 of 4,
-   1,840 yen; confirmed by voice 3 of 4; `evidence/open-mic-live/metro-compound.jsonl`.)
-2. "결제할게요." → the review. 3. *(if on time)* "네, 결제해 주세요." → **Y** does the card step on the machine.
-**S:** "A Korean visitor, a Japanese screen, one sentence."
+**[finale build]** The connecting-ticket machine (KOHAKU METRO, `/demo?k=jp_transfer`, D1's second card since 12-02
+18:19): Japanese screen, yen, 220 stations on 13 lines. **S:** "Now a harder machine: Japan. The screen is in
+Japanese, and the fare depends on the route and where you change trains." **Y** speaks Korean:
+1. "나리타까지 어른 두 명, 어린이 한 명 왕복이요. 특급은 빼고 환승은 한 번까지만요." → three routes on the machine.
+2. "가장 저렴한 경로로 주세요." → the cart: two adult and one child round trips, 2,440 yen.
+3. "결제할게요." → the review. 4. *(if on time)* "네, 결제해 주세요." → **Y** does the card step on the machine.
+**S:** "A Korean visitor, a Japanese screen, two sentences."
+(Synthetic voice, quiet, Korean: the right cart at 2,440 yen in 10 of 10, the first spoken yes through in 9 of 10,
+`docs/plan/OPERATIONS.md` "Production state". A person's voice: one order by the owner on 12-02 18:14 on the test
+address of this build, paid by a spoken yes at 1,360 yen, two adult and two child round trips, after four cart
+corrections and one refused booking; the words were not recorded. Nobody has said the English lines aloud: "Round trip
+to Narita for two adults and one child. No express, one transfer at most." then "The cheapest one, please." The
+example is Narita, never Asakusa: I-563.)
+
+*Fallback, the metro ticket machine by its link (`/demo?k=jp_metro`, the scene until 12-02):* **Y** speaks Korean:
+"아사쿠사까지 어른 둘, 아이 하나 왕복이요. 그리고 1일권도 한 장 주세요." → two adult round trips, one child round trip,
+one day pass, 1,840 yen. English: "Two adults and one child to Asakusa, round trip, and one day pass." (Live, 4
+sessions in English and Japanese: right tickets 4 of 4, 1,840 yen; confirmed by voice 3 of 4;
+`evidence/open-mic-live/metro-compound.jsonl`.) Then "결제할게요." and "네, 결제해 주세요."
 
 *Round-1 alternative:* SKYLINE AIRPORT RAIL (`/demo?k=airport_rail`). **Y** taps 日本語 on its start screen. **S**
 speaks English: "Two adult tickets to City Center on the express, please." → "Add one child ticket too." → "I'll pay."
@@ -274,6 +284,13 @@ If it fails: as in order 1; or narrate the deck's ticket-machine picture.
   had never seen, KIBO handled all 20 test orders safely: 16 finished hands-free, 4 stopped safely (2 handed to staff,
   2 refused), and none was wrong (round 4, synthetic kiosks)." (`spikes/blind-kiosks/ROUND4.md`; the 2 handed to
   staff are the orders where the learned total differed from the kiosk's, R-014.)
+- **The KIBO Learn card** (the owner, 12-02 evening: the third card on D1 shows the learning). **Y** opens
+  `/demo`, clicks the third card ("Watch only", `/learn/bunsik`) and presses [Play] at 16×. **S:** "This is a recording
+  of Gemini learning a kiosk it had never seen, from its screens alone: 85 steps in 9.6 minutes. It found all 32
+  items, and in the 10 test orders the total KIBO worked out matched the kiosk's every time."
+  (`public/learn/bunsik/run.json`: `minutes` 9.6, `turnCount` 85, `grade.itemsFound` 32 of 32, `grade.orders` 10
+  correct of 10, `skillTotalDiffers` 0; `docs/plan/NUMBERS.md` "`/learn` cards". One of its 32 prices was read wrong
+  (`pricesCorrect` 31): say so if asked.) The clip below is the alternative when the page will not load.
 - **The KIBO Learn clip.** **Y** switches to QuickTime and plays it on **S**'s first words; **S** talks over it (68
   words, about 34 s of the clip's 38 s): "Here is one run, on another practice machine of ours: a connecting-ticket
   machine, in Japanese only. Gemini reads the screen four times and works out twelve steps. They are saved with blanks
