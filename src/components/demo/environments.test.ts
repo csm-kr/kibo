@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { DEMO_ENVIRONMENTS, offeredPlaces } from "./environments";
+import { DEMO_ENVIRONMENTS, landingPlaces, offeredPlaces } from "./environments";
 
 describe("offeredPlaces (I-426)", () => {
-  it("offers only the three direct kiosks", () => {
-    expect(offeredPlaces().map((e) => e.kioskId)).toEqual(["malo", "airport_rail", "jp_metro"]);
-    expect(offeredPlaces("airport_rail").map((e) => e.kioskId)).toEqual(["malo", "airport_rail", "jp_metro"]);
-    expect(offeredPlaces("jp_metro").map((e) => e.kioskId)).toEqual(["malo", "airport_rail", "jp_metro"]);
+  // Owner 12-02: /demo offers the burger shop and the connecting-ticket machine; the KIBO Learn card is the third.
+  it("offers the burger shop and the connecting-ticket machine", () => {
+    expect(offeredPlaces().map((e) => e.kioskId)).toEqual(["malo", "jp_transfer"]);
+    expect(offeredPlaces("malo").map((e) => e.kioskId)).toEqual(["malo", "jp_transfer"]);
+    expect(offeredPlaces("jp_transfer").map((e) => e.kioskId)).toEqual(["malo", "jp_transfer"]);
   });
 
   it("the metro ticket machine is a place of its own: a short one-line name, its brand, and no real operator", () => {
@@ -19,13 +20,18 @@ describe("offeredPlaces (I-426)", () => {
     expect(JSON.stringify(metro)).not.toMatch(/tokyo|osaka|subway/i);
   });
 
-  it("adds a learned kiosk only while its own link selected it", () => {
-    expect(offeredPlaces("bunsik").map((e) => e.kioskId)).toEqual(["malo", "airport_rail", "jp_metro", "bunsik"]);
-    expect(offeredPlaces("doughhouse").map((e) => e.kioskId)).toEqual(["malo", "airport_rail", "jp_metro", "doughhouse"]);
+  it("adds a place opened by its own link only while that link selected it", () => {
+    expect(offeredPlaces("airport_rail").map((e) => e.kioskId)).toEqual(["malo", "airport_rail", "jp_transfer"]);
+    expect(offeredPlaces("jp_metro").map((e) => e.kioskId)).toEqual(["malo", "jp_metro", "jp_transfer"]);
+    expect(offeredPlaces("bunsik").map((e) => e.kioskId)).toEqual(["malo", "jp_transfer", "bunsik"]);
+    expect(offeredPlaces("doughhouse").map((e) => e.kioskId)).toEqual(["malo", "jp_transfer", "doughhouse"]);
   });
 
   it("keeps every place routable", () => {
     expect(DEMO_ENVIRONMENTS.map((e) => e.kioskId)).toEqual(["malo", "airport_rail", "jp_metro", "jp_transfer", "doughhouse", "bunsik"]);
-    expect(offeredPlaces("jp_transfer").map((e) => e.kioskId)).toEqual(["malo", "airport_rail", "jp_metro", "jp_transfer"]);
+  });
+
+  it("the landing page keeps its three places", () => {
+    expect(landingPlaces().map((e) => e.kioskId)).toEqual(["malo", "airport_rail", "jp_metro"]);
   });
 });

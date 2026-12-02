@@ -7,7 +7,7 @@ import { pt } from "@/lib/i18n/phone";
 import type { Locale } from "@/types/menu";
 import { demoHref, offeredPlaces } from "./environments";
 
-// D3 (docs/UX.md Flow C5): next to the order number, a new demo order, the two other places, the real two-device
+// D3 (docs/UX.md Flow C5): next to the order number, a new demo order, the other offered places, the real two-device
 // mode, the intro. A learned kiosk ends at its review (the user pays on the kiosk itself), so its card says so.
 
 export function DemoEndCard(props: {

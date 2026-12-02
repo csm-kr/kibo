@@ -1,10 +1,11 @@
 import type { Locale } from "@/types/menu";
 
-// The places a judge can try on /demo (D1 cards, D3 "Try another place") and on the landing page. Each opens a
-// working kiosk: three direct-adapter kiosks and two learned kiosks. Only the direct ones are offered (owner 10-18:
-// they are the most finished, voice and kiosk stay in step from the first word; the metro ticket machine, whose screen
-// starts in Japanese, joined them on 11-26); a learned kiosk is still reached by
-// its own link (/learn, the deck, D1's KIBO Learn card through its run) and then shown as the selected place (I-426, I-556). Pictures are captures of the running
+// The places a judge can try on /demo (D1 cards, the top bar, D3 "Try another place") and on the landing page. Each
+// opens a working kiosk: four direct-adapter kiosks and two learned kiosks. /demo offers two of them, the burger shop
+// and the connecting-ticket machine (owner 12-02: one row of three cards on D1, these two and the KIBO Learn card);
+// the airport rail and the metro ticket machine stay on the landing page and open by their own links, and a learned
+// kiosk is reached by its own link (/learn, the deck, D1's KIBO Learn card through its run). A place opened by its
+// link is shown as the selected place while it is selected (I-426, I-556). Pictures are captures of the running
 // app (`npm run shots:landing`, 800x600, the top of each kiosk's first menu screen).
 
 /** A /demo place: what the top bar, the kiosk column's caption and the D1 note say about it. */
@@ -25,8 +26,8 @@ export interface DemoPlace {
   caption: { name: string; note: string; noteWide?: boolean };
   /** A kiosk KIBO Learn learned: not offered on D1, the top bar, D3 or the landing; open by its own link only. */
   learned?: true;
-  /** A development place shown only when its direct link is selected. */
-  preview?: true;
+  /** A direct kiosk /demo shows only while its own link selected it (owner 12-02); the landing page still lists it. */
+  byLink?: true;
 }
 
 /** A D1 place card: a place with the capture of its kiosk. */
@@ -52,6 +53,7 @@ export const DEMO_ENVIRONMENTS: DemoEnvironment[] = [
     persona: "Mei, a visitor, buys tickets in English while the machine shows Korean.",
     caption: { name: "Ticket machine", note: "as installed", noteWide: true },
     image: "/landing/place-airport_rail.webp",
+    byLink: true,
   },
   {
     // A fictional metro operator (data/kiosks/jp_metro.json): 45 destinations under real place names, the fare depends
@@ -63,6 +65,7 @@ export const DEMO_ENVIRONMENTS: DemoEnvironment[] = [
     persona: "Jiho, a visitor, buys tickets in Korean while the machine shows Japanese.",
     caption: { name: "Ticket machine", note: "as installed", noteWide: true },
     image: "/landing/place-jp_metro.webp",
+    byLink: true,
   },
   {
     kioskId: "jp_transfer",
@@ -71,8 +74,7 @@ export const DEMO_ENVIRONMENTS: DemoEnvironment[] = [
     how: "KOHAKU METRO · connecting tickets",
     persona: "Choose a transfer station for the same destination and see the fare change.",
     caption: { name: "Ticket machine", note: "connecting tickets", noteWide: true },
-    image: "/kiosks/jp_transfer/station.webp",
-    preview: true,
+    image: "/landing/place-jp_transfer.webp",
   },
   {
     kioskId: "doughhouse",
@@ -101,9 +103,14 @@ export const DEMO_ENVIRONMENTS: DemoEnvironment[] = [
 
 export const DEFAULT_ENVIRONMENT = DEMO_ENVIRONMENTS[0];
 
-/** The places offered: the direct kiosks, and a learned kiosk only while it is the selected one (I-426). */
+/** The places /demo offers: the burger shop and the connecting-ticket machine, and any other place only while it is the selected one (I-426). */
 export function offeredPlaces(kioskId?: string): DemoEnvironment[] {
-  return DEMO_ENVIRONMENTS.filter((e) => (!e.learned && !e.preview) || e.kioskId === kioskId);
+  return DEMO_ENVIRONMENTS.filter((e) => (!e.learned && !e.byLink) || e.kioskId === kioskId);
+}
+
+/** The landing page's three places, as before 12-02: the pictures there are landing captures, which the connecting-ticket machine has none of. */
+export function landingPlaces(): DemoEnvironment[] {
+  return DEMO_ENVIRONMENTS.filter((e) => e.kioskId === "malo" || e.byLink);
 }
 
 export function demoHref(kioskId: string): string {

@@ -2,23 +2,31 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { Monitor, Play } from "lucide-react";
+import { Mic, Monitor, Play } from "lucide-react";
 import { CARD, FOCUS, PRIMARY, SECONDARY } from "@/components/phone/ui";
 import { errorCopy, type ScreenErrorCode } from "@/lib/i18n/errors";
 import { demoHref, offeredPlaces } from "./environments";
 
 // D1 (docs/UX.md Flow C1): one sentence, three steps, one [Start]; beside the places only the KIBO Learn card competes (V1). English: judges.
-// Equal place cards two to a row, the direct kiosks (owner 10-18, I-426; three since 11-26), pick the kiosk; the choice lives in
-// the URL (`/demo?k=airport_rail`) so it can be linked, and [Start] opens the selected one. A learned kiosk's own link
-// (/learn, the deck) adds its card, selected. Cards and buttons follow the phone design: white cards with the soft
-// shadow, tinted secondary buttons, no dark outlines (I-165, #1 6).
-// While no learned kiosk is selected, a fourth card of the same size opens the recorded learning run of the bunsik shop
-// (owner 12-01, I-556): the kiosk KIBO learned blind, whose total matched the kiosk's in all 10 test orders (public/learn/bunsik/run.json). It is not a
-// place, so it is never selected and opens /learn/bunsik in history (Back returns to D1).
+// Three equal cards in one row (owner 12-02): the burger shop, the connecting-ticket machine, then KIBO Learn. A place
+// card picks the kiosk; the choice lives in the URL (`/demo?k=jp_transfer`) so it can be linked, and [Start] opens the
+// selected one. A place opened by its own link (the airport rail, the metro ticket machine, a learned kiosk from
+// /learn or the deck) adds its card, selected, where the KIBO Learn card was, so the row keeps three cards (I-568).
+// Cards and buttons follow the phone design: white cards with the soft shadow, tinted secondary buttons, no dark
+// outlines (I-165, #1 6).
+// The KIBO Learn card opens the recorded learning run of the bunsik shop (owner 12-01, I-556): the kiosk KIBO learned
+// blind, whose total matched the kiosk's in all 10 test orders (public/learn/bunsik/run.json). It is not a place, so
+// it is never selected and opens /learn/bunsik in history (Back returns to D1); its tag says "Watch only" where a
+// place's says "Order here", with a play mark, so the difference is never colour alone.
 const LEARN_RUN = "/learn/bunsik";
 
-// A D1 card: shared by the places and the learning run, so all four keep one size.
-const PLACE_CARD = `${CARD} grid w-full grid-cols-[7rem_minmax(0,1fr)] content-start gap-x-4 gap-y-2 sm:row-span-2 sm:grid-rows-subgrid lg:grid-cols-[clamp(7rem,calc((100dvh_-_720px)_*_0.6_+_7rem),10rem)_minmax(0,1fr)] ${FOCUS}`;
+// A D1 card: shared by the places and the learning run, so all three keep one size. Under 640px the picture sits
+// beside the tag, title and brand; from 640px it is on top and the card's five parts are rows of the list's grid.
+const PLACE_CARD = `${CARD} grid w-full grid-cols-[7rem_minmax(0,1fr)] content-start gap-x-4 gap-y-2 sm:row-span-5 sm:grid-cols-1 sm:grid-rows-subgrid ${FOCUS}`;
+// 16:9 where D1 has to fit 720px of height, 4:3 on a taller window.
+const PLACE_IMAGE = "row-span-3 aspect-[4/3] h-auto w-full self-start rounded-[12px] border border-line object-cover sm:row-span-1 sm:aspect-[16/9] sm:[@media(min-height:860px)]:aspect-[4/3]";
+const PLACE_SIZES = "(min-width: 640px) 264px, 112px";
+const TAG = "inline-flex min-h-8 items-center gap-1 self-start justify-self-start rounded-full px-3 text-base font-bold";
 
 // [Start] makes this laptop the kiosk and the judge's own phone the assistant, as in a real store (C1a); the phone
 // drawn beside the kiosk is the second choice, for a judge without a phone at hand.
@@ -34,12 +42,12 @@ export function DemoIntro(props: {
   onStart(): void;
 }) {
   const places = offeredPlaces(props.kioskId);
-  // The KIBO Learn card takes the fourth place only while no learned or preview kiosk is selected (I-568).
-  const showLearn = places.every((env) => !env.learned && !env.preview);
+  // The KIBO Learn card takes the third place only while no place opened by its own link is selected (I-568).
+  const showLearn = places.every((env) => !env.learned && !env.byLink);
   return (
     // Inside the /demo frame, whose top bar carries the KIBO mark and the place tabs.
     // py-4 and the gaps below keep D1 whole at 1280×720 under the top bar (#1 E). The intro column is 360px, so the
-    // cards get two columns of about 400px, each wide enough for its brand line on two lines (I-414).
+    // cards get three columns of about 264px there.
     <main data-demo="intro" className="flex min-h-0 w-full flex-1 overflow-y-auto px-6 py-4 text-[#15171C]">
       <div data-demo-check className="m-auto grid w-full max-w-7xl items-start gap-12 lg:grid-cols-[22.5rem_minmax(0,1fr)]">
         <div className="flex flex-col gap-6">
@@ -74,18 +82,16 @@ export function DemoIntro(props: {
           <nav aria-labelledby="demo-place-pick" className="flex flex-col gap-4">
             {/* With the KIBO Learn card, the heading counts both kinds, so it never calls the run a place (I-557). */}
             <h2 id="demo-place-pick" className="text-xl font-bold">
-              {showLearn ? "Try one of three places, or watch KIBO learn a fourth." : "Pick a place. The phone works the same in each."}
+              {showLearn ? "Order at one of two places, or watch KIBO learn a kiosk." : "Pick a place. The phone works the same in each."}
             </h2>
-            {/* Two to a row. Each card is a subgrid over its row's two tracks (the picture beside the title and brand,
-                then who it is for), so a brand line that wraps moves both cards' next line down with it and the
-                descriptions of a row start on one line (#1 6). */}
-            <ul className="grid gap-4 sm:grid-cols-2">
+            {/* Three to a row. Each card is a subgrid over the row's five tracks (picture, tag, title, brand, who it
+                is for), so a title or brand line that wraps moves the next line of all three cards down with it (#1 6). */}
+            <ul className="grid gap-4 sm:grid-cols-3">
               {places.map((env) => {
                 const current = env.kioskId === props.kioskId;
                 return (
-                  <li key={env.kioskId} className="flex sm:row-span-2 sm:grid sm:grid-rows-subgrid sm:gap-2">
-                    {/* Selected = a KIBO-blue ring and a check mark, never color alone. The picture is 112px wide at
-                        720px tall, where D1 just fits, and grows with the window's height to 160px (900px tall). */}
+                  <li key={env.kioskId} className="flex sm:row-span-5 sm:grid sm:grid-rows-subgrid sm:gap-2">
+                    {/* Selected = a KIBO-blue ring and a check mark, never color alone. */}
                     <Link
                       href={demoHref(env.kioskId)}
                       replace
@@ -94,22 +100,17 @@ export function DemoIntro(props: {
                       aria-current={current ? "true" : undefined}
                       className={`${PLACE_CARD} ${current ? "ring-4 ring-kibo" : ""}`}
                     >
-                      <Image
-                        src={env.image}
-                        alt=""
-                        width={800}
-                        height={600}
-                        sizes="160px"
-                        className="aspect-[4/3] h-auto w-full rounded-[12px] border border-line object-cover"
-                      />
-                      <span className="flex flex-col gap-2">
-                        <span className="flex items-start justify-between gap-2 text-xl font-bold">
-                          {env.place.en}
-                          {current && <CheckIcon />}
-                        </span>
-                        <span className="text-base font-bold text-[#33302B]">{env.how}</span>
+                      <Image src={env.image} alt="" width={800} height={600} sizes={PLACE_SIZES} className={PLACE_IMAGE} />
+                      <span data-place-tag className={`${TAG} bg-kibo-tint text-kibo-deep`}>
+                        <Mic size={18} strokeWidth={2.5} aria-hidden />
+                        Order here
                       </span>
-                      <span data-place-persona className="col-span-2 text-base text-muted">
+                      <span className="flex items-start justify-between gap-2 text-xl font-bold">
+                        {env.place.en}
+                        {current && <CheckIcon />}
+                      </span>
+                      <span className="text-base font-bold text-[#33302B]">{env.how}</span>
+                      <span data-place-persona className="col-span-2 text-base text-muted sm:col-span-1">
                         {env.persona}
                       </span>
                     </Link>
@@ -117,25 +118,17 @@ export function DemoIntro(props: {
                 );
               })}
               {showLearn && (
-                <li className="flex sm:row-span-2 sm:grid sm:grid-rows-subgrid sm:gap-2">
-                  {/* A play mark where a place shows its check: this card plays a recording, it picks nothing. */}
+                <li className="flex sm:row-span-5 sm:grid sm:grid-rows-subgrid sm:gap-2">
+                  {/* Not a place: its tag says so, and a play mark stands where a place shows its microphone. */}
                   <Link href={LEARN_RUN} data-place-card data-learn-card className={PLACE_CARD}>
-                    <Image
-                      src="/landing/place-bunsik.webp"
-                      alt=""
-                      width={800}
-                      height={600}
-                      sizes="160px"
-                      className="aspect-[4/3] h-auto w-full rounded-[12px] border border-line object-cover"
-                    />
-                    <span className="flex flex-col gap-2">
-                      <span className="flex items-start justify-between gap-2 text-xl font-bold">
-                        KIBO Learn
-                        <Play size={24} strokeWidth={2} aria-hidden className="flex-none text-kibo" />
-                      </span>
-                      <span className="text-base font-bold text-[#33302B]">Boribyeol Bunsik · recorded learning run</span>
+                    <Image src="/landing/place-bunsik.webp" alt="" width={800} height={600} sizes={PLACE_SIZES} className={PLACE_IMAGE} />
+                    <span data-place-tag className={`${TAG} bg-[#E3E2DE] text-[#33302B]`}>
+                      <Play size={18} strokeWidth={2.5} aria-hidden />
+                      Watch only
                     </span>
-                    <span data-place-persona className="col-span-2 text-base text-muted">
+                    <span className="text-xl font-bold">KIBO Learn</span>
+                    <span className="text-base font-bold text-[#33302B]">Boribyeol Bunsik · recorded learning run</span>
+                    <span data-place-persona className="col-span-2 text-base text-muted sm:col-span-1">
                       Watch Gemini learn a kiosk it had never seen, from its screens alone.
                     </span>
                   </Link>

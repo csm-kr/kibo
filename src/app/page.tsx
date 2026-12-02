@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { CARD, FOCUS, PRIMARY, SECONDARY } from "@/components/phone/ui";
-import { demoHref, offeredPlaces } from "@/components/demo/environments";
+import { demoHref, landingPlaces } from "@/components/demo/environments";
 import { SESSION_TTL_MS } from "@/lib/commands/session";
 import { LEARN_ALL_ROUNDS, LEARN_HEADLINE, LEARN_HEADLINE_DETAIL } from "@/lib/learn/headline";
 import { repoLink } from "@/lib/repo";
@@ -264,7 +264,7 @@ export default function Home() {
             from 1024px, so the third card (the metro ticket machine) does not stand alone under the other two. */}
         <p>The same phone, the same way of talking, three different places. Each one opens a working kiosk.</p>
         <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {offeredPlaces().map((env) => (
+          {landingPlaces().map((env) => (
             <li key={env.kioskId} className={`${CARD} flex flex-col gap-4`}>
               <Image
                 src={env.image}

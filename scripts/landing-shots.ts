@@ -184,6 +184,8 @@ async function main() {
       ["airport_rail", /화면을 눌러서 구매/, null],
       // Its screen starts in Japanese.
       ["jp_metro", /画面をタッチして購入/, null],
+      // The connecting-ticket machine: its header and route map (D1's second card since 12-02).
+      ["jp_transfer", /画面をタッチして購入/, null],
     ] as const) {
       await place.goto(`${BASE}/kiosk?k=${kioskId}`);
       const start = place.getByRole("button", { name: touch }).and(place.locator(":enabled"));
