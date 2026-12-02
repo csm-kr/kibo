@@ -80,9 +80,8 @@ test("judge path: intro, order on both halves, confirm, card stand-in, order num
   await expect(page.getByRole("link", { name: "Open two-device mode" })).toHaveAttribute("href", "/kiosk?k=malo");
   // D3: the other offered places; the learned kiosks are not offered (I-426).
   const others = page.getByRole("navigation", { name: "Try another place" });
-  await expect(others.getByRole("link")).toHaveText(["Airport rail", "Japan metro"]);
-  await expect(others.getByRole("link", { name: "Japan metro" })).toHaveAttribute("href", "/demo?k=jp_metro");
-  await expect(others.getByRole("link", { name: "Airport rail" })).toHaveAttribute("href", "/demo?k=airport_rail");
+  await expect(others.getByRole("link")).toHaveText(["Japan rail connections"]);
+  await expect(others.getByRole("link", { name: "Japan rail connections" })).toHaveAttribute("href", "/demo?k=jp_transfer");
 
   const next = await startDemo(page, "Try again");
   expect(next.sessionId).not.toBe(s.sessionId);

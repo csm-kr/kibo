@@ -39,12 +39,17 @@ const places = (page: Page) => bar(page).getByRole("navigation", { name: "Places
 async function expectBar(page: Page, current: string, at: string) {
   await expect(bar(page).getByRole("img", { name: "KIBO" }), at).toBeVisible();
   await expect(bar(page).getByText("Live demo", { exact: true }), at).toBeVisible();
-  // The three direct kiosks only; a learned kiosk gets a tab only while it is the current place (I-426).
-  const hrefs = {
-    "Burger shop": "/demo?k=malo",
-    "Airport rail": "/demo?k=airport_rail",
-    "Japan metro": "/demo?k=jp_metro",
-  };
+  // The two offered places (owner 12-02); a place opened by its own link (the airport rail, the metro ticket machine,
+  // a learned kiosk) gets a tab only while it is the current place (I-426).
+  const byLink = ["Airport rail", "Japan metro"];
+  const hrefs = Object.fromEntries(
+    Object.entries({
+      "Burger shop": "/demo?k=malo",
+      "Airport rail": "/demo?k=airport_rail",
+      "Japan metro": "/demo?k=jp_metro",
+      "Japan rail connections": "/demo?k=jp_transfer",
+    }).filter(([name]) => !byLink.includes(name) || name === current),
+  );
   await expect(places(page).getByRole("link"), at).toHaveText(Object.keys(hrefs));
   for (const [name, href] of Object.entries(hrefs)) {
     const tab = places(page).getByRole("link", { name, exact: true });
@@ -68,7 +73,7 @@ test("D1, D2 and D3 share one top bar: KIBO, Live demo, the place tabs with the 
     await page.keyboard.press("Tab");
     reached.push(await page.evaluate(() => document.activeElement?.textContent?.trim() ?? ""));
   }
-  expect(reached).toEqual(expect.arrayContaining(["Burger shop", "Airport rail", "Japan metro"]));
+  expect(reached).toEqual(expect.arrayContaining(["Burger shop", "Airport rail", "Japan rail connections"]));
 
   const created = page.waitForResponse((r) => r.url().endsWith("/api/session") && r.request().method() === "POST");
   await page.getByRole("button", { name: "Try it on this screen" }).click();
@@ -96,8 +101,8 @@ test.describe(() => {
   test("a place tab starts that place fresh; with order lines not yet paid it asks first (#1 E, N5)", async ({ page, request }) => {
     // An empty order: straight to the other place's start, as Try another place does.
     await start(page);
-    await places(page).getByRole("link", { name: "Airport rail" }).click();
-    await expect(page).toHaveURL(/\/demo\?k=airport_rail$/);
+    await places(page).getByRole("link", { name: "Japan rail connections" }).click();
+    await expect(page).toHaveURL(/\/demo\?k=jp_transfer$/);
     await expect(page.getByRole("button", { name: "Try it on this screen" })).toBeVisible();
 
     // Lines in the order: one plain question first; keeping the order changes nothing.
@@ -111,8 +116,8 @@ test.describe(() => {
       utteranceSeq: 1,
     });
     await expect(page.getByRole("region", { name: "Your order" }).locator("li")).toHaveCount(1);
-    await places(page).getByRole("link", { name: "Airport rail" }).click();
-    const ask = page.getByRole("dialog", { name: "Start over at Airport rail?" });
+    await places(page).getByRole("link", { name: "Japan rail connections" }).click();
+    const ask = page.getByRole("dialog", { name: "Start over at Japan rail connections?" });
     await expect(ask).toBeVisible();
     await expect(ask).toContainText("This order is cleared.");
     // The safe answer has focus (N5).
@@ -122,14 +127,14 @@ test.describe(() => {
     await expect(page).toHaveURL(/\/demo\?k=malo$/);
     await expect(page.getByRole("region", { name: "Your order" }).locator("li")).toHaveCount(1);
 
-    await places(page).getByRole("link", { name: "Airport rail" }).click();
+    await places(page).getByRole("link", { name: "Japan rail connections" }).click();
     await ask.getByRole("button", { name: "Keep this order" }).click();
     await expect(ask).toBeHidden();
     await expect(page).toHaveURL(/\/demo\?k=malo$/);
 
-    await places(page).getByRole("link", { name: "Airport rail" }).click();
+    await places(page).getByRole("link", { name: "Japan rail connections" }).click();
     await ask.getByRole("button", { name: "Start over" }).click();
-    await expect(page).toHaveURL(/\/demo\?k=airport_rail$/);
+    await expect(page).toHaveURL(/\/demo\?k=jp_transfer$/);
     await expect(page.getByRole("button", { name: "Try it on this screen" })).toBeVisible();
   });
 
@@ -144,9 +149,9 @@ test.describe(() => {
     await page.getByRole("button", { name: "Yes, pay now" }).click();
     await page.getByRole("button", { name: "Kiosk: insert card (demo)" }).click();
     await expect(page.locator("[data-demo-end]")).toBeVisible();
-    await places(page).getByRole("link", { name: "Airport rail" }).click();
+    await places(page).getByRole("link", { name: "Japan rail connections" }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
-    await expect(page).toHaveURL(/\/demo\?k=airport_rail$/);
+    await expect(page).toHaveURL(/\/demo\?k=jp_transfer$/);
   });
 });
 
@@ -370,7 +375,7 @@ test.describe(() => {
   });
 });
 
-test("D1: the three direct kiosks and the learning run as four equal cards two to a row, descriptions on one line, no dark outlines, a balanced headline (#1 6, I-414, I-426, I-556)", async ({ page }) => {
+test("D1: the two offered places and the learning run as three equal cards in one row, each with its tag, lines level across the row, no dark outlines, a balanced headline (#1 6, I-414, I-426, I-556, owner 12-02)", async ({ page }) => {
   await page.goto("/demo");
   await expect(page.getByRole("button", { name: "Try it on this screen" })).toBeVisible({ timeout: 60_000 });
   for (const vp of SIZES) {
@@ -383,12 +388,15 @@ test("D1: the three direct kiosks and the learning run as four equal cards two t
       // Per card: its top (cards of one row share it), its description's top, its size, its picture's size, and
       // whether its title takes one line (a name never wraps).
       const each = cards.map((c, i) => {
-        const title = c.querySelector("img + span > span")!;
+        const title = c.querySelector("[data-place-tag] + span")!;
         const lh = parseFloat(getComputedStyle(title).lineHeight);
         const img = c.querySelector("img")!.getBoundingClientRect();
         return {
           top: Math.round(boxes[i].top),
           persona: c.querySelector("[data-place-persona]")!.getBoundingClientRect().top,
+          tag: c.querySelector("[data-place-tag]")!.textContent?.trim(),
+          tagTop: c.querySelector("[data-place-tag]")!.getBoundingClientRect().top,
+          titleTop: title.getBoundingClientRect().top,
           w: boxes[i].width,
           h: boxes[i].height,
           img: { w: img.width, h: img.height },
@@ -427,7 +435,7 @@ test("D1: the three direct kiosks and the learning run as four equal cards two t
         // Under the top bar D1 still fits the judge sizes whole, as it did before the frame.
         hidden: intro.scrollHeight - intro.clientHeight,
         cards: cards.length,
-        names: cards.map((c) => c.querySelector("img + span > span")!.textContent?.trim()),
+        names: cards.map((c) => c.querySelector("[data-place-tag] + span")!.textContent?.trim()),
         each,
         learnedLinks,
         dark,
@@ -435,22 +443,26 @@ test("D1: the three direct kiosks and the learning run as four equal cards two t
         lone,
       };
     });
-    expect(m.cards, at).toBe(4);
-    expect(m.names, at).toEqual(["Burger shop", "Airport rail", "Japan metro", "KIBO Learn"]);
+    expect(m.cards, at).toBe(3);
+    expect(m.names, at).toEqual(["Burger shop", "Japan rail connections", "KIBO Learn"]);
+    // A place says it takes orders; the learning run says it is only watched (owner 12-02).
+    expect(m.each.map((e) => e.tag), at).toEqual(["Order here", "Order here", "Watch only"]);
     expect(m.learnedLinks, `${at}: links to learned kiosks or runs`).toEqual(["/learn/bunsik"]);
     expect(m.hidden, `${at}: D1 cut under the fold`).toBeLessThanOrEqual(0);
     if (vp.width >= 900) {
-      const [a, b, c, d] = m.each;
-      // Side by side: two rows of two cards.
-      expect(a.top === b.top && c.top === d.top, `${at}: card tops ${m.each.map((e) => e.top).join(", ")}`).toBe(true);
-      expect(c.top, `${at}: the third card starts a second row`).toBeGreaterThan(a.top + a.h);
-      expect(Math.abs(a.persona - b.persona), `${at}: description tops of the row ${a.persona}, ${b.persona}`).toBeLessThanOrEqual(1);
-      expect(Math.abs(c.persona - d.persona), `${at}: description tops of the row ${c.persona}, ${d.persona}`).toBeLessThanOrEqual(1);
+      const [a] = m.each;
+      // Side by side: one row of three cards, their tags, titles and descriptions level.
+      expect(m.each.every((e) => e.top === a.top), `${at}: card tops ${m.each.map((e) => e.top).join(", ")}`).toBe(true);
+      // The picture is 16:9 where D1 has to fit a short window and 4:3 from 860px of height.
+      const ratio = vp.height >= 860 ? 4 / 3 : 16 / 9;
       for (const e of m.each) {
+        expect(Math.abs(e.tagTop - a.tagTop), `${at}: tag tops ${m.each.map((x) => x.tagTop).join(", ")}`).toBeLessThanOrEqual(1);
+        expect(Math.abs(e.titleTop - a.titleTop), `${at}: title tops ${m.each.map((x) => x.titleTop).join(", ")}`).toBeLessThanOrEqual(1);
+        expect(Math.abs(e.persona - a.persona), `${at}: description tops ${m.each.map((x) => x.persona).join(", ")}`).toBeLessThanOrEqual(1);
         expect(Math.abs(e.w - a.w), `${at}: card widths ${m.each.map((x) => x.w).join(", ")}`).toBeLessThanOrEqual(1);
         expect(Math.abs(e.h - a.h), `${at}: card heights ${m.each.map((x) => x.h).join(", ")}`).toBeLessThanOrEqual(1);
         expect(Math.abs(e.img.h - a.img.h), `${at}: picture heights`).toBeLessThanOrEqual(1);
-        expect(Math.abs(e.img.w / e.img.h - 4 / 3), `${at}: pictures 4:3`).toBeLessThanOrEqual(0.02);
+        expect(Math.abs(e.img.w / e.img.h - ratio), `${at}: pictures ${vp.height >= 860 ? "4:3" : "16:9"}`).toBeLessThanOrEqual(0.02);
         expect(e.titleLines, `${at}: a place name on one line`).toBe(1);
       }
     }
@@ -464,21 +476,23 @@ test("D1: the three direct kiosks and the learning run as four equal cards two t
 });
 
 test("D1: the learning run card opens the bunsik shop's recorded run, never selects a place, and Back returns to D1 (I-556)", async ({ page }) => {
-  await page.goto("/demo?k=jp_metro");
+  await page.goto("/demo?k=jp_transfer");
   await expect(page.getByRole("button", { name: "Try it on this screen" })).toBeVisible({ timeout: 60_000 });
   const learn = page.locator("[data-learn-card]");
   await expect(learn).toHaveAttribute("href", "/learn/bunsik");
   await expect(learn).not.toHaveAttribute("aria-current", /.+/);
   // Said on the card, so a judge does not take it for a live run; the heading does not call it a place (I-557).
   await expect(learn).toContainText("recorded learning run");
-  await expect(page.getByRole("heading", { level: 2, name: "Try one of three places, or watch KIBO learn a fourth." })).toBeVisible();
-  // The selected place stays the metro, and the top bar's tabs stay the three places.
-  await expect(page.locator("[data-place-card][aria-current]")).toContainText("Japan metro");
+  // Its tag says it is watched, not ordered at (owner 12-02).
+  await expect(learn.locator("[data-place-tag]")).toHaveText("Watch only");
+  await expect(page.getByRole("heading", { level: 2, name: "Order at one of two places, or watch KIBO learn a kiosk." })).toBeVisible();
+  // The selected place stays the connecting-ticket machine, and the top bar's tabs stay the two places.
+  await expect(page.locator("[data-place-card][aria-current]")).toContainText("Japan rail connections");
   const tabs = page.locator("[data-demo-topbar]").getByRole("navigation", { name: "Places" }).getByRole("link");
-  await expect(tabs).toHaveText(["Burger shop", "Airport rail", "Japan metro"]);
+  await expect(tabs).toHaveText(["Burger shop", "Japan rail connections"]);
   await learn.click();
   await expect(page).toHaveURL(/\/learn\/bunsik$/, { timeout: 30_000 });
   await page.goBack();
-  await expect(page).toHaveURL(/\/demo\?k=jp_metro$/);
+  await expect(page).toHaveURL(/\/demo\?k=jp_transfer$/);
   await expect(page.locator("[data-learn-card]")).toBeVisible({ timeout: 30_000 });
 });

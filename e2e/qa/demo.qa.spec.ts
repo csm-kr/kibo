@@ -409,7 +409,7 @@ test.describe(() => {
 
   test("D1 to D3 with the metro ticket machine: a Japanese kiosk in yen beside an English phone", async ({ page, request }, info) => {
     await page.goto("/demo?k=jp_metro");
-    await expect(page.getByRole("link", { name: /KOHAKU METRO/ })).toHaveAttribute("aria-current", "true", { timeout: 60_000 });
+    await expect(page.getByRole("link", { name: /KOHAKU METRO · ticket machine/ })).toHaveAttribute("aria-current", "true", { timeout: 60_000 });
     await check(page, info, "D1-intro-metro");
 
     const created = page.waitForResponse((r) => r.url().endsWith("/api/session") && r.request().method() === "POST");
@@ -710,7 +710,7 @@ test("D1 to D3 with the learned pizza kiosk", async ({ page, request }, info) =>
 test.describe(() => {
   test.use({ extraHTTPHeaders: { "X-Forwarded-For": "192.0.2.154" } });
 
-  // The bunsik shop KIBO learned blind (I-405): D1's fourth place card, selected (I-414); its page is a fixed
+  // The bunsik shop KIBO learned blind (I-405): D1's third place card, selected (I-414); its page is a fixed
   // 720×1280 screen in the kiosk column, with a set of five choices replayed through its own popup.
   test("D1 to D3 with the learned bunsik shop kiosk", async ({ page, request }, info) => {
     const judge = [VIEWPORTS[0], { width: 1280, height: 720 }];
@@ -779,12 +779,12 @@ const learnedEndInView = (page: Page) => async () => {
 test.describe(() => {
   test.use({ extraHTTPHeaders: { "X-Forwarded-For": "192.0.2.232" } });
 
-  // The connecting-ticket machine is a preview place opened by its own link: its card takes the fourth place and the
-  // KIBO Learn card gives way, as for a learned kiosk (I-568).
+  // The connecting-ticket machine is the second offered place (owner 12-02): its card is selected between the burger
+  // shop's and the KIBO Learn card.
   test("D1 with the connecting-ticket machine selected", async ({ page }, info) => {
     await page.goto("/demo?k=jp_transfer");
     await expect(page.locator("[data-place-card][aria-current]")).toContainText("Japan rail connections", { timeout: 60_000 });
-    await expect(page.locator("[data-place-card]")).toHaveCount(4);
+    await expect(page.locator("[data-place-card]")).toHaveCount(3);
     await check(page, info, "D1-intro-transfer", undefined, [{ width: 1280, height: 720 }, { width: 1366, height: 768 }, VIEWPORTS[0]]);
   });
 });

@@ -91,7 +91,7 @@ for (const vp of [
     await expect(next.getByRole("button", { name: "Try again" })).toBeInViewport({ ratio: 1 });
     // The other offered places (the learned kiosks are not offered, I-426), and the row's label still on one line.
     const places = next.getByRole("navigation", { name: "Try another place" }).getByRole("link");
-    await expect(places).toHaveText(["Airport rail", "Japan metro"]);
+    await expect(places).toHaveText(["Japan rail connections"]);
     for (const link of await places.all()) await expect(link).toBeInViewport({ ratio: 1 });
     expect(await textLines(next.getByRole("heading", { name: "Try another place" }))).toBe(1);
     await check(page, info, "demo-D3-own-phone-done", DEMO);
@@ -186,7 +186,7 @@ test.describe(() => {
     for (const link of await next.getByRole("navigation", { name: "Try another place" }).getByRole("link").all()) {
       await expect(link).toBeInViewport({ ratio: 1 });
     }
-    // The row's label keeps one line beside three places (it wrapped to three in a 644px card).
+    // The row's label keeps one line beside the offered places (it wrapped to three in a 644px card).
     expect(await textLines(next.getByRole("heading", { name: "Try another place" }))).toBe(1);
     await check(page, info, "demo-D3-own-phone-bunsik-done", DEMO);
   });

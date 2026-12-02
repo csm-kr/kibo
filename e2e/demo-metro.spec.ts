@@ -45,7 +45,7 @@ async function expectNoWon(scope: Page | Locator, where: string) {
 async function startMetroDemo(page: Page, query = ""): Promise<DemoSession> {
   await page.goto(`/demo?k=jp_metro${query}`);
   await expect(page.getByRole("heading", { name: "Don't learn the kiosk. Just talk." })).toBeVisible({ timeout: 60_000 });
-  await expect(page.getByRole("link", { name: /KOHAKU METRO/ })).toHaveAttribute("aria-current", "true");
+  await expect(page.getByRole("link", { name: /KOHAKU METRO · ticket machine/ })).toHaveAttribute("aria-current", "true");
   const created = page.waitForResponse((r) => r.url().endsWith("/api/session") && r.request().method() === "POST");
   await page.getByRole("button", { name: "Try it on this screen" }).click();
   const json = (await (await created).json()) as DemoSession & { ok: boolean };
@@ -161,7 +161,7 @@ test.describe("on /demo", () => {
     await expectNoWon(page, "the reference number");
 
     const others = page.getByRole("navigation", { name: "Try another place" });
-    await expect(others.getByRole("link")).toHaveText(["Burger shop", "Airport rail"]);
+    await expect(others.getByRole("link")).toHaveText(["Burger shop", "Japan rail connections"]);
     await expect(page.getByRole("link", { name: "Open two-device mode" })).toHaveAttribute("href", "/kiosk?k=jp_metro");
   });
 

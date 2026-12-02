@@ -67,8 +67,8 @@ test("learned pizza kiosk on /demo: the bridge enters the order, the phone never
   await expect(page.locator("[data-demo-end]")).toContainText("you would now pay on the kiosk itself");
   const others = page.getByRole("navigation", { name: "Try another place" });
   await expect(others.getByRole("link", { name: "Burger shop" })).toHaveAttribute("href", "/demo?k=malo");
-  await expect(others.getByRole("link", { name: "Airport rail" })).toHaveAttribute("href", "/demo?k=airport_rail");
-  await expect(others.getByRole("link")).toHaveText(["Burger shop", "Airport rail", "Japan metro"]);
+  await expect(others.getByRole("link", { name: "Japan rail connections" })).toHaveAttribute("href", "/demo?k=jp_transfer");
+  await expect(others.getByRole("link")).toHaveText(["Burger shop", "Japan rail connections"]);
 
   await page.getByRole("button", { name: "Pick more" }).click();
   await expect(phoneScreen(page)).toHaveAttribute("data-phone-screen", "talk");

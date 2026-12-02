@@ -61,8 +61,8 @@ test("the /demo frame: top bar, the leave question, the kiosk's caption row and 
   await expect(page.getByRole("region", { name: "Your order" }).locator("li")).toHaveCount(1);
   await check(page, info, "D2-topbar", TOPBAR, [VIEWPORTS[0], VIEWPORTS[1]]);
 
-  await page.locator("[data-demo-topbar]").getByRole("link", { name: "Airport rail" }).click();
-  await expect(page.getByRole("dialog", { name: "Start over at Airport rail?" })).toBeVisible();
+  await page.locator("[data-demo-topbar]").getByRole("link", { name: "Japan rail connections" }).click();
+  await expect(page.getByRole("dialog", { name: "Start over at Japan rail connections?" })).toBeVisible();
   await check(page, info, "D2-leave-ask", LEAVE, [VIEWPORTS[0], VIEWPORTS[1]]);
   await page.keyboard.press("Escape");
 
@@ -132,7 +132,7 @@ test.describe(() => {
       const at = await focusRingCut(page);
       if (at && !seen.has(at.name)) seen.set(at.name, at.cut);
     }
-    for (const name of ["Burger shop", "Airport rail", "How it works", "버거", "디저트", "Language and text size: English", "Call staff", "Scenarios"])
+    for (const name of ["Burger shop", "Japan rail connections", "How it works", "버거", "디저트", "Language and text size: English", "Call staff", "Scenarios"])
       expect([...seen.keys()].some((n) => n.startsWith(name)), `the walk reaches ${name}`).toBe(true);
     expect([...seen].filter(([, cut]) => cut !== "").map(([name, cut]) => `${name}: ${cut}`)).toEqual([]);
   });

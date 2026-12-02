@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
-// /demo?k=jp_transfer (I-568): the connecting-ticket machine is a preview place, opened only by its own link. Like a
-// learned kiosk it takes the fourth card, so the KIBO Learn card and its heading give way (I-556, I-557).
+// /demo?k=jp_transfer: the connecting-ticket machine is the second offered place (owner 12-02; a preview place opened
+// only by its own link before, I-568), so the KIBO Learn card stays beside it as the third card (I-556, I-557).
 
 test.use({
   viewport: { width: 1440, height: 900 },
@@ -9,16 +9,16 @@ test.use({
   extraHTTPHeaders: { "X-Forwarded-For": "192.0.2.231" },
 });
 
-test("/demo?k=jp_transfer shows four place cards, its own selected, and no KIBO Learn card (I-568)", async ({ page }) => {
+test("/demo?k=jp_transfer shows the three cards, its own selected, beside the burger shop and the KIBO Learn card (I-568, owner 12-02)", async ({ page }) => {
   await page.goto("/demo?k=jp_transfer");
   await expect(page.getByRole("heading", { name: "Don't learn the kiosk. Just talk." })).toBeVisible({ timeout: 60_000 });
   const cards = page.locator("[data-place-card]");
-  await expect(cards).toHaveCount(4);
-  await expect(page.locator("[data-learn-card]")).toHaveCount(0);
-  await expect(page.getByRole("heading", { level: 2, name: "Pick a place. The phone works the same in each." })).toBeVisible();
-  const card = cards.nth(3);
+  await expect(cards).toHaveCount(3);
+  await expect(cards.nth(2)).toHaveAttribute("data-learn-card", "true");
+  await expect(page.getByRole("heading", { level: 2, name: "Order at one of two places, or watch KIBO learn a kiosk." })).toBeVisible();
+  const card = cards.nth(1);
   await expect(card).toContainText("Japan rail connections");
   await expect(card).toHaveAttribute("href", "/demo?k=jp_transfer");
   await expect(card).toHaveAttribute("aria-current", "true");
-  for (let i = 0; i < 3; i++) await expect(cards.nth(i)).not.toHaveAttribute("aria-current", /.+/);
+  for (const i of [0, 2]) await expect(cards.nth(i)).not.toHaveAttribute("aria-current", /.+/);
 });
