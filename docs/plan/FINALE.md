@@ -71,10 +71,11 @@ the short one lands on the same build).
 9. **Sentence card** for the judge, printed: the four burger lines of 1b in large type.
 10. **Loud-room line.** **[finale build]** "Hold the mic button while you speak." A press stops the gate and the held
     speech sets the customer's level (`src/lib/voice/openMic.ts`). Round-1 build: no hold; "Tap Type instead."
-11. **Rehearse the Korean ticket-machine line** before the freeze. Korean speech has Live runs on the burger kiosk
-    (`evidence/open-mic-live/neighbour-first-waits-ko.jsonl`, `neighbour-first-barge-in-ko.jsonl`); the ticket
-    machine was run on Live in English and Japanese only (`evidence/open-mic-live/metro-compound.jsonl`). If the
-    Korean line fails in rehearsal, use the English line.
+11. **Rehearse the Korean connecting-ticket lines** (04:30) with a person's voice. On that machine Korean ran with a
+    synthetic voice only (the right cart in 10 of 10, `docs/plan/OPERATIONS.md`); the owner's one order by voice
+    (12-02 18:14) was their own sentence, to Shinjuku, not the scripted Narita lines, and nobody has said its English
+    lines aloud. If the Korean lines fail in rehearsal, use the fallback scene: the metro ticket machine by its link,
+    which was run on Live in English and Japanese (`evidence/open-mic-live/metro-compound.jsonl`).
 
 Roles below are a proposal: **S** = Sungmin (talks to the jury, the customer's English voice), **Y** = Ye Seul
 (laptop and kiosk taps, the neighbour, the Korean voice, the clock). Swap freely.
@@ -136,8 +137,8 @@ the talk-over session (say its numbers at 07:15 instead; a real phone's echo of 
 
 **The second language.** Finale build: Y speaks Korean on the ticket machine (04:30). If that line failed in
 rehearsal (prep item 11), Y is the Korean customer in the talk-over session instead (03:20, lines below; Live run in
-Korean on the finale build: `evidence/open-mic-live/neighbour-first-barge-in-ko.jsonl`) and the ticket machine runs in
-English. Round-1 build: Y orders in Korean at 03:20 (the Korean hero line, run on the round-1 build:
+Korean on the finale build: `evidence/open-mic-live/neighbour-first-barge-in-ko.jsonl`) and 04:30 runs its fallback, the metro ticket machine by
+its link, in English. Round-1 build: Y orders in Korean at 03:20 (the Korean hero line, run on the round-1 build:
 `evidence/voice-e2e.json`, fixture `hero-ko`).
 
 ### 00:00 to 00:40 · Hook (criteria: problem and user 5, theme 10)
@@ -247,7 +248,7 @@ Japanese, and the fare depends on the route and where you change trains." **Y** 
 **S:** "A Korean visitor, a Japanese screen, two sentences."
 (Synthetic voice, quiet, Korean: the right cart at 2,440 yen in 10 of 10, the first spoken yes through in 9 of 10,
 `docs/plan/OPERATIONS.md` "Production state". A person's voice: one order by the owner on 12-02 18:14 on the test
-address of this build, paid by a spoken yes at 1,360 yen, two adult and two child round trips, after four cart
+address of this build, paid by a spoken yes at 1,360 yen, two adult and two child round trips to Shinjuku (the owner's own sentence, not the lines above), after four cart
 corrections and one refused booking; the words were not recorded. Nobody has said the English lines aloud: "Round trip
 to Narita for two adults and one child. No express, one transfer at most." then "The cheapest one, please." The
 example is Narita, never Asakusa: I-563.)
@@ -285,7 +286,8 @@ If it fails: as in order 1; or narrate the deck's ticket-machine picture.
   2 refused), and none was wrong (round 4, synthetic kiosks)." (`spikes/blind-kiosks/ROUND4.md`; the 2 handed to
   staff are the orders where the learned total differed from the kiosk's, R-014.)
 - **The KIBO Learn card** (the owner, 12-02 evening: the third card on D1 shows the learning). **Y** opens
-  `/demo`, clicks the third card ("Watch only", `/learn/bunsik`) and presses [Play] at 16×. **S:** "This is a recording
+  `/demo` and clicks the third card ("Watch only", `/learn/bunsik`); the replay starts by itself at 4× and runs its 85
+  turns in about 26 s (timed on production, 12-02 18:30). **S**, over it: "This is a recording
   of Gemini learning a kiosk it had never seen, from its screens alone: 85 steps in 9.6 minutes. It found all 32
   items, and in the 10 test orders the total KIBO worked out matched the kiosk's every time."
   (`public/learn/bunsik/run.json`: `minutes` 9.6, `turnCount` 85, `grade.itemsFound` 32 of 32, `grade.orders` 10
@@ -578,7 +580,7 @@ Talk to your own phone, and the self-order kiosk already there fills its own car
 
 ## 2. Not backed by a file (do not say until it is)
 
-- Korean speech on the ticket machine (rehearse; Live runs are English and Japanese).
+- A person saying the scripted Narita lines on the connecting-ticket machine, and its English lines in any voice (Korean ran with a synthetic voice; the owner's own order to Shinjuku was paid by voice on 12-02).
 - Cost per order, latency and the eval on the finale build (all quoted numbers are round-1 or local).
 - A real phone in a real loud room, and the deployed service under load.
 - Screen-reader use by blind people.
