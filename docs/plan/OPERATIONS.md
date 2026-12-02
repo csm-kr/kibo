@@ -93,6 +93,24 @@ A laptop stands in for the kiosk and a real phone orders (USER_JOURNEY J1, J2). 
   three typed burger orders 12.0, 5.5 and 22.9 s, the cart filled after 8.1, 1.9 and 22.8 s (one slow first call on
   Vertex, under the 40 s deadline, so no fall-over; no fall-over line in the logs). Typed orders are still uneven
   on either backend this morning; voice is not. Not checked: a person's voice on a phone.
+- **The uptime alert is slow Gemini text, not an outage (read 12-02 08:55, I-570):** the owner's inbox holds 12
+  "Uptime check failed" threads from 12-01 18:31 to 12-02 08:28. The deep check failed on every serving revision
+  since 12-01 afternoon (worst 06:00 to 06:59 KST, 63 of 72 requests; on `kibo-00084-qix` 6 of 41 in its first half
+  hour), each time because the one-token `textGenerate` or `keyGenerate` probe passed its 5 s limit, on Vertex AI
+  and on the key alike. By hand at 08:55: ok 3 of 3. Nothing was changed (the owner, 12-02). At the table: a failing
+  mail of this kind does not mean the demo is down; open `/api/health?deep=1` and read which check failed. If
+  `store`, `liveToken` or both `keyGenerate` and `liveRelay` fail, that is a real fault.
+- **Mail and deck, read 12-02 about 08:50:** the organiser's mails of 12-01 (22:05 "Two things before Singapore",
+  22:38 travel checklist, 21:07 the check-in QR): everything in the agenda is due by Wednesday 12-02 on the
+  submission page; each travelling member needs their own check-in QR, saved on the phone with a screenshot; the
+  owner's QR mail names the team as "Solo" (to ask the organiser or check the second member's mail); a Sentosa
+  entry QR is attached for those who travel to the hotel on their own; no shuttle timetable yet. The agenda document
+  is unchanged from the 11-27 copy, and the template it links today has the same 14 slot titles as the deck. Not
+  read: the spam folder (it did not load) and the submission page (the agent's browser is not signed in there).
+  The deck for submission is v5 (pages 08 and 09 say "Vertex AI: text agent, relay, KIBO Learn"; nothing else
+  changed), `~/Downloads/kibo-finale/KIBO-team-malo-finale-deck.pdf`; the video stays (its caption at 02:36 still
+  says "with Vertex AI as backup": say at the table that the order was turned round this week). The billing budget
+  mailed "100% of budget expected to be reached" for December (₩100,000; it only sends mail, see Spend watch).
 - **Step back:** `gcloud run services update-traffic kibo --to-revisions kibo-00077-dac=100 --project kibo-2026
   --region asia-northeast3` (the build of 07:32, key first), then `kibo-00069-jev`, `kibo-00067-mat`,
   `kibo-00041-gow`. The service template carries production's variables with `vertex-first`.
